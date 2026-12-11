@@ -72,6 +72,11 @@
     "note": "109 features; OSM data (c) OpenStreetMap contributors, ODbL",
     "source": "https://overpass-api.de/api/interpreter"
   },
+  "osm/overpass_store_footprints.json": {
+    "downloaded": "2026-12-11",
+    "note": "114 outlines; OSM data (c) OpenStreetMap contributors, ODbL",
+    "source": "https://overpass-api.de/api/interpreter"
+  },
   "tiger/tl_2024_05007_areawater.zip": {
     "downloaded": "2026-12-11",
     "source": "https://www2.census.gov/geo/tiger/TIGER2024/AREAWATER/tl_2024_05007_areawater.zip"

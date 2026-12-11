@@ -244,6 +244,37 @@ def county_estimates(manifest: dict, force: bool) -> None:
     record(manifest, rel, POPEST_URL, "Benton and Washington rows of CO-EST2025-POP-05")
 
 
+FOOTPRINT_REL = "osm/overpass_store_footprints.json"
+
+
+def osm_footprints(manifest: dict, force: bool, osm_ids: list[str]) -> None:
+    """Building outlines for the mapped grocery stores (one Overpass request): a store mapped as a building
+    outline keeps its own shape; a store mapped as a point gets the buildings within 60 m, and
+    market.store_capacity keeps the one that contains it. Used only for the store-load sensitivity."""
+    out = RAW / FOOTPRINT_REL
+    if out.exists() and not force:
+        return
+    ways = [i.split("/")[1] for i in osm_ids if i.startswith("way/")]
+    nodes = [i.split("/")[1] for i in osm_ids if i.startswith("node/")]
+    q = "[out:json][timeout:120];(" + (f"way(id:{','.join(ways)});" if ways else "")
+    if nodes:
+        q += f"node(id:{','.join(nodes)})->.n;way(around.n:60)[building];"
+    q += ");out geom tags;"
+    print("OSM: querying Overpass for store footprints (one request)")
+    for attempt in range(4):
+        r = requests.post(OVERPASS, data={"data": q}, headers=UA, timeout=180)
+        if r.status_code == 200:
+            break
+        print(f"  Overpass HTTP {r.status_code}; waiting before retry")
+        time.sleep(30 * (attempt + 1))
+    r.raise_for_status()
+    payload = r.json()
+    payload["_query"] = q
+    out.write_text(json.dumps(payload, indent=1), newline="\n")
+    record(manifest, FOOTPRINT_REL, OVERPASS,
+           f"{len(payload['elements'])} outlines; OSM data (c) OpenStreetMap contributors, ODbL")
+
+
 def main(force: bool = False) -> None:
     RAW.mkdir(parents=True, exist_ok=True)
     manifest = load_manifest()

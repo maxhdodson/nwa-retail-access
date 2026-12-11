@@ -1,0 +1,8824 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T22:27:17Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 1125111252,
+   "lat": 36.1081494,
+   "lon": -94.1477161,
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:country": "US",
+    "addr:full": "3055 North College Avenue",
+    "addr:housenumber": "3055",
+    "addr:postcode": "72703",
+    "addr:state": "AR",
+    "addr:street": "North College Avenue",
+    "name": "Harps",
+    "opening_hours": "06:00-22:00",
+    "phone": "+1 479 442 7381",
+    "shop": "supermarket",
+    "website": "https://www.harpsfood.com/StoreLocator/Store_Detail_S.las?L=355&S="
+   }
+  },
+  {
+   "type": "node",
+   "id": 1125859755,
+   "lat": 36.0264699,
+   "lon": -94.022507,
+   "tags": {
+    "addr:city": "Elkins",
+    "addr:country": "US",
+    "addr:full": "1951 North Center Street",
+    "addr:housenumber": "1951",
+    "addr:postcode": "72727",
+    "addr:state": "AR",
+    "addr:street": "North Center Street",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1127253834,
+   "lat": 36.3364258,
+   "lon": -94.1764355,
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:full": "4011 West Walnut Street",
+    "addr:housenumber": "4011",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "West Walnut Street",
+    "name": "Akin's Natural Foods",
+    "organic": "only",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1127300236,
+   "lat": 36.3046499,
+   "lon": -94.1766334,
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:full": "2107 Promenade Boulevard",
+    "addr:housenumber": "2107",
+    "addr:postcode": "72758",
+    "addr:state": "AR",
+    "addr:street": "Promenade Boulevard",
+    "brand": "The Fresh Market",
+    "brand:wikidata": "Q7735265",
+    "name": "The Fresh Market",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1127317431,
+   "lat": 36.2562784,
+   "lon": -94.1354915,
+   "tags": {
+    "addr:city": "Lowell",
+    "addr:country": "US",
+    "addr:full": "203 North Bloomington Street",
+    "addr:housenumber": "203",
+    "addr:postcode": "72745",
+    "addr:state": "AR",
+    "addr:street": "North Bloomington Street",
+    "name": "Marvin's Food Store",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1127348943,
+   "lat": 36.3096504,
+   "lon": -94.1178907,
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:full": "1910 South 1st Street",
+    "addr:housenumber": "1910",
+    "addr:postcode": "72758",
+    "addr:state": "AR",
+    "addr:street": "South 1st Street",
+    "name": "Encarnation Market",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1127364402,
+   "lat": 36.335559,
+   "lon": -94.1424984,
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:full": "103 North Dixieland Road",
+    "addr:housenumber": "103",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "North Dixieland Road",
+    "name": "10 Box",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1127409804,
+   "lat": 36.3312762,
+   "lon": -94.126699,
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:full": "300 South 8th Street",
+    "addr:housenumber": "300",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "South 8th Street",
+    "name": "La Villita Supermercado",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1127574485,
+   "lat": 36.2647886,
+   "lon": -94.479685,
+   "tags": {
+    "addr:city": "Gentry",
+    "addr:country": "US",
+    "addr:full": "300 South Gentry Boulevard",
+    "addr:housenumber": "300",
+    "addr:postcode": "72734",
+    "addr:state": "AR",
+    "addr:street": "South Gentry Boulevard",
+    "branch": "Grocery Store",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "name": "Harps",
+    "shop": "supermarket",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1196594073,
+   "lat": 36.2955619,
+   "lon": -94.185901,
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:housenumber": "5000",
+    "addr:postcode": "72758",
+    "addr:state": "AR",
+    "addr:street": "Pauline Whitaker Parkway",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-254-1004",
+    "ref": "5837",
+    "ref:walmart": "5837",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/5837-rogers-ar"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2535886359,
+   "lat": 36.4768761,
+   "lon": -94.2470203,
+   "tags": {
+    "addr:housenumber": "404",
+    "addr:postcode": "72714",
+    "addr:street": "Towncenter",
+    "name": "Harps Food Store",
+    "opening_hours": "Mo-Su 06:00-21:00",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3985431938,
+   "lat": 36.6461293,
+   "lon": -94.4522677,
+   "tags": {
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4794040765,
+   "lat": 36.3925677,
+   "lon": -93.7364572,
+   "tags": {
+    "check_date": "2024-07-03",
+    "name": "Hart's Family Center",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5099669404,
+   "lat": 36.6250186,
+   "lon": -93.6202873,
+   "tags": {
+    "name": "Harter House",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5315597955,
+   "lat": 36.337252,
+   "lon": -94.223909,
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:country": "US",
+    "addr:housenumber": "906",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "Southwest Regional Airport Boulevard",
+    "brand": "Walmart Neighborhood Market",
+    "brand:wikidata": "Q7963529",
+    "check_date": "2024-09-11",
+    "check_date:opening_hours": "2024-09-11",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-268-7678",
+    "ref": "4686",
+    "ref:walmart": "4686",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/4686-bentonville-ar"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7117486370,
+   "lat": 36.3105961,
+   "lon": -94.1181197,
+   "tags": {
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8026709285,
+   "lat": 36.3350122,
+   "lon": -94.1947589,
+   "tags": {
+    "name": "World Food",
+    "name:en": "India Grand Bazaar (World Food Mart)",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11826453039,
+   "lat": 36.1928508,
+   "lon": -94.1855281,
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "5001",
+    "addr:postcode": "72762",
+    "addr:state": "AR",
+    "addr:street": "Elm Springs Road",
+    "brand": "ALDI",
+    "brand:wikidata": "Q41171672",
+    "name": "Aldi",
+    "opening_hours": "Mo-Su 08:30-20:00",
+    "phone": "+1 855-955-2534",
+    "shop": "supermarket",
+    "website": "https://stores.aldi.us/ar/springdale/5001-elm-springs-road"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13556418999,
+   "lat": 36.3153764,
+   "lon": -94.1800782,
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:housenumber": "1801",
+    "addr:postcode": "72758",
+    "addr:state": "AR",
+    "addr:street": "South 46th Street",
+    "addr:unit": "100",
+    "brand": "Whole Foods Market",
+    "brand:wikidata": "Q1809448",
+    "name": "Whole Foods Market",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14108242341,
+   "lat": 35.9473508,
+   "lon": -94.427192,
+   "tags": {
+    "name": "Harps",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 81304142,
+   "bounds": {
+    "minlat": 36.5069581,
+    "minlon": -94.2788457,
+    "maxlat": 36.5086764,
+    "maxlon": -94.2769595
+   },
+   "geometry": [
+    {
+     "lat": 36.5084038,
+     "lon": -94.2788457
+    },
+    {
+     "lat": 36.5085784,
+     "lon": -94.2783747
+    },
+    {
+     "lat": 36.5085527,
+     "lon": -94.27836
+    },
+    {
+     "lat": 36.5085352,
+     "lon": -94.2783146
+    },
+    {
+     "lat": 36.5084852,
+     "lon": -94.2782859
+    },
+    {
+     "lat": 36.5085743,
+     "lon": -94.2780455
+    },
+    {
+     "lat": 36.5085307,
+     "lon": -94.2780205
+    },
+    {
+     "lat": 36.5086227,
+     "lon": -94.2777726
+    },
+    {
+     "lat": 36.5086764,
+     "lon": -94.2776277
+    },
+    {
+     "lat": 36.5075122,
+     "lon": -94.2769595
+    },
+    {
+     "lat": 36.507384,
+     "lon": -94.2773051
+    },
+    {
+     "lat": 36.5072279,
+     "lon": -94.2772155
+    },
+    {
+     "lat": 36.5071644,
+     "lon": -94.2773866
+    },
+    {
+     "lat": 36.5074083,
+     "lon": -94.2775266
+    },
+    {
+     "lat": 36.5072922,
+     "lon": -94.2778398
+    },
+    {
+     "lat": 36.5070924,
+     "lon": -94.2777251
+    },
+    {
+     "lat": 36.5069581,
+     "lon": -94.2780872
+    },
+    {
+     "lat": 36.5071664,
+     "lon": -94.2782068
+    },
+    {
+     "lat": 36.5072011,
+     "lon": -94.2781133
+    },
+    {
+     "lat": 36.507378,
+     "lon": -94.2782148
+    },
+    {
+     "lat": 36.50734,
+     "lon": -94.2783173
+    },
+    {
+     "lat": 36.5074361,
+     "lon": -94.2783724
+    },
+    {
+     "lat": 36.5074209,
+     "lon": -94.2784136
+    },
+    {
+     "lat": 36.5074663,
+     "lon": -94.2784396
+    },
+    {
+     "lat": 36.5075069,
+     "lon": -94.2784629
+    },
+    {
+     "lat": 36.5075289,
+     "lon": -94.2784038
+    },
+    {
+     "lat": 36.5078986,
+     "lon": -94.278616
+    },
+    {
+     "lat": 36.5078797,
+     "lon": -94.2786668
+    },
+    {
+     "lat": 36.5079293,
+     "lon": -94.2786953
+    },
+    {
+     "lat": 36.507968,
+     "lon": -94.2787175
+    },
+    {
+     "lat": 36.5079823,
+     "lon": -94.2786789
+    },
+    {
+     "lat": 36.5081035,
+     "lon": -94.2787484
+    },
+    {
+     "lat": 36.5081264,
+     "lon": -94.2786865
+    },
+    {
+     "lat": 36.5084038,
+     "lon": -94.2788457
+    }
+   ],
+   "tags": {
+    "addr:city": "Pineville",
+    "addr:country": "US",
+    "addr:housenumber": "100",
+    "addr:postcode": "64856",
+    "addr:state": "MO",
+    "addr:street": "Commercial Drive",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "operator:wikidata": "Q483551",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 417-226-5800",
+    "ref": "5261",
+    "ref:walmart": "5261",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "source": "Yahoo",
+    "website": "https://www.walmart.com/store/5261-pineville-mo"
+   }
+  },
+  {
+   "type": "way",
+   "id": 111783429,
+   "bounds": {
+    "minlat": 36.2780275,
+    "minlon": -94.1524589,
+    "maxlat": 36.2797639,
+    "maxlon": -94.1500486
+   },
+   "geometry": [
+    {
+     "lat": 36.2787826,
+     "lon": -94.1502484
+    },
+    {
+     "lat": 36.2784306,
+     "lon": -94.151006
+    },
+    {
+     "lat": 36.2782912,
+     "lon": -94.1509043
+    },
+    {
+     "lat": 36.2780883,
+     "lon": -94.1513321
+    },
+    {
+     "lat": 36.2782307,
+     "lon": -94.151436
+    },
+    {
+     "lat": 36.2780275,
+     "lon": -94.1518734
+    },
+    {
+     "lat": 36.2786961,
+     "lon": -94.1523514
+    },
+    {
+     "lat": 36.2786933,
+     "lon": -94.1523578
+    },
+    {
+     "lat": 36.2788446,
+     "lon": -94.1524589
+    },
+    {
+     "lat": 36.2789738,
+     "lon": -94.1521611
+    },
+    {
+     "lat": 36.2790261,
+     "lon": -94.1521962
+    },
+    {
+     "lat": 36.2791409,
+     "lon": -94.1519332
+    },
+    {
+     "lat": 36.2791009,
+     "lon": -94.1519063
+    },
+    {
+     "lat": 36.2792759,
+     "lon": -94.151508
+    },
+    {
+     "lat": 36.2792792,
+     "lon": -94.1515009
+    },
+    {
+     "lat": 36.2793304,
+     "lon": -94.1515363
+    },
+    {
+     "lat": 36.2793614,
+     "lon": -94.1514672
+    },
+    {
+     "lat": 36.2793638,
+     "lon": -94.1514688
+    },
+    {
+     "lat": 36.2794364,
+     "lon": -94.151307
+    },
+    {
+     "lat": 36.2793856,
+     "lon": -94.151272
+    },
+    {
+     "lat": 36.2794071,
+     "lon": -94.1512259
+    },
+    {
+     "lat": 36.279386,
+     "lon": -94.1512108
+    },
+    {
+     "lat": 36.2793866,
+     "lon": -94.1512093
+    },
+    {
+     "lat": 36.2793457,
+     "lon": -94.151182
+    },
+    {
+     "lat": 36.2793354,
+     "lon": -94.1511746
+    },
+    {
+     "lat": 36.2795231,
+     "lon": -94.1507706
+    },
+    {
+     "lat": 36.2795621,
+     "lon": -94.1507986
+    },
+    {
+     "lat": 36.2795638,
+     "lon": -94.1507948
+    },
+    {
+     "lat": 36.2796516,
+     "lon": -94.1508557
+    },
+    {
+     "lat": 36.2797639,
+     "lon": -94.1506063
+    },
+    {
+     "lat": 36.2796761,
+     "lon": -94.1505455
+    },
+    {
+     "lat": 36.2796216,
+     "lon": -94.1506665
+    },
+    {
+     "lat": 36.2792048,
+     "lon": -94.1503684
+    },
+    {
+     "lat": 36.2791946,
+     "lon": -94.1503904
+    },
+    {
+     "lat": 36.2788358,
+     "lon": -94.1501338
+    },
+    {
+     "lat": 36.2788335,
+     "lon": -94.1501387
+    },
+    {
+     "lat": 36.2787105,
+     "lon": -94.1500486
+    },
+    {
+     "lat": 36.2786586,
+     "lon": -94.1501577
+    },
+    {
+     "lat": 36.2787826,
+     "lon": -94.1502484
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:housenumber": "4208",
+    "addr:postcode": "72758",
+    "addr:state": "AR",
+    "addr:street": "Pleasant Crossing Boulevard",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "loc_name": "Walmart Store 5260",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-621-9769",
+    "ref": "5260",
+    "ref:walmart": "5260",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/5260-rogers-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 112485338,
+   "bounds": {
+    "minlat": 36.1157918,
+    "minlon": -94.156606,
+    "maxlat": 36.1169163,
+    "maxlon": -94.1550027
+   },
+   "geometry": [
+    {
+     "lat": 36.1164881,
+     "lon": -94.156606
+    },
+    {
+     "lat": 36.1166488,
+     "lon": -94.1565984
+    },
+    {
+     "lat": 36.1169163,
+     "lon": -94.1557391
+    },
+    {
+     "lat": 36.1168257,
+     "lon": -94.1556959
+    },
+    {
+     "lat": 36.1168601,
+     "lon": -94.1555868
+    },
+    {
+     "lat": 36.1168228,
+     "lon": -94.1555688
+    },
+    {
+     "lat": 36.1168882,
+     "lon": -94.1553662
+    },
+    {
+     "lat": 36.1163606,
+     "lon": -94.1551065
+    },
+    {
+     "lat": 36.1161921,
+     "lon": -94.1550237
+    },
+    {
+     "lat": 36.1161537,
+     "lon": -94.1550053
+    },
+    {
+     "lat": 36.1161504,
+     "lon": -94.1550027
+    },
+    {
+     "lat": 36.1161283,
+     "lon": -94.1550809
+    },
+    {
+     "lat": 36.116111,
+     "lon": -94.155073
+    },
+    {
+     "lat": 36.1160503,
+     "lon": -94.1552772
+    },
+    {
+     "lat": 36.1161028,
+     "lon": -94.1553011
+    },
+    {
+     "lat": 36.116102,
+     "lon": -94.1553037
+    },
+    {
+     "lat": 36.1160605,
+     "lon": -94.155284
+    },
+    {
+     "lat": 36.1160203,
+     "lon": -94.1554139
+    },
+    {
+     "lat": 36.1160603,
+     "lon": -94.1554329
+    },
+    {
+     "lat": 36.1160598,
+     "lon": -94.1554347
+    },
+    {
+     "lat": 36.1160471,
+     "lon": -94.1554286
+    },
+    {
+     "lat": 36.1158293,
+     "lon": -94.1561211
+    },
+    {
+     "lat": 36.1158373,
+     "lon": -94.156125
+    },
+    {
+     "lat": 36.1157918,
+     "lon": -94.1562684
+    },
+    {
+     "lat": 36.1159839,
+     "lon": -94.1563614
+    },
+    {
+     "lat": 36.1164881,
+     "lon": -94.156606
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:country": "US",
+    "addr:housenumber": "3545",
+    "addr:postcode": "72703",
+    "addr:state": "AR",
+    "addr:street": "North Shiloh Drive",
+    "brand": "Target",
+    "brand:wikidata": "Q1046951",
+    "building": "retail",
+    "name": "Target",
+    "opening_hours": "08:00-22:00",
+    "phone": "+1 479-443-5517",
+    "shop": "department_store",
+    "toilets:wheelchair": "yes",
+    "website": "https://www.target.com/sl/fayetteville/1470",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 112753549,
+   "bounds": {
+    "minlat": 36.1256294,
+    "minlon": -94.1433314,
+    "maxlat": 36.1261362,
+    "maxlon": -94.1425731
+   },
+   "geometry": [
+    {
+     "lat": 36.1257939,
+     "lon": -94.1426536
+    },
+    {
+     "lat": 36.1256294,
+     "lon": -94.142733
+    },
+    {
+     "lat": 36.1258178,
+     "lon": -94.1433314
+    },
+    {
+     "lat": 36.1258962,
+     "lon": -94.1432936
+    },
+    {
+     "lat": 36.1259059,
+     "lon": -94.1433246
+    },
+    {
+     "lat": 36.1260721,
+     "lon": -94.1432443
+    },
+    {
+     "lat": 36.1260621,
+     "lon": -94.1432126
+    },
+    {
+     "lat": 36.1261362,
+     "lon": -94.1431769
+    },
+    {
+     "lat": 36.1259856,
+     "lon": -94.1427007
+    },
+    {
+     "lat": 36.1259473,
+     "lon": -94.142579
+    },
+    {
+     "lat": 36.1258469,
+     "lon": -94.1426274
+    },
+    {
+     "lat": 36.1258298,
+     "lon": -94.1425731
+    },
+    {
+     "lat": 36.1257767,
+     "lon": -94.1425988
+    },
+    {
+     "lat": 36.1257939,
+     "lon": -94.1426536
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:housenumber": "4116",
+    "addr:postcode": "72703",
+    "addr:street": "North College Avenue",
+    "brand": "Natural Grocers",
+    "brand:wikidata": "Q17146520",
+    "building": "retail",
+    "name": "Natural Grocers",
+    "opening_hours": "Mo-Sa 08:00-21:00; Su 08:00-19:30",
+    "organic": "only",
+    "phone": "+1 479 443 4600",
+    "shop": "supermarket",
+    "website": "https://www.naturalgrocers.com/store-location/fayetteville/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 209710787,
+   "bounds": {
+    "minlat": 36.3306287,
+    "minlon": -94.1501286,
+    "maxlat": 36.3318254,
+    "maxlon": -94.1478281
+   },
+   "geometry": [
+    {
+     "lat": 36.3316875,
+     "lon": -94.150107
+    },
+    {
+     "lat": 36.330797,
+     "lon": -94.1501286
+    },
+    {
+     "lat": 36.3307192,
+     "lon": -94.1500428
+    },
+    {
+     "lat": 36.3307169,
+     "lon": -94.1495525
+    },
+    {
+     "lat": 36.3306296,
+     "lon": -94.1495531
+    },
+    {
+     "lat": 36.3306287,
+     "lon": -94.149394
+    },
+    {
+     "lat": 36.3308262,
+     "lon": -94.1493923
+    },
+    {
+     "lat": 36.3308222,
+     "lon": -94.1486766
+    },
+    {
+     "lat": 36.3307739,
+     "lon": -94.1486771
+    },
+    {
+     "lat": 36.3307708,
+     "lon": -94.148286
+    },
+    {
+     "lat": 36.3308207,
+     "lon": -94.1482853
+    },
+    {
+     "lat": 36.3308186,
+     "lon": -94.1480801
+    },
+    {
+     "lat": 36.3309665,
+     "lon": -94.1480776
+    },
+    {
+     "lat": 36.3309639,
+     "lon": -94.1478477
+    },
+    {
+     "lat": 36.331202,
+     "lon": -94.1478434
+    },
+    {
+     "lat": 36.3312047,
+     "lon": -94.1480653
+    },
+    {
+     "lat": 36.3312723,
+     "lon": -94.1480639
+    },
+    {
+     "lat": 36.3312692,
+     "lon": -94.1478396
+    },
+    {
+     "lat": 36.3317953,
+     "lon": -94.1478281
+    },
+    {
+     "lat": 36.3318054,
+     "lon": -94.1485381
+    },
+    {
+     "lat": 36.331653,
+     "lon": -94.1485415
+    },
+    {
+     "lat": 36.3316561,
+     "lon": -94.1487514
+    },
+    {
+     "lat": 36.3318106,
+     "lon": -94.1487478
+    },
+    {
+     "lat": 36.3318254,
+     "lon": -94.14971
+    },
+    {
+     "lat": 36.3316813,
+     "lon": -94.1497134
+    },
+    {
+     "lat": 36.3316875,
+     "lon": -94.150107
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:housenumber": "2110",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "West Walnut Street",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-636-3222",
+    "ref": "1",
+    "ref:walmart": "1",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/1-rogers-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 209711064,
+   "bounds": {
+    "minlat": 36.332175,
+    "minlon": -94.1270216,
+    "maxlat": 36.3327447,
+    "maxlon": -94.1261747
+   },
+   "geometry": [
+    {
+     "lat": 36.332688,
+     "lon": -94.1266049
+    },
+    {
+     "lat": 36.3327316,
+     "lon": -94.1266024
+    },
+    {
+     "lat": 36.3327447,
+     "lon": -94.1269495
+    },
+    {
+     "lat": 36.3327022,
+     "lon": -94.126952
+    },
+    {
+     "lat": 36.3327039,
+     "lon": -94.1269959
+    },
+    {
+     "lat": 36.3322651,
+     "lon": -94.1270216
+    },
+    {
+     "lat": 36.3322594,
+     "lon": -94.1268735
+    },
+    {
+     "lat": 36.3321846,
+     "lon": -94.1268779
+    },
+    {
+     "lat": 36.332175,
+     "lon": -94.1266255
+    },
+    {
+     "lat": 36.3322567,
+     "lon": -94.1266207
+    },
+    {
+     "lat": 36.3322408,
+     "lon": -94.1261998
+    },
+    {
+     "lat": 36.3326718,
+     "lon": -94.1261747
+    },
+    {
+     "lat": 36.332688,
+     "lon": -94.1266049
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:housenumber": "808",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "West Walnut Street",
+    "brand": "Walmart Neighborhood Market",
+    "brand:wikidata": "Q7963529",
+    "building": "retail",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-202-7198",
+    "ref": "3654",
+    "ref:walmart": "3654",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/3654-rogers-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 210833417,
+   "bounds": {
+    "minlat": 36.3514048,
+    "minlon": -94.1721689,
+    "maxlat": 36.3523978,
+    "maxlon": -94.1704496
+   },
+   "geometry": [
+    {
+     "lat": 36.3523978,
+     "lon": -94.1719537
+    },
+    {
+     "lat": 36.3522791,
+     "lon": -94.1721079
+    },
+    {
+     "lat": 36.3522168,
+     "lon": -94.1721098
+    },
+    {
+     "lat": 36.3522175,
+     "lon": -94.1721469
+    },
+    {
+     "lat": 36.35149,
+     "lon": -94.1721689
+    },
+    {
+     "lat": 36.3514873,
+     "lon": -94.17203
+    },
+    {
+     "lat": 36.3514296,
+     "lon": -94.1720317
+    },
+    {
+     "lat": 36.3514048,
+     "lon": -94.1707553
+    },
+    {
+     "lat": 36.3517992,
+     "lon": -94.1707435
+    },
+    {
+     "lat": 36.3517936,
+     "lon": -94.1704535
+    },
+    {
+     "lat": 36.3519266,
+     "lon": -94.1704496
+    },
+    {
+     "lat": 36.3519314,
+     "lon": -94.1707022
+    },
+    {
+     "lat": 36.3522994,
+     "lon": -94.1706913
+    },
+    {
+     "lat": 36.3523207,
+     "lon": -94.1717948
+    },
+    {
+     "lat": 36.3523947,
+     "lon": -94.1717926
+    },
+    {
+     "lat": 36.3523978,
+     "lon": -94.1719537
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:housenumber": "3500",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "Southeast Club Boulevard",
+    "brand": "Sam's Club",
+    "brand:wikidata": "Q1972120",
+    "building": "yes",
+    "membership": "required",
+    "name": "Sam's Club",
+    "opening_hours": "Mo-Su 09:00-20:00",
+    "phone": "+1 479-621-5537",
+    "ref": "4969",
+    "shop": "wholesale",
+    "website": "https://www.samsclub.com/club/bentonville-ar-sams-club/4969",
+    "wholesale": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 210857397,
+   "bounds": {
+    "minlat": 36.3539973,
+    "minlon": -94.1714872,
+    "maxlat": 36.3545344,
+    "maxlon": -94.1706419
+   },
+   "geometry": [
+    {
+     "lat": 36.3545234,
+     "lon": -94.1714759
+    },
+    {
+     "lat": 36.3540852,
+     "lon": -94.1714872
+    },
+    {
+     "lat": 36.3540764,
+     "lon": -94.1709596
+    },
+    {
+     "lat": 36.353999,
+     "lon": -94.1709616
+    },
+    {
+     "lat": 36.3539973,
+     "lon": -94.170861
+    },
+    {
+     "lat": 36.3540391,
+     "lon": -94.1708599
+    },
+    {
+     "lat": 36.3540747,
+     "lon": -94.170859
+    },
+    {
+     "lat": 36.3540713,
+     "lon": -94.1706531
+    },
+    {
+     "lat": 36.3545069,
+     "lon": -94.1706419
+    },
+    {
+     "lat": 36.3545097,
+     "lon": -94.1708155
+    },
+    {
+     "lat": 36.3545151,
+     "lon": -94.1708154
+    },
+    {
+     "lat": 36.3545153,
+     "lon": -94.17083
+    },
+    {
+     "lat": 36.3545226,
+     "lon": -94.1708299
+    },
+    {
+     "lat": 36.3545244,
+     "lon": -94.1709426
+    },
+    {
+     "lat": 36.3545171,
+     "lon": -94.1709428
+    },
+    {
+     "lat": 36.3545174,
+     "lon": -94.1709609
+    },
+    {
+     "lat": 36.3545141,
+     "lon": -94.170961
+    },
+    {
+     "lat": 36.3545177,
+     "lon": -94.1711763
+    },
+    {
+     "lat": 36.3545227,
+     "lon": -94.1711762
+    },
+    {
+     "lat": 36.3545229,
+     "lon": -94.1711886
+    },
+    {
+     "lat": 36.3545325,
+     "lon": -94.1711883
+    },
+    {
+     "lat": 36.3545344,
+     "lon": -94.1713032
+    },
+    {
+     "lat": 36.3545249,
+     "lon": -94.1713035
+    },
+    {
+     "lat": 36.3545252,
+     "lon": -94.171323
+    },
+    {
+     "lat": 36.3545208,
+     "lon": -94.1713231
+    },
+    {
+     "lat": 36.3545234,
+     "lon": -94.1714759
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:country": "US",
+    "addr:housenumber": "3510",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "Southeast 14th Street",
+    "brand": "Walmart Neighborhood Market",
+    "brand:wikidata": "Q7963529",
+    "building": "retail",
+    "check_date": "2026-03-05",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "operator:wikidata": "Q483551",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-621-6450",
+    "ref": "2741",
+    "ref:walmart": "2741",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/2741-bentonville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 211510144,
+   "bounds": {
+    "minlat": 36.3671115,
+    "minlon": -94.2255787,
+    "maxlat": 36.3692528,
+    "maxlon": -94.224302
+   },
+   "geometry": [
+    {
+     "lat": 36.3692528,
+     "lon": -94.2255206
+    },
+    {
+     "lat": 36.3676162,
+     "lon": -94.2255787
+    },
+    {
+     "lat": 36.3676113,
+     "lon": -94.2253314
+    },
+    {
+     "lat": 36.3675151,
+     "lon": -94.2253329
+    },
+    {
+     "lat": 36.3675148,
+     "lon": -94.2252716
+    },
+    {
+     "lat": 36.3674168,
+     "lon": -94.225276
+    },
+    {
+     "lat": 36.3671203,
+     "lon": -94.2252892
+    },
+    {
+     "lat": 36.3671115,
+     "lon": -94.2251076
+    },
+    {
+     "lat": 36.3674141,
+     "lon": -94.2250941
+    },
+    {
+     "lat": 36.36751,
+     "lon": -94.2250899
+    },
+    {
+     "lat": 36.3675032,
+     "lon": -94.224769
+    },
+    {
+     "lat": 36.3672939,
+     "lon": -94.2247755
+    },
+    {
+     "lat": 36.3672922,
+     "lon": -94.2247313
+    },
+    {
+     "lat": 36.367292,
+     "lon": -94.2245659
+    },
+    {
+     "lat": 36.3675025,
+     "lon": -94.224559
+    },
+    {
+     "lat": 36.3675014,
+     "lon": -94.2245044
+    },
+    {
+     "lat": 36.3676232,
+     "lon": -94.2245004
+    },
+    {
+     "lat": 36.3676217,
+     "lon": -94.2244309
+    },
+    {
+     "lat": 36.367634,
+     "lon": -94.2244305
+    },
+    {
+     "lat": 36.3677408,
+     "lon": -94.2244296
+    },
+    {
+     "lat": 36.3677432,
+     "lon": -94.2244921
+    },
+    {
+     "lat": 36.367886,
+     "lon": -94.2244916
+    },
+    {
+     "lat": 36.3678861,
+     "lon": -94.2244038
+    },
+    {
+     "lat": 36.3678566,
+     "lon": -94.2243701
+    },
+    {
+     "lat": 36.3678962,
+     "lon": -94.2243294
+    },
+    {
+     "lat": 36.367907,
+     "lon": -94.2243363
+    },
+    {
+     "lat": 36.3685515,
+     "lon": -94.2243163
+    },
+    {
+     "lat": 36.3685679,
+     "lon": -94.224302
+    },
+    {
+     "lat": 36.3686025,
+     "lon": -94.2243528
+    },
+    {
+     "lat": 36.368577,
+     "lon": -94.2243818
+    },
+    {
+     "lat": 36.3685796,
+     "lon": -94.2244669
+    },
+    {
+     "lat": 36.3688907,
+     "lon": -94.224458
+    },
+    {
+     "lat": 36.3689093,
+     "lon": -94.2252495
+    },
+    {
+     "lat": 36.3692473,
+     "lon": -94.2252372
+    },
+    {
+     "lat": 36.3692528,
+     "lon": -94.2255206
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:country": "US",
+    "addr:housenumber": "406",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "South Walton Boulevard",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "yes",
+    "loc_name": "Walmart Store 100",
+    "name": "Walmart Supercenter",
+    "opening_hours": "Mo-Su 06:00-23:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-273-0060",
+    "ref": "100",
+    "ref:walmart": "100",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/100-bentonville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 223585931,
+   "bounds": {
+    "minlat": 36.3051654,
+    "minlon": -94.177203,
+    "maxlat": 36.3058939,
+    "maxlon": -94.1764895
+   },
+   "geometry": [
+    {
+     "lat": 36.305762,
+     "lon": -94.177203
+    },
+    {
+     "lat": 36.3051654,
+     "lon": -94.176739
+    },
+    {
+     "lat": 36.3052541,
+     "lon": -94.1765432
+    },
+    {
+     "lat": 36.3052822,
+     "lon": -94.1764949
+    },
+    {
+     "lat": 36.3053211,
+     "lon": -94.1764895
+    },
+    {
+     "lat": 36.3053643,
+     "lon": -94.1765271
+    },
+    {
+     "lat": 36.3058939,
+     "lon": -94.1769455
+    },
+    {
+     "lat": 36.305762,
+     "lon": -94.177203
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:housenumber": "2203",
+    "addr:postcode": "72758",
+    "addr:state": "AR",
+    "addr:street": "Promenade Boulevard",
+    "addr:unit": "Suite 3200",
+    "building": "yes",
+    "name": "Pinnacle Hills Promenade",
+    "opening_hours": "Mo-Th 11:00-19:00, Fr-Sa 11:00-20:00, Su 12:00-18:00",
+    "phone": "+1 479-936-2160",
+    "shop": "mall",
+    "website": "https://www.pinnaclehillspromenade.com/en.html"
+   }
+  },
+  {
+   "type": "way",
+   "id": 223585932,
+   "bounds": {
+    "minlat": 36.3044292,
+    "minlon": -94.1769358,
+    "maxlat": 36.3049091,
+    "maxlon": -94.1762598
+   },
+   "geometry": [
+    {
+     "lat": 36.3049091,
+     "lon": -94.1766541
+    },
+    {
+     "lat": 36.3046929,
+     "lon": -94.1764825
+    },
+    {
+     "lat": 36.3047491,
+     "lon": -94.1763698
+    },
+    {
+     "lat": 36.3046086,
+     "lon": -94.1762598
+    },
+    {
+     "lat": 36.3044552,
+     "lon": -94.1765522
+    },
+    {
+     "lat": 36.3044789,
+     "lon": -94.1765763
+    },
+    {
+     "lat": 36.3044292,
+     "lon": -94.1766729
+    },
+    {
+     "lat": 36.3044552,
+     "lon": -94.1766997
+    },
+    {
+     "lat": 36.3044422,
+     "lon": -94.1767346
+    },
+    {
+     "lat": 36.3045978,
+     "lon": -94.176858
+    },
+    {
+     "lat": 36.304613,
+     "lon": -94.1768285
+    },
+    {
+     "lat": 36.3046497,
+     "lon": -94.1768446
+    },
+    {
+     "lat": 36.3046432,
+     "lon": -94.1768687
+    },
+    {
+     "lat": 36.3047297,
+     "lon": -94.1769358
+    },
+    {
+     "lat": 36.3047729,
+     "lon": -94.1769358
+    },
+    {
+     "lat": 36.3048161,
+     "lon": -94.1769089
+    },
+    {
+     "lat": 36.3048637,
+     "lon": -94.1767963
+    },
+    {
+     "lat": 36.3049091,
+     "lon": -94.1766541
+    }
+   ],
+   "tags": {
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 223585933,
+   "bounds": {
+    "minlat": 36.3049511,
+    "minlon": -94.1772195,
+    "maxlat": 36.3052961,
+    "maxlon": -94.1768218
+   },
+   "geometry": [
+    {
+     "lat": 36.3052961,
+     "lon": -94.1769942
+    },
+    {
+     "lat": 36.3051909,
+     "lon": -94.1772195
+    },
+    {
+     "lat": 36.3049511,
+     "lon": -94.1770471
+    },
+    {
+     "lat": 36.3050563,
+     "lon": -94.1768218
+    },
+    {
+     "lat": 36.3052961,
+     "lon": -94.1769942
+    }
+   ],
+   "tags": {
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 223586099,
+   "bounds": {
+    "minlat": 36.3038858,
+    "minlon": -94.1766344,
+    "maxlat": 36.3050768,
+    "maxlon": -94.17565
+   },
+   "geometry": [
+    {
+     "lat": 36.3050768,
+     "lon": -94.1763769
+    },
+    {
+     "lat": 36.3049017,
+     "lon": -94.1766344
+    },
+    {
+     "lat": 36.3047396,
+     "lon": -94.1764922
+    },
+    {
+     "lat": 36.3047893,
+     "lon": -94.1764037
+    },
+    {
+     "lat": 36.3045364,
+     "lon": -94.176157
+    },
+    {
+     "lat": 36.3045083,
+     "lon": -94.1762106
+    },
+    {
+     "lat": 36.3043203,
+     "lon": -94.1760363
+    },
+    {
+     "lat": 36.3043462,
+     "lon": -94.1759907
+    },
+    {
+     "lat": 36.3043203,
+     "lon": -94.1759665
+    },
+    {
+     "lat": 36.3042597,
+     "lon": -94.1760068
+    },
+    {
+     "lat": 36.3042922,
+     "lon": -94.1760953
+    },
+    {
+     "lat": 36.3043116,
+     "lon": -94.1760899
+    },
+    {
+     "lat": 36.3044046,
+     "lon": -94.1762857
+    },
+    {
+     "lat": 36.3042835,
+     "lon": -94.1763796
+    },
+    {
+     "lat": 36.3042208,
+     "lon": -94.1762777
+    },
+    {
+     "lat": 36.304156,
+     "lon": -94.1763367
+    },
+    {
+     "lat": 36.3040589,
+     "lon": -94.1764283
+    },
+    {
+     "lat": 36.3038858,
+     "lon": -94.1760497
+    },
+    {
+     "lat": 36.3040652,
+     "lon": -94.1759048
+    },
+    {
+     "lat": 36.3042554,
+     "lon": -94.175768
+    },
+    {
+     "lat": 36.3042706,
+     "lon": -94.1757895
+    },
+    {
+     "lat": 36.3043527,
+     "lon": -94.17565
+    },
+    {
+     "lat": 36.3046423,
+     "lon": -94.175878
+    },
+    {
+     "lat": 36.3048779,
+     "lon": -94.1760953
+    },
+    {
+     "lat": 36.305066,
+     "lon": -94.176275
+    },
+    {
+     "lat": 36.3050357,
+     "lon": -94.1763259
+    },
+    {
+     "lat": 36.3050768,
+     "lon": -94.1763769
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:housenumber": "2203",
+    "addr:postcode": "72758",
+    "addr:state": "AR",
+    "addr:street": "Promenade Boulevard",
+    "addr:unit": "Suite 3200",
+    "building": "yes",
+    "name": "Pinnacle Hills Promenade",
+    "opening_hours": "Mo-Th 11:00-19:00, Fr-Sa 11:00-20:00, Su 12:00-18:00",
+    "phone": "+1 479-936-2160",
+    "shop": "mall",
+    "website": "https://www.pinnaclehillspromenade.com/en.html"
+   }
+  },
+  {
+   "type": "way",
+   "id": 246406856,
+   "bounds": {
+    "minlat": 36.476054,
+    "minlon": -94.2474048,
+    "maxlat": 36.4773003,
+    "maxlon": -94.2465064
+   },
+   "geometry": [
+    {
+     "lat": 36.4767365,
+     "lon": -94.2472116
+    },
+    {
+     "lat": 36.4767661,
+     "lon": -94.2472242
+    },
+    {
+     "lat": 36.4767563,
+     "lon": -94.2472597
+    },
+    {
+     "lat": 36.4770976,
+     "lon": -94.2474048
+    },
+    {
+     "lat": 36.4773003,
+     "lon": -94.2466678
+    },
+    {
+     "lat": 36.4769208,
+     "lon": -94.2465064
+    },
+    {
+     "lat": 36.4767528,
+     "lon": -94.2471174
+    },
+    {
+     "lat": 36.4767355,
+     "lon": -94.24711
+    },
+    {
+     "lat": 36.4767297,
+     "lon": -94.2471311
+    },
+    {
+     "lat": 36.4761169,
+     "lon": -94.2468669
+    },
+    {
+     "lat": 36.476054,
+     "lon": -94.2470925
+    },
+    {
+     "lat": 36.4761297,
+     "lon": -94.2471252
+    },
+    {
+     "lat": 36.4761418,
+     "lon": -94.2470819
+    },
+    {
+     "lat": 36.476342,
+     "lon": -94.2471682
+    },
+    {
+     "lat": 36.4763299,
+     "lon": -94.2472115
+    },
+    {
+     "lat": 36.4763716,
+     "lon": -94.2472295
+    },
+    {
+     "lat": 36.4763839,
+     "lon": -94.2471856
+    },
+    {
+     "lat": 36.4764833,
+     "lon": -94.2472284
+    },
+    {
+     "lat": 36.4764718,
+     "lon": -94.2472697
+    },
+    {
+     "lat": 36.4765034,
+     "lon": -94.2472832
+    },
+    {
+     "lat": 36.4765151,
+     "lon": -94.2472413
+    },
+    {
+     "lat": 36.4766383,
+     "lon": -94.2472942
+    },
+    {
+     "lat": 36.4766299,
+     "lon": -94.2473247
+    },
+    {
+     "lat": 36.4766974,
+     "lon": -94.2473535
+    },
+    {
+     "lat": 36.4767365,
+     "lon": -94.2472116
+    }
+   ],
+   "tags": {
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 246572170,
+   "bounds": {
+    "minlat": 36.4401885,
+    "minlon": -94.236367,
+    "maxlat": 36.4406945,
+    "maxlon": -94.2356606
+   },
+   "geometry": [
+    {
+     "lat": 36.4401885,
+     "lon": -94.2362953
+    },
+    {
+     "lat": 36.4403207,
+     "lon": -94.2362986
+    },
+    {
+     "lat": 36.4403197,
+     "lon": -94.2363605
+    },
+    {
+     "lat": 36.4405787,
+     "lon": -94.236367
+    },
+    {
+     "lat": 36.4405797,
+     "lon": -94.2363032
+    },
+    {
+     "lat": 36.4406842,
+     "lon": -94.2363058
+    },
+    {
+     "lat": 36.4406945,
+     "lon": -94.2356731
+    },
+    {
+     "lat": 36.4401988,
+     "lon": -94.2356606
+    },
+    {
+     "lat": 36.4401927,
+     "lon": -94.2360367
+    },
+    {
+     "lat": 36.4401885,
+     "lon": -94.2362953
+    }
+   ],
+   "tags": {
+    "addr:city": "Bella Vista",
+    "addr:country": "US",
+    "addr:full": "60 Sugar Creek Center",
+    "addr:housenumber": "60",
+    "addr:postcode": "72714",
+    "addr:state": "AR",
+    "addr:street": "Sugar Creek Center",
+    "building:part": "retail",
+    "name": "Allen's Food Market",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 280176638,
+   "bounds": {
+    "minlat": 36.1828419,
+    "minlon": -94.5137365,
+    "maxlat": 36.1838933,
+    "maxlon": -94.5117007
+   },
+   "geometry": [
+    {
+     "lat": 36.1838933,
+     "lon": -94.5133433
+    },
+    {
+     "lat": 36.1838685,
+     "lon": -94.5117007
+    },
+    {
+     "lat": 36.1830028,
+     "lon": -94.5117208
+    },
+    {
+     "lat": 36.1830062,
+     "lon": -94.5119489
+    },
+    {
+     "lat": 36.1828868,
+     "lon": -94.5119516
+    },
+    {
+     "lat": 36.1828892,
+     "lon": -94.512113
+    },
+    {
+     "lat": 36.1828451,
+     "lon": -94.512114
+    },
+    {
+     "lat": 36.1828471,
+     "lon": -94.5122439
+    },
+    {
+     "lat": 36.1828933,
+     "lon": -94.5122428
+    },
+    {
+     "lat": 36.1829011,
+     "lon": -94.5127815
+    },
+    {
+     "lat": 36.1828536,
+     "lon": -94.5127825
+    },
+    {
+     "lat": 36.1828556,
+     "lon": -94.5129203
+    },
+    {
+     "lat": 36.1828753,
+     "lon": -94.5129199
+    },
+    {
+     "lat": 36.1828769,
+     "lon": -94.5130443
+    },
+    {
+     "lat": 36.1829881,
+     "lon": -94.5130421
+    },
+    {
+     "lat": 36.1829922,
+     "lon": -94.5133694
+    },
+    {
+     "lat": 36.1828419,
+     "lon": -94.5133723
+    },
+    {
+     "lat": 36.1828453,
+     "lon": -94.5136406
+    },
+    {
+     "lat": 36.1832532,
+     "lon": -94.5136327
+    },
+    {
+     "lat": 36.1832497,
+     "lon": -94.5133596
+    },
+    {
+     "lat": 36.1835402,
+     "lon": -94.5133539
+    },
+    {
+     "lat": 36.1835451,
+     "lon": -94.5137365
+    },
+    {
+     "lat": 36.1836724,
+     "lon": -94.5137339
+    },
+    {
+     "lat": 36.1836688,
+     "lon": -94.5134605
+    },
+    {
+     "lat": 36.1837004,
+     "lon": -94.5134599
+    },
+    {
+     "lat": 36.1836987,
+     "lon": -94.5133478
+    },
+    {
+     "lat": 36.1838933,
+     "lon": -94.5133433
+    }
+   ],
+   "tags": {
+    "addr:city": "Siloam Springs",
+    "addr:country": "US",
+    "addr:housenumber": "2901",
+    "addr:postcode": "72761",
+    "addr:state": "AR",
+    "addr:street": "Highway 412 East",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "yes",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-524-5101",
+    "ref:walmart": "4",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/4-siloam-springs-ar",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 280177472,
+   "bounds": {
+    "minlat": 36.1798975,
+    "minlon": -94.5134805,
+    "maxlat": 36.1802643,
+    "maxlon": -94.5128664
+   },
+   "geometry": [
+    {
+     "lat": 36.1802639,
+     "lon": -94.5134471
+    },
+    {
+     "lat": 36.1802643,
+     "lon": -94.5134772
+    },
+    {
+     "lat": 36.1801195,
+     "lon": -94.5134805
+    },
+    {
+     "lat": 36.180119,
+     "lon": -94.5134492
+    },
+    {
+     "lat": 36.1799061,
+     "lon": -94.513454
+    },
+    {
+     "lat": 36.1798975,
+     "lon": -94.5128679
+    },
+    {
+     "lat": 36.1799656,
+     "lon": -94.5128664
+    },
+    {
+     "lat": 36.1799666,
+     "lon": -94.5129339
+    },
+    {
+     "lat": 36.1802251,
+     "lon": -94.5129281
+    },
+    {
+     "lat": 36.1802306,
+     "lon": -94.5132988
+    },
+    {
+     "lat": 36.1802617,
+     "lon": -94.5132981
+    },
+    {
+     "lat": 36.1802639,
+     "lon": -94.5134471
+    }
+   ],
+   "tags": {
+    "addr:city": "Siloam Springs",
+    "addr:county": "Benton, AR",
+    "addr:housenumber": "2802",
+    "addr:postcode": "72761",
+    "addr:state": "AR",
+    "addr:street": "Highway 412 East",
+    "brand": "ALDI",
+    "brand:wikidata": "Q41171672",
+    "building": "retail",
+    "name": "ALDI",
+    "opening_hours": "Mo-Su 09:00-20:00",
+    "payment:american_express": "yes",
+    "payment:apple_pay": "yes",
+    "payment:cheque": "no",
+    "payment:coins": "yes",
+    "payment:debit_cards": "yes",
+    "payment:discover_card": "yes",
+    "payment:ebt": "yes",
+    "payment:google_pay": "yes",
+    "payment:mastercard": "yes",
+    "payment:notes": "yes",
+    "payment:snap": "yes",
+    "payment:visa": "yes",
+    "payment:wic": "no",
+    "phone": "+1 855-955-2534",
+    "shop": "supermarket",
+    "website": "https://stores.aldi.us/ar/siloam-springs/2802-hwy-412-east",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 280180758,
+   "bounds": {
+    "minlat": 36.1733437,
+    "minlon": -94.5436374,
+    "maxlat": 36.1737961,
+    "maxlon": -94.5427446
+   },
+   "geometry": [
+    {
+     "lat": 36.1737961,
+     "lon": -94.5436343
+    },
+    {
+     "lat": 36.1737919,
+     "lon": -94.5428813
+    },
+    {
+     "lat": 36.1737591,
+     "lon": -94.5428816
+    },
+    {
+     "lat": 36.1737584,
+     "lon": -94.5427446
+    },
+    {
+     "lat": 36.1733437,
+     "lon": -94.5427482
+    },
+    {
+     "lat": 36.1733466,
+     "lon": -94.5432583
+    },
+    {
+     "lat": 36.1734366,
+     "lon": -94.5432575
+    },
+    {
+     "lat": 36.1734388,
+     "lon": -94.5436374
+    },
+    {
+     "lat": 36.1737961,
+     "lon": -94.5436343
+    }
+   ],
+   "tags": {
+    "addr:city": "Siloam Springs",
+    "addr:housenumber": "201",
+    "addr:postcode": "72761",
+    "addr:state": "AR",
+    "addr:street": "Highway 412 West",
+    "building": "retail",
+    "building:levels": "1",
+    "name": "Harps",
+    "roof:levels": "0",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 288474423,
+   "bounds": {
+    "minlat": 36.1216336,
+    "minlon": -94.1534446,
+    "maxlat": 36.1235395,
+    "maxlon": -94.1521043
+   },
+   "geometry": [
+    {
+     "lat": 36.1229995,
+     "lon": -94.1521043
+    },
+    {
+     "lat": 36.1222196,
+     "lon": -94.1521233
+    },
+    {
+     "lat": 36.1222215,
+     "lon": -94.1522405
+    },
+    {
+     "lat": 36.1221554,
+     "lon": -94.1522422
+    },
+    {
+     "lat": 36.1221563,
+     "lon": -94.1523019
+    },
+    {
+     "lat": 36.1218401,
+     "lon": -94.1523096
+    },
+    {
+     "lat": 36.1218415,
+     "lon": -94.1524007
+    },
+    {
+     "lat": 36.1216336,
+     "lon": -94.1524058
+    },
+    {
+     "lat": 36.1216371,
+     "lon": -94.1526253
+    },
+    {
+     "lat": 36.121845,
+     "lon": -94.1526203
+    },
+    {
+     "lat": 36.1218499,
+     "lon": -94.1529246
+    },
+    {
+     "lat": 36.1218122,
+     "lon": -94.1529255
+    },
+    {
+     "lat": 36.1216514,
+     "lon": -94.1529294
+    },
+    {
+     "lat": 36.1216545,
+     "lon": -94.1531203
+    },
+    {
+     "lat": 36.1218145,
+     "lon": -94.1531164
+    },
+    {
+     "lat": 36.1218529,
+     "lon": -94.1531155
+    },
+    {
+     "lat": 36.1218536,
+     "lon": -94.153159
+    },
+    {
+     "lat": 36.1219554,
+     "lon": -94.1531565
+    },
+    {
+     "lat": 36.12196,
+     "lon": -94.1534446
+    },
+    {
+     "lat": 36.1235395,
+     "lon": -94.153406
+    },
+    {
+     "lat": 36.1235373,
+     "lon": -94.1532712
+    },
+    {
+     "lat": 36.1233346,
+     "lon": -94.1532762
+    },
+    {
+     "lat": 36.1233187,
+     "lon": -94.1522736
+    },
+    {
+     "lat": 36.1230727,
+     "lon": -94.1522796
+    },
+    {
+     "lat": 36.1230718,
+     "lon": -94.1522198
+    },
+    {
+     "lat": 36.1230013,
+     "lon": -94.1522215
+    },
+    {
+     "lat": 36.1229995,
+     "lon": -94.1521043
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:country": "US",
+    "addr:housenumber": "3919",
+    "addr:postcode": "72703",
+    "addr:state": "AR",
+    "addr:street": "North Mall Avenue",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "building:levels": "1",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-443-7679",
+    "ref": "359",
+    "ref:walmart": "359",
+    "roof:levels": "0",
+    "roof:shape": "flat",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/359-fayetteville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 342650785,
+   "bounds": {
+    "minlat": 36.298851,
+    "minlon": -94.1734717,
+    "maxlat": 36.2998678,
+    "maxlon": -94.1720121
+   },
+   "geometry": [
+    {
+     "lat": 36.2990268,
+     "lon": -94.1734498
+    },
+    {
+     "lat": 36.2998097,
+     "lon": -94.1734717
+    },
+    {
+     "lat": 36.299811,
+     "lon": -94.1734017
+    },
+    {
+     "lat": 36.2998646,
+     "lon": -94.1734032
+    },
+    {
+     "lat": 36.2998663,
+     "lon": -94.1733093
+    },
+    {
+     "lat": 36.2998678,
+     "lon": -94.1732222
+    },
+    {
+     "lat": 36.2998426,
+     "lon": -94.1732215
+    },
+    {
+     "lat": 36.2998455,
+     "lon": -94.1730621
+    },
+    {
+     "lat": 36.299816,
+     "lon": -94.1730613
+    },
+    {
+     "lat": 36.299819,
+     "lon": -94.1728989
+    },
+    {
+     "lat": 36.2997914,
+     "lon": -94.1728981
+    },
+    {
+     "lat": 36.2997993,
+     "lon": -94.1724639
+    },
+    {
+     "lat": 36.2998163,
+     "lon": -94.1724644
+    },
+    {
+     "lat": 36.2998202,
+     "lon": -94.1722448
+    },
+    {
+     "lat": 36.2997484,
+     "lon": -94.1722429
+    },
+    {
+     "lat": 36.2997521,
+     "lon": -94.1720365
+    },
+    {
+     "lat": 36.2988707,
+     "lon": -94.1720121
+    },
+    {
+     "lat": 36.298851,
+     "lon": -94.1731056
+    },
+    {
+     "lat": 36.2989988,
+     "lon": -94.1731097
+    },
+    {
+     "lat": 36.2989967,
+     "lon": -94.1732266
+    },
+    {
+     "lat": 36.2990308,
+     "lon": -94.1732275
+    },
+    {
+     "lat": 36.2990268,
+     "lon": -94.1734498
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:housenumber": "2404",
+    "addr:postcode": "72758-9080",
+    "addr:state": "AR",
+    "addr:street": "Promenade Boulevard",
+    "brand": "Target",
+    "brand:wikidata": "Q1046951",
+    "building": "yes",
+    "name": "Target",
+    "opening_hours": "08:00-22:00",
+    "phone": "+1 479-986-1100",
+    "shop": "department_store",
+    "website": "https://www.target.com/sl/rogers/2498"
+   }
+  },
+  {
+   "type": "way",
+   "id": 395702342,
+   "bounds": {
+    "minlat": 36.6459952,
+    "minlon": -94.4524969,
+    "maxlat": 36.6462604,
+    "maxlon": -94.4520345
+   },
+   "geometry": [
+    {
+     "lat": 36.6462604,
+     "lon": -94.4524838
+    },
+    {
+     "lat": 36.6462452,
+     "lon": -94.4520345
+    },
+    {
+     "lat": 36.6459952,
+     "lon": -94.4520476
+    },
+    {
+     "lat": 36.6460104,
+     "lon": -94.4524969
+    },
+    {
+     "lat": 36.6462604,
+     "lon": -94.4524838
+    }
+   ],
+   "tags": {
+    "building": "commercial"
+   }
+  },
+  {
+   "type": "way",
+   "id": 407845644,
+   "bounds": {
+    "minlat": 36.0861859,
+    "minlon": -93.7327394,
+    "maxlat": 36.0866921,
+    "maxlon": -93.7320755
+   },
+   "geometry": [
+    {
+     "lat": 36.0866921,
+     "lon": -93.7327302
+    },
+    {
+     "lat": 36.0864984,
+     "lon": -93.7327394
+    },
+    {
+     "lat": 36.0864968,
+     "lon": -93.7326883
+    },
+    {
+     "lat": 36.0862047,
+     "lon": -93.7327022
+    },
+    {
+     "lat": 36.0861872,
+     "lon": -93.7321406
+    },
+    {
+     "lat": 36.0861859,
+     "lon": -93.7320986
+    },
+    {
+     "lat": 36.0866717,
+     "lon": -93.7320755
+    },
+    {
+     "lat": 36.0866921,
+     "lon": -93.7327302
+    }
+   ],
+   "tags": {
+    "brand": "Grocery Outlet",
+    "brand:wikidata": "Q5609934",
+    "building": "yes",
+    "name": "Grocery Outlet",
+    "official_name": "Grocery Outlet Bargain Market",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 457321831,
+   "bounds": {
+    "minlat": 36.3888042,
+    "minlon": -94.2196877,
+    "maxlat": 36.389482,
+    "maxlon": -94.2190075
+   },
+   "geometry": [
+    {
+     "lat": 36.389482,
+     "lon": -94.2196264
+    },
+    {
+     "lat": 36.3894758,
+     "lon": -94.2190973
+    },
+    {
+     "lat": 36.3891301,
+     "lon": -94.2191036
+    },
+    {
+     "lat": 36.389129,
+     "lon": -94.2190075
+    },
+    {
+     "lat": 36.3889228,
+     "lon": -94.2190113
+    },
+    {
+     "lat": 36.3889238,
+     "lon": -94.2190997
+    },
+    {
+     "lat": 36.3888042,
+     "lon": -94.2191019
+    },
+    {
+     "lat": 36.3888105,
+     "lon": -94.2196386
+    },
+    {
+     "lat": 36.3888466,
+     "lon": -94.2196379
+    },
+    {
+     "lat": 36.3888472,
+     "lon": -94.2196877
+    },
+    {
+     "lat": 36.3889824,
+     "lon": -94.2196852
+    },
+    {
+     "lat": 36.3890734,
+     "lon": -94.2196836
+    },
+    {
+     "lat": 36.3890728,
+     "lon": -94.2196338
+    },
+    {
+     "lat": 36.389482,
+     "lon": -94.2196264
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:country": "US",
+    "addr:housenumber": "1400",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "North Walton Boulevard",
+    "brand": "Walmart Neighborhood Market",
+    "brand:wikidata": "Q7963529",
+    "building": "yes",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-268-9829",
+    "ref": "4376",
+    "ref:walmart": "4376",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://walmart.com/store/4376/bentonville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 457903006,
+   "bounds": {
+    "minlat": 36.3866378,
+    "minlon": -94.2228376,
+    "maxlat": 36.3872508,
+    "maxlon": -94.2221632
+   },
+   "geometry": [
+    {
+     "lat": 36.3869728,
+     "lon": -94.2228376
+    },
+    {
+     "lat": 36.3869712,
+     "lon": -94.2227809
+    },
+    {
+     "lat": 36.3866775,
+     "lon": -94.2227934
+    },
+    {
+     "lat": 36.3866701,
+     "lon": -94.2225265
+    },
+    {
+     "lat": 36.3866429,
+     "lon": -94.2225277
+    },
+    {
+     "lat": 36.3866378,
+     "lon": -94.2223422
+    },
+    {
+     "lat": 36.3866677,
+     "lon": -94.2223409
+    },
+    {
+     "lat": 36.3866649,
+     "lon": -94.2222422
+    },
+    {
+     "lat": 36.3868054,
+     "lon": -94.2222361
+    },
+    {
+     "lat": 36.3868036,
+     "lon": -94.2221707
+    },
+    {
+     "lat": 36.3868756,
+     "lon": -94.2221676
+    },
+    {
+     "lat": 36.3869752,
+     "lon": -94.2221632
+    },
+    {
+     "lat": 36.386977,
+     "lon": -94.2222292
+    },
+    {
+     "lat": 36.3870505,
+     "lon": -94.2222261
+    },
+    {
+     "lat": 36.3870491,
+     "lon": -94.2221739
+    },
+    {
+     "lat": 36.3872426,
+     "lon": -94.2221656
+    },
+    {
+     "lat": 36.3872451,
+     "lon": -94.2222525
+    },
+    {
+     "lat": 36.387235,
+     "lon": -94.2222529
+    },
+    {
+     "lat": 36.3872508,
+     "lon": -94.2228257
+    },
+    {
+     "lat": 36.3869728,
+     "lon": -94.2228376
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:country": "US",
+    "addr:full": "1211 North Walton Boulevard",
+    "addr:housenumber": "1211",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "North Walton Boulevard",
+    "branch": "Food Stores",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "yes",
+    "building:levels": "1",
+    "height": "4.5",
+    "name": "Harps",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 466485441,
+   "bounds": {
+    "minlat": 36.0892916,
+    "minlon": -94.1234562,
+    "maxlat": 36.0898775,
+    "maxlon": -94.1225764
+   },
+   "geometry": [
+    {
+     "lat": 36.0895915,
+     "lon": -94.1234476
+    },
+    {
+     "lat": 36.0897558,
+     "lon": -94.1234426
+    },
+    {
+     "lat": 36.089746,
+     "lon": -94.1229553
+    },
+    {
+     "lat": 36.0898775,
+     "lon": -94.1229513
+    },
+    {
+     "lat": 36.0898746,
+     "lon": -94.1228121
+    },
+    {
+     "lat": 36.0897429,
+     "lon": -94.1228162
+    },
+    {
+     "lat": 36.0897388,
+     "lon": -94.12261
+    },
+    {
+     "lat": 36.0895772,
+     "lon": -94.1226149
+    },
+    {
+     "lat": 36.0895764,
+     "lon": -94.1225764
+    },
+    {
+     "lat": 36.0895123,
+     "lon": -94.1225783
+    },
+    {
+     "lat": 36.0895131,
+     "lon": -94.1226155
+    },
+    {
+     "lat": 36.0892981,
+     "lon": -94.1226222
+    },
+    {
+     "lat": 36.0893009,
+     "lon": -94.1227607
+    },
+    {
+     "lat": 36.0892916,
+     "lon": -94.122761
+    },
+    {
+     "lat": 36.0892935,
+     "lon": -94.1228575
+    },
+    {
+     "lat": 36.0893031,
+     "lon": -94.1228572
+    },
+    {
+     "lat": 36.0893037,
+     "lon": -94.1228853
+    },
+    {
+     "lat": 36.0892937,
+     "lon": -94.1228856
+    },
+    {
+     "lat": 36.0892948,
+     "lon": -94.1229397
+    },
+    {
+     "lat": 36.0893048,
+     "lon": -94.1229394
+    },
+    {
+     "lat": 36.089305,
+     "lon": -94.1229531
+    },
+    {
+     "lat": 36.0892943,
+     "lon": -94.1229534
+    },
+    {
+     "lat": 36.0892953,
+     "lon": -94.1230065
+    },
+    {
+     "lat": 36.0893064,
+     "lon": -94.1230062
+    },
+    {
+     "lat": 36.0893066,
+     "lon": -94.1230193
+    },
+    {
+     "lat": 36.0892955,
+     "lon": -94.1230196
+    },
+    {
+     "lat": 36.0892966,
+     "lon": -94.1230738
+    },
+    {
+     "lat": 36.0893079,
+     "lon": -94.1230735
+    },
+    {
+     "lat": 36.0893081,
+     "lon": -94.1230864
+    },
+    {
+     "lat": 36.0892972,
+     "lon": -94.1230867
+    },
+    {
+     "lat": 36.0892982,
+     "lon": -94.1231396
+    },
+    {
+     "lat": 36.0893085,
+     "lon": -94.1231393
+    },
+    {
+     "lat": 36.0893091,
+     "lon": -94.1231712
+    },
+    {
+     "lat": 36.0893006,
+     "lon": -94.1231714
+    },
+    {
+     "lat": 36.0893029,
+     "lon": -94.1232887
+    },
+    {
+     "lat": 36.089312,
+     "lon": -94.1232884
+    },
+    {
+     "lat": 36.0893153,
+     "lon": -94.1234562
+    },
+    {
+     "lat": 36.0895915,
+     "lon": -94.1234476
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:housenumber": "2690",
+    "addr:postcode": "72703",
+    "addr:state": "AR",
+    "addr:street": "East Citizens Drive",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-571-6670",
+    "ref": "2745",
+    "ref:walmart": "2745",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/2745-fayetteville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 467353095,
+   "bounds": {
+    "minlat": 36.0675223,
+    "minlon": -94.1576069,
+    "maxlat": 36.0680089,
+    "maxlon": -94.1568406
+   },
+   "geometry": [
+    {
+     "lat": 36.0679969,
+     "lon": -94.1568884
+    },
+    {
+     "lat": 36.0676671,
+     "lon": -94.156897
+    },
+    {
+     "lat": 36.0676661,
+     "lon": -94.1568406
+    },
+    {
+     "lat": 36.0675223,
+     "lon": -94.1568444
+    },
+    {
+     "lat": 36.0675353,
+     "lon": -94.1576069
+    },
+    {
+     "lat": 36.0680089,
+     "lon": -94.1575945
+    },
+    {
+     "lat": 36.0679969,
+     "lon": -94.1568884
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:housenumber": "380",
+    "addr:postcode": "72701",
+    "addr:street": "North College Avenue",
+    "building": "retail",
+    "fax": "+1 479 521 5230",
+    "name": "Ozark Natural Foods",
+    "opening_hours": "Mo-Sa 07:00-21:00; Su 09:00-21:00",
+    "phone": "+1 479 521 7558",
+    "shop": "supermarket",
+    "website": "https://onf.coop/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 472038410,
+   "bounds": {
+    "minlat": 36.0782778,
+    "minlon": -94.1766938,
+    "maxlat": 36.078924,
+    "maxlon": -94.1760167
+   },
+   "geometry": [
+    {
+     "lat": 36.078924,
+     "lon": -94.1766697
+    },
+    {
+     "lat": 36.0789219,
+     "lon": -94.1765844
+    },
+    {
+     "lat": 36.07884,
+     "lon": -94.1765876
+    },
+    {
+     "lat": 36.0788277,
+     "lon": -94.1760971
+    },
+    {
+     "lat": 36.0787061,
+     "lon": -94.1761017
+    },
+    {
+     "lat": 36.078704,
+     "lon": -94.1760167
+    },
+    {
+     "lat": 36.0784433,
+     "lon": -94.1760266
+    },
+    {
+     "lat": 36.0784441,
+     "lon": -94.1760596
+    },
+    {
+     "lat": 36.0783251,
+     "lon": -94.1760642
+    },
+    {
+     "lat": 36.0783264,
+     "lon": -94.1761158
+    },
+    {
+     "lat": 36.0782778,
+     "lon": -94.1761177
+    },
+    {
+     "lat": 36.0782923,
+     "lon": -94.1766938
+    },
+    {
+     "lat": 36.078924,
+     "lon": -94.1766697
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:country": "US",
+    "addr:full": "1189 North Garland Avenue",
+    "addr:housenumber": "1189",
+    "addr:postcode": "72703",
+    "addr:state": "AR",
+    "addr:street": "North Garland Avenue",
+    "building": "retail",
+    "name": "Harps",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 480304100,
+   "bounds": {
+    "minlat": 36.0848883,
+    "minlon": -94.1198778,
+    "maxlat": 36.0855785,
+    "maxlon": -94.1191553
+   },
+   "geometry": [
+    {
+     "lat": 36.0855785,
+     "lon": -94.119854
+    },
+    {
+     "lat": 36.0855646,
+     "lon": -94.1191553
+    },
+    {
+     "lat": 36.0852079,
+     "lon": -94.1191662
+    },
+    {
+     "lat": 36.0852095,
+     "lon": -94.1192503
+    },
+    {
+     "lat": 36.0848947,
+     "lon": -94.1192599
+    },
+    {
+     "lat": 36.084905,
+     "lon": -94.1197748
+    },
+    {
+     "lat": 36.0848883,
+     "lon": -94.1197753
+    },
+    {
+     "lat": 36.0848889,
+     "lon": -94.1198042
+    },
+    {
+     "lat": 36.0848904,
+     "lon": -94.1198768
+    },
+    {
+     "lat": 36.0850176,
+     "lon": -94.1198729
+    },
+    {
+     "lat": 36.0850172,
+     "lon": -94.1198535
+    },
+    {
+     "lat": 36.0850788,
+     "lon": -94.1198517
+    },
+    {
+     "lat": 36.0850792,
+     "lon": -94.1198718
+    },
+    {
+     "lat": 36.0851628,
+     "lon": -94.1198692
+    },
+    {
+     "lat": 36.085163,
+     "lon": -94.1198778
+    },
+    {
+     "lat": 36.0852296,
+     "lon": -94.1198757
+    },
+    {
+     "lat": 36.0852294,
+     "lon": -94.1198644
+    },
+    {
+     "lat": 36.0853539,
+     "lon": -94.1198606
+    },
+    {
+     "lat": 36.0853541,
+     "lon": -94.1198719
+    },
+    {
+     "lat": 36.085417,
+     "lon": -94.1198699
+    },
+    {
+     "lat": 36.0854161,
+     "lon": -94.1198262
+    },
+    {
+     "lat": 36.0854961,
+     "lon": -94.1198237
+    },
+    {
+     "lat": 36.0854957,
+     "lon": -94.1198045
+    },
+    {
+     "lat": 36.0855278,
+     "lon": -94.1198036
+    },
+    {
+     "lat": 36.0855288,
+     "lon": -94.1198556
+    },
+    {
+     "lat": 36.0855785,
+     "lon": -94.119854
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:country": "US",
+    "addr:full": "1780 North Crossover Road",
+    "addr:housenumber": "1780",
+    "addr:postcode": "72701",
+    "addr:state": "AR",
+    "addr:street": "North Crossover Road",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "retail",
+    "name": "Harps",
+    "opening_hours": "06:00-23:00",
+    "phone": "+1 479 571 2555",
+    "shop": "supermarket",
+    "website": "https://www.harpsfood.com/StoreLocator/Store_Detail_S.las?L=177&S="
+   }
+  },
+  {
+   "type": "way",
+   "id": 483134460,
+   "bounds": {
+    "minlat": 36.1132733,
+    "minlon": -94.1468326,
+    "maxlat": 36.1139243,
+    "maxlon": -94.1461629
+   },
+   "geometry": [
+    {
+     "lat": 36.1132825,
+     "lon": -94.1465907
+    },
+    {
+     "lat": 36.1132845,
+     "lon": -94.146669
+    },
+    {
+     "lat": 36.1133514,
+     "lon": -94.1466664
+    },
+    {
+     "lat": 36.1133538,
+     "lon": -94.1467643
+    },
+    {
+     "lat": 36.1133238,
+     "lon": -94.1467655
+    },
+    {
+     "lat": 36.1133255,
+     "lon": -94.1468326
+    },
+    {
+     "lat": 36.1139243,
+     "lon": -94.1468093
+    },
+    {
+     "lat": 36.1139079,
+     "lon": -94.1461629
+    },
+    {
+     "lat": 36.113302,
+     "lon": -94.1461865
+    },
+    {
+     "lat": 36.113303,
+     "lon": -94.1462251
+    },
+    {
+     "lat": 36.1132733,
+     "lon": -94.1462263
+    },
+    {
+     "lat": 36.1132739,
+     "lon": -94.1462509
+    },
+    {
+     "lat": 36.1132825,
+     "lon": -94.1465907
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:housenumber": "3425",
+    "addr:postcode": "72703",
+    "addr:state": "AR",
+    "addr:street": "North College Avenue",
+    "branch": "Fayetteville",
+    "brand": "Whole Foods Market",
+    "brand:wikidata": "Q1809448",
+    "building": "retail",
+    "check_date": "2024-10-03",
+    "check_date:opening_hours": "2024-10-03",
+    "internet_access": "wlan",
+    "name": "Whole Foods Market",
+    "opening_hours": "Mo-Su 08:00-21:00",
+    "phone": "+1 479-695-5561",
+    "ref": "fayetteville",
+    "shop": "supermarket",
+    "website": "https://www.wholefoodsmarket.com/stores/fayetteville"
+   }
+  },
+  {
+   "type": "way",
+   "id": 483134467,
+   "bounds": {
+    "minlat": 36.1078452,
+    "minlon": -94.1488305,
+    "maxlat": 36.1084752,
+    "maxlon": -94.1472619
+   },
+   "geometry": [
+    {
+     "lat": 36.108129,
+     "lon": -94.148517
+    },
+    {
+     "lat": 36.1082407,
+     "lon": -94.1485048
+    },
+    {
+     "lat": 36.1082311,
+     "lon": -94.1483713
+    },
+    {
+     "lat": 36.1083143,
+     "lon": -94.1483623
+    },
+    {
+     "lat": 36.1083115,
+     "lon": -94.1483224
+    },
+    {
+     "lat": 36.1084243,
+     "lon": -94.1483101
+    },
+    {
+     "lat": 36.1084109,
+     "lon": -94.1481235
+    },
+    {
+     "lat": 36.1084752,
+     "lon": -94.1481165
+    },
+    {
+     "lat": 36.1084296,
+     "lon": -94.1474795
+    },
+    {
+     "lat": 36.1083468,
+     "lon": -94.1472619
+    },
+    {
+     "lat": 36.1078737,
+     "lon": -94.1473134
+    },
+    {
+     "lat": 36.1078757,
+     "lon": -94.1473402
+    },
+    {
+     "lat": 36.1078504,
+     "lon": -94.147343
+    },
+    {
+     "lat": 36.1078594,
+     "lon": -94.147469
+    },
+    {
+     "lat": 36.1078452,
+     "lon": -94.1474706
+    },
+    {
+     "lat": 36.1078613,
+     "lon": -94.1476963
+    },
+    {
+     "lat": 36.1078753,
+     "lon": -94.1476947
+    },
+    {
+     "lat": 36.1079526,
+     "lon": -94.1487745
+    },
+    {
+     "lat": 36.1080131,
+     "lon": -94.1488305
+    },
+    {
+     "lat": 36.1081754,
+     "lon": -94.1488128
+    },
+    {
+     "lat": 36.1081726,
+     "lon": -94.1487732
+    },
+    {
+     "lat": 36.1081475,
+     "lon": -94.1487759
+    },
+    {
+     "lat": 36.108129,
+     "lon": -94.148517
+    }
+   ],
+   "tags": {
+    "building": "retail"
+   }
+  },
+  {
+   "type": "way",
+   "id": 487759021,
+   "bounds": {
+    "minlat": 36.3392392,
+    "minlon": -94.1161481,
+    "maxlat": 36.3397419,
+    "maxlon": -94.1155335
+   },
+   "geometry": [
+    {
+     "lat": 36.3397099,
+     "lon": -94.1161382
+    },
+    {
+     "lat": 36.3392479,
+     "lon": -94.1161481
+    },
+    {
+     "lat": 36.3392392,
+     "lon": -94.1155381
+    },
+    {
+     "lat": 36.3397393,
+     "lon": -94.1155335
+    },
+    {
+     "lat": 36.3397419,
+     "lon": -94.1157865
+    },
+    {
+     "lat": 36.3397059,
+     "lon": -94.1157874
+    },
+    {
+     "lat": 36.3397099,
+     "lon": -94.1161382
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:full": "715 North 2nd Street",
+    "addr:housenumber": "715",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "North 2nd Street",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "retail",
+    "name": "Harps",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488784761,
+   "bounds": {
+    "minlat": 36.1074717,
+    "minlon": -94.1841428,
+    "maxlat": 36.1087178,
+    "maxlon": -94.1825837
+   },
+   "geometry": [
+    {
+     "lat": 36.1076173,
+     "lon": -94.1841408
+    },
+    {
+     "lat": 36.1076148,
+     "lon": -94.1838753
+    },
+    {
+     "lat": 36.1085518,
+     "lon": -94.1838617
+    },
+    {
+     "lat": 36.1085469,
+     "lon": -94.1833375
+    },
+    {
+     "lat": 36.1086569,
+     "lon": -94.183336
+    },
+    {
+     "lat": 36.1086532,
+     "lon": -94.1829471
+    },
+    {
+     "lat": 36.1087178,
+     "lon": -94.1829461
+    },
+    {
+     "lat": 36.1087151,
+     "lon": -94.1826651
+    },
+    {
+     "lat": 36.1086494,
+     "lon": -94.1826661
+    },
+    {
+     "lat": 36.1086493,
+     "lon": -94.1826529
+    },
+    {
+     "lat": 36.108584,
+     "lon": -94.1826539
+    },
+    {
+     "lat": 36.108584,
+     "lon": -94.1826445
+    },
+    {
+     "lat": 36.1083995,
+     "lon": -94.1826472
+    },
+    {
+     "lat": 36.1083995,
+     "lon": -94.1826562
+    },
+    {
+     "lat": 36.1083204,
+     "lon": -94.1826573
+    },
+    {
+     "lat": 36.1083207,
+     "lon": -94.1826823
+    },
+    {
+     "lat": 36.1082095,
+     "lon": -94.1826839
+    },
+    {
+     "lat": 36.1082094,
+     "lon": -94.1826718
+    },
+    {
+     "lat": 36.1081384,
+     "lon": -94.1826728
+    },
+    {
+     "lat": 36.1081375,
+     "lon": -94.1825837
+    },
+    {
+     "lat": 36.107779,
+     "lon": -94.1825889
+    },
+    {
+     "lat": 36.1077801,
+     "lon": -94.1827017
+    },
+    {
+     "lat": 36.1075714,
+     "lon": -94.1827047
+    },
+    {
+     "lat": 36.1075709,
+     "lon": -94.182653
+    },
+    {
+     "lat": 36.1074829,
+     "lon": -94.1826542
+    },
+    {
+     "lat": 36.1074839,
+     "lon": -94.1827591
+    },
+    {
+     "lat": 36.1075051,
+     "lon": -94.1827588
+    },
+    {
+     "lat": 36.1075111,
+     "lon": -94.1833924
+    },
+    {
+     "lat": 36.1074717,
+     "lon": -94.183393
+    },
+    {
+     "lat": 36.1074788,
+     "lon": -94.1841428
+    },
+    {
+     "lat": 36.1076173,
+     "lon": -94.1841408
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:housenumber": "3081",
+    "addr:postcode": "72704",
+    "addr:state": "AR",
+    "addr:street": "North Highway 112",
+    "brand": "Sam's Club",
+    "brand:wikidata": "Q1972120",
+    "building": "retail",
+    "name": "Sam's Club",
+    "opening_hours": "Mo-Fr 10:00-20:30; Sa 09:00-20:30; Su 10:00-18:00",
+    "phone": "+1 479-587-1840",
+    "ref": "8209",
+    "shop": "wholesale",
+    "website": "https://www.samsclub.com/club/8209"
+   }
+  },
+  {
+   "type": "way",
+   "id": 490795458,
+   "bounds": {
+    "minlat": 36.0800741,
+    "minlon": -94.2059728,
+    "maxlat": 36.0806505,
+    "maxlon": -94.2053181
+   },
+   "geometry": [
+    {
+     "lat": 36.0801483,
+     "lon": -94.2053443
+    },
+    {
+     "lat": 36.0801294,
+     "lon": -94.2053453
+    },
+    {
+     "lat": 36.0801225,
+     "lon": -94.2053457
+    },
+    {
+     "lat": 36.0801248,
+     "lon": -94.2054112
+    },
+    {
+     "lat": 36.0800741,
+     "lon": -94.2054138
+    },
+    {
+     "lat": 36.0800757,
+     "lon": -94.2054582
+    },
+    {
+     "lat": 36.0801238,
+     "lon": -94.2054556
+    },
+    {
+     "lat": 36.0801282,
+     "lon": -94.2055811
+    },
+    {
+     "lat": 36.0801062,
+     "lon": -94.2055823
+    },
+    {
+     "lat": 36.0801132,
+     "lon": -94.205782
+    },
+    {
+     "lat": 36.0801307,
+     "lon": -94.2057811
+    },
+    {
+     "lat": 36.0801373,
+     "lon": -94.2059728
+    },
+    {
+     "lat": 36.0806247,
+     "lon": -94.2059468
+    },
+    {
+     "lat": 36.0806123,
+     "lon": -94.20559
+    },
+    {
+     "lat": 36.0806505,
+     "lon": -94.2055879
+    },
+    {
+     "lat": 36.0806412,
+     "lon": -94.2053181
+    },
+    {
+     "lat": 36.0804281,
+     "lon": -94.2053294
+    },
+    {
+     "lat": 36.0801483,
+     "lon": -94.2053443
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:country": "US",
+    "addr:full": "1274 North Colorado Drive",
+    "addr:housenumber": "1274",
+    "addr:postcode": "72704",
+    "addr:state": "AR",
+    "addr:street": "North Colorado Drive",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "retail",
+    "name": "Harps",
+    "opening_hours": "06:00-23:00",
+    "phone": "+1 479 251 9100",
+    "shop": "supermarket",
+    "website": "https://www.harpsfood.com/StoreLocator/Store_Detail_S.las?L=124&S="
+   }
+  },
+  {
+   "type": "way",
+   "id": 493152798,
+   "bounds": {
+    "minlat": 36.0760737,
+    "minlon": -94.2105213,
+    "maxlat": 36.0766244,
+    "maxlon": -94.2097164
+   },
+   "geometry": [
+    {
+     "lat": 36.076568,
+     "lon": -94.2097626
+    },
+    {
+     "lat": 36.0764693,
+     "lon": -94.209766
+    },
+    {
+     "lat": 36.0764682,
+     "lon": -94.2097164
+    },
+    {
+     "lat": 36.0763758,
+     "lon": -94.2097196
+    },
+    {
+     "lat": 36.0763769,
+     "lon": -94.2097682
+    },
+    {
+     "lat": 36.0761401,
+     "lon": -94.2097763
+    },
+    {
+     "lat": 36.0761493,
+     "lon": -94.2101857
+    },
+    {
+     "lat": 36.0760737,
+     "lon": -94.2101883
+    },
+    {
+     "lat": 36.0760786,
+     "lon": -94.2104052
+    },
+    {
+     "lat": 36.0760982,
+     "lon": -94.2104045
+    },
+    {
+     "lat": 36.0760992,
+     "lon": -94.2104508
+    },
+    {
+     "lat": 36.0761544,
+     "lon": -94.2104489
+    },
+    {
+     "lat": 36.076156,
+     "lon": -94.2105213
+    },
+    {
+     "lat": 36.0765743,
+     "lon": -94.2105069
+    },
+    {
+     "lat": 36.076573,
+     "lon": -94.2104505
+    },
+    {
+     "lat": 36.0766244,
+     "lon": -94.2104487
+    },
+    {
+     "lat": 36.0766191,
+     "lon": -94.2102106
+    },
+    {
+     "lat": 36.0765782,
+     "lon": -94.210212
+    },
+    {
+     "lat": 36.076568,
+     "lon": -94.2097626
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:country": "US",
+    "addr:housenumber": "3475",
+    "addr:postcode": "72704",
+    "addr:state": "AR",
+    "addr:street": "West Black Forest Drive",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-442-1778",
+    "ref": "5737",
+    "ref:walmart": "5737",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/5737-fayetteville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 495337661,
+   "bounds": {
+    "minlat": 36.3586154,
+    "minlon": -94.2534975,
+    "maxlat": 36.3591712,
+    "maxlon": -94.2526485
+   },
+   "geometry": [
+    {
+     "lat": 36.3590991,
+     "lon": -94.2534789
+    },
+    {
+     "lat": 36.3590952,
+     "lon": -94.2533331
+    },
+    {
+     "lat": 36.3591712,
+     "lon": -94.2533299
+    },
+    {
+     "lat": 36.3591641,
+     "lon": -94.2530664
+    },
+    {
+     "lat": 36.359092,
+     "lon": -94.2530694
+    },
+    {
+     "lat": 36.3590806,
+     "lon": -94.2526485
+    },
+    {
+     "lat": 36.3586367,
+     "lon": -94.252667
+    },
+    {
+     "lat": 36.3586502,
+     "lon": -94.2531665
+    },
+    {
+     "lat": 36.3586154,
+     "lon": -94.2531679
+    },
+    {
+     "lat": 36.3586216,
+     "lon": -94.253397
+    },
+    {
+     "lat": 36.3586233,
+     "lon": -94.2534585
+    },
+    {
+     "lat": 36.3586587,
+     "lon": -94.253457
+    },
+    {
+     "lat": 36.3586598,
+     "lon": -94.2534975
+    },
+    {
+     "lat": 36.3590991,
+     "lon": -94.2534789
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:country": "US",
+    "addr:housenumber": "1800",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "East Centerton Boulevard",
+    "brand": "Walmart Neighborhood Market",
+    "brand:wikidata": "Q7963529",
+    "building": "commercial",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-795-4100",
+    "ref": "6953",
+    "ref:walmart": "6953",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/6953-centerton-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 495577697,
+   "bounds": {
+    "minlat": 36.0510717,
+    "minlon": -94.2069605,
+    "maxlat": 36.0514997,
+    "maxlon": -94.2063133
+   },
+   "geometry": [
+    {
+     "lat": 36.0513008,
+     "lon": -94.2063586
+    },
+    {
+     "lat": 36.0511647,
+     "lon": -94.2063133
+    },
+    {
+     "lat": 36.0511282,
+     "lon": -94.20648
+    },
+    {
+     "lat": 36.0511485,
+     "lon": -94.2064867
+    },
+    {
+     "lat": 36.0510717,
+     "lon": -94.2068366
+    },
+    {
+     "lat": 36.051444,
+     "lon": -94.2069605
+    },
+    {
+     "lat": 36.0514621,
+     "lon": -94.2068781
+    },
+    {
+     "lat": 36.0514098,
+     "lon": -94.2068607
+    },
+    {
+     "lat": 36.0514997,
+     "lon": -94.2064512
+    },
+    {
+     "lat": 36.0512954,
+     "lon": -94.2063832
+    },
+    {
+     "lat": 36.0513008,
+     "lon": -94.2063586
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:county": "Washington, AR",
+    "addr:housenumber": "3214",
+    "addr:postcode": "72704",
+    "addr:state": "AR",
+    "addr:street": "West Martin Luther King Junior Boulevard",
+    "brand": "ALDI",
+    "brand:wikidata": "Q41171672",
+    "building": "retail",
+    "name": "ALDI",
+    "opening_hours": "Mo-Su 09:00-20:00",
+    "payment:american_express": "yes",
+    "payment:apple_pay": "yes",
+    "payment:cheque": "no",
+    "payment:coins": "yes",
+    "payment:debit_cards": "yes",
+    "payment:discover_card": "yes",
+    "payment:ebt": "yes",
+    "payment:google_pay": "yes",
+    "payment:mastercard": "yes",
+    "payment:notes": "yes",
+    "payment:snap": "yes",
+    "payment:visa": "yes",
+    "payment:visa_debit": "yes",
+    "payment:wic": "no",
+    "phone": "+1 855-955-2534",
+    "shop": "supermarket",
+    "website": "https://stores.aldi.us/ar/fayetteville/3214-w-martin-luther-king",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 497280971,
+   "bounds": {
+    "minlat": 36.049273,
+    "minlon": -94.2024024,
+    "maxlat": 36.0505941,
+    "maxlon": -94.2001847
+   },
+   "geometry": [
+    {
+     "lat": 36.049273,
+     "lon": -94.2002145
+    },
+    {
+     "lat": 36.0492752,
+     "lon": -94.2003404
+    },
+    {
+     "lat": 36.0492856,
+     "lon": -94.2003401
+    },
+    {
+     "lat": 36.0492859,
+     "lon": -94.2003561
+    },
+    {
+     "lat": 36.0494095,
+     "lon": -94.2003529
+    },
+    {
+     "lat": 36.0494092,
+     "lon": -94.2003356
+    },
+    {
+     "lat": 36.0495003,
+     "lon": -94.2003332
+    },
+    {
+     "lat": 36.0495208,
+     "lon": -94.2015269
+    },
+    {
+     "lat": 36.0494738,
+     "lon": -94.2015281
+    },
+    {
+     "lat": 36.0494783,
+     "lon": -94.2017905
+    },
+    {
+     "lat": 36.0494379,
+     "lon": -94.2017916
+    },
+    {
+     "lat": 36.0494356,
+     "lon": -94.2017751
+    },
+    {
+     "lat": 36.0493424,
+     "lon": -94.2017776
+    },
+    {
+     "lat": 36.0493427,
+     "lon": -94.201795
+    },
+    {
+     "lat": 36.0493322,
+     "lon": -94.2017952
+    },
+    {
+     "lat": 36.0493394,
+     "lon": -94.2022093
+    },
+    {
+     "lat": 36.0494865,
+     "lon": -94.2023792
+    },
+    {
+     "lat": 36.0496233,
+     "lon": -94.2023757
+    },
+    {
+     "lat": 36.0496172,
+     "lon": -94.2020237
+    },
+    {
+     "lat": 36.0496835,
+     "lon": -94.2020219
+    },
+    {
+     "lat": 36.0496815,
+     "lon": -94.2019076
+    },
+    {
+     "lat": 36.0497038,
+     "lon": -94.201907
+    },
+    {
+     "lat": 36.0497058,
+     "lon": -94.2020215
+    },
+    {
+     "lat": 36.0497627,
+     "lon": -94.20202
+    },
+    {
+     "lat": 36.0497687,
+     "lon": -94.2023707
+    },
+    {
+     "lat": 36.0499197,
+     "lon": -94.2023668
+    },
+    {
+     "lat": 36.0499137,
+     "lon": -94.2020179
+    },
+    {
+     "lat": 36.0502317,
+     "lon": -94.2020096
+    },
+    {
+     "lat": 36.0502319,
+     "lon": -94.2020265
+    },
+    {
+     "lat": 36.0502052,
+     "lon": -94.2020272
+    },
+    {
+     "lat": 36.0502079,
+     "lon": -94.2021836
+    },
+    {
+     "lat": 36.050234,
+     "lon": -94.2021829
+    },
+    {
+     "lat": 36.0502356,
+     "lon": -94.2022734
+    },
+    {
+     "lat": 36.0502397,
+     "lon": -94.2022733
+    },
+    {
+     "lat": 36.0502419,
+     "lon": -94.2024024
+    },
+    {
+     "lat": 36.0505902,
+     "lon": -94.2023933
+    },
+    {
+     "lat": 36.0505769,
+     "lon": -94.2016192
+    },
+    {
+     "lat": 36.0504413,
+     "lon": -94.2016228
+    },
+    {
+     "lat": 36.0504395,
+     "lon": -94.2015224
+    },
+    {
+     "lat": 36.0504547,
+     "lon": -94.201522
+    },
+    {
+     "lat": 36.0504555,
+     "lon": -94.2015705
+    },
+    {
+     "lat": 36.0504895,
+     "lon": -94.2015696
+    },
+    {
+     "lat": 36.0504887,
+     "lon": -94.2015224
+    },
+    {
+     "lat": 36.0505324,
+     "lon": -94.2015213
+    },
+    {
+     "lat": 36.0505576,
+     "lon": -94.201551
+    },
+    {
+     "lat": 36.0505941,
+     "lon": -94.2015034
+    },
+    {
+     "lat": 36.0505861,
+     "lon": -94.2014919
+    },
+    {
+     "lat": 36.0505835,
+     "lon": -94.2013367
+    },
+    {
+     "lat": 36.0505732,
+     "lon": -94.2013107
+    },
+    {
+     "lat": 36.0505639,
+     "lon": -94.2007725
+    },
+    {
+     "lat": 36.0505742,
+     "lon": -94.2007493
+    },
+    {
+     "lat": 36.0505716,
+     "lon": -94.200597
+    },
+    {
+     "lat": 36.0505786,
+     "lon": -94.2005885
+    },
+    {
+     "lat": 36.050541,
+     "lon": -94.2005459
+    },
+    {
+     "lat": 36.0505181,
+     "lon": -94.2005765
+    },
+    {
+     "lat": 36.050469,
+     "lon": -94.2005778
+    },
+    {
+     "lat": 36.0504679,
+     "lon": -94.2005135
+    },
+    {
+     "lat": 36.0504361,
+     "lon": -94.2005143
+    },
+    {
+     "lat": 36.0504371,
+     "lon": -94.2005763
+    },
+    {
+     "lat": 36.0504223,
+     "lon": -94.2005767
+    },
+    {
+     "lat": 36.0504156,
+     "lon": -94.2001847
+    },
+    {
+     "lat": 36.049273,
+     "lon": -94.2002145
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:housenumber": "2875",
+    "addr:postcode": "72704",
+    "addr:state": "AR",
+    "addr:street": "West Martin Luther King Junior Boulevard",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "building:levels": "1",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-582-0428",
+    "ref": "144",
+    "ref:walmart": "144",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/144-fayetteville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 506286718,
+   "bounds": {
+    "minlat": 36.1748839,
+    "minlon": -94.5578593,
+    "maxlat": 36.1755577,
+    "maxlon": -94.5571666
+   },
+   "geometry": [
+    {
+     "lat": 36.1755577,
+     "lon": -94.5577951
+    },
+    {
+     "lat": 36.1755513,
+     "lon": -94.5572525
+    },
+    {
+     "lat": 36.1752105,
+     "lon": -94.5572586
+    },
+    {
+     "lat": 36.1752094,
+     "lon": -94.5571666
+    },
+    {
+     "lat": 36.1750025,
+     "lon": -94.5571703
+    },
+    {
+     "lat": 36.1750037,
+     "lon": -94.5572732
+    },
+    {
+     "lat": 36.1748839,
+     "lon": -94.5572754
+    },
+    {
+     "lat": 36.17489,
+     "lon": -94.5577979
+    },
+    {
+     "lat": 36.1749282,
+     "lon": -94.5577972
+    },
+    {
+     "lat": 36.1749289,
+     "lon": -94.5578593
+    },
+    {
+     "lat": 36.1751747,
+     "lon": -94.5578549
+    },
+    {
+     "lat": 36.1751741,
+     "lon": -94.557802
+    },
+    {
+     "lat": 36.1755577,
+     "lon": -94.5577951
+    }
+   ],
+   "tags": {
+    "addr:city": "Siloam Springs",
+    "addr:country": "US",
+    "addr:housenumber": "935",
+    "addr:postcode": "72761",
+    "addr:state": "AR",
+    "addr:street": "South Holly Street",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "operator:wikidata": "Q483551",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-549-9060",
+    "ref": "6960",
+    "ref:walmart": "6960",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/6960-siloam-springs-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 525002834,
+   "bounds": {
+    "minlat": 36.5755935,
+    "minlon": -94.766445,
+    "maxlat": 36.5769538,
+    "maxlon": -94.7650527
+   },
+   "geometry": [
+    {
+     "lat": 36.575844,
+     "lon": -94.7650918
+    },
+    {
+     "lat": 36.5758446,
+     "lon": -94.7651924
+    },
+    {
+     "lat": 36.5757544,
+     "lon": -94.7651933
+    },
+    {
+     "lat": 36.5757547,
+     "lon": -94.7652393
+    },
+    {
+     "lat": 36.5755935,
+     "lon": -94.7652409
+    },
+    {
+     "lat": 36.5755946,
+     "lon": -94.7654255
+    },
+    {
+     "lat": 36.575846,
+     "lon": -94.7654231
+    },
+    {
+     "lat": 36.5758491,
+     "lon": -94.7659233
+    },
+    {
+     "lat": 36.5756314,
+     "lon": -94.7659254
+    },
+    {
+     "lat": 36.5756346,
+     "lon": -94.766445
+    },
+    {
+     "lat": 36.575852,
+     "lon": -94.766443
+    },
+    {
+     "lat": 36.5758504,
+     "lon": -94.7661845
+    },
+    {
+     "lat": 36.5760701,
+     "lon": -94.7661824
+    },
+    {
+     "lat": 36.5760707,
+     "lon": -94.766272
+    },
+    {
+     "lat": 36.5760421,
+     "lon": -94.7663008
+    },
+    {
+     "lat": 36.5760787,
+     "lon": -94.7663518
+    },
+    {
+     "lat": 36.5760927,
+     "lon": -94.7663384
+    },
+    {
+     "lat": 36.5761448,
+     "lon": -94.7663381
+    },
+    {
+     "lat": 36.5762123,
+     "lon": -94.7663377
+    },
+    {
+     "lat": 36.5762225,
+     "lon": -94.7663236
+    },
+    {
+     "lat": 36.5765435,
+     "lon": -94.7663196
+    },
+    {
+     "lat": 36.5765521,
+     "lon": -94.766333
+    },
+    {
+     "lat": 36.5766127,
+     "lon": -94.7663313
+    },
+    {
+     "lat": 36.5766716,
+     "lon": -94.7663297
+    },
+    {
+     "lat": 36.5766851,
+     "lon": -94.7663458
+    },
+    {
+     "lat": 36.5767198,
+     "lon": -94.7662911
+    },
+    {
+     "lat": 36.5766969,
+     "lon": -94.7662626
+    },
+    {
+     "lat": 36.5766969,
+     "lon": -94.7661764
+    },
+    {
+     "lat": 36.5769538,
+     "lon": -94.766174
+    },
+    {
+     "lat": 36.5769481,
+     "lon": -94.7652449
+    },
+    {
+     "lat": 36.576685,
+     "lon": -94.7652474
+    },
+    {
+     "lat": 36.5766845,
+     "lon": -94.7651684
+    },
+    {
+     "lat": 36.576684,
+     "lon": -94.7650838
+    },
+    {
+     "lat": 36.5762392,
+     "lon": -94.7650881
+    },
+    {
+     "lat": 36.576239,
+     "lon": -94.7650527
+    },
+    {
+     "lat": 36.5761851,
+     "lon": -94.7650532
+    },
+    {
+     "lat": 36.5761854,
+     "lon": -94.7650886
+    },
+    {
+     "lat": 36.575844,
+     "lon": -94.7650918
+    }
+   ],
+   "tags": {
+    "addr:city": "Grove",
+    "addr:country": "US",
+    "addr:housenumber": "2115",
+    "addr:postcode": "74344",
+    "addr:state": "OK",
+    "addr:street": "South Main Street",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "operator:wikidata": "Q483551",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 918-786-8561",
+    "ref": "90",
+    "ref:walmart": "90",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/90-grove-ok"
+   }
+  },
+  {
+   "type": "way",
+   "id": 525224722,
+   "bounds": {
+    "minlat": 36.5821598,
+    "minlon": -94.7714341,
+    "maxlat": 36.5826618,
+    "maxlon": -94.7708045
+   },
+   "geometry": [
+    {
+     "lat": 36.5821631,
+     "lon": -94.7708045
+    },
+    {
+     "lat": 36.5821598,
+     "lon": -94.7714324
+    },
+    {
+     "lat": 36.5823758,
+     "lon": -94.7714341
+    },
+    {
+     "lat": 36.5823761,
+     "lon": -94.7713881
+    },
+    {
+     "lat": 36.5826587,
+     "lon": -94.7713904
+    },
+    {
+     "lat": 36.5826618,
+     "lon": -94.7708086
+    },
+    {
+     "lat": 36.5821631,
+     "lon": -94.7708045
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "name": "Harp's Food Store",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 533179978,
+   "bounds": {
+    "minlat": 36.3733538,
+    "minlon": -94.2094552,
+    "maxlat": 36.3740392,
+    "maxlon": -94.20895
+   },
+   "geometry": [
+    {
+     "lat": 36.3739525,
+     "lon": -94.2094159
+    },
+    {
+     "lat": 36.3739433,
+     "lon": -94.209416
+    },
+    {
+     "lat": 36.3735976,
+     "lon": -94.2094182
+    },
+    {
+     "lat": 36.3735964,
+     "lon": -94.2094552
+    },
+    {
+     "lat": 36.3734641,
+     "lon": -94.2094546
+    },
+    {
+     "lat": 36.3733644,
+     "lon": -94.2094547
+    },
+    {
+     "lat": 36.3733631,
+     "lon": -94.2090512
+    },
+    {
+     "lat": 36.3733538,
+     "lon": -94.2090497
+    },
+    {
+     "lat": 36.373354,
+     "lon": -94.2089973
+    },
+    {
+     "lat": 36.3733541,
+     "lon": -94.2089507
+    },
+    {
+     "lat": 36.3734369,
+     "lon": -94.20895
+    },
+    {
+     "lat": 36.3734373,
+     "lon": -94.2089577
+    },
+    {
+     "lat": 36.3740372,
+     "lon": -94.2089566
+    },
+    {
+     "lat": 36.3740392,
+     "lon": -94.2091498
+    },
+    {
+     "lat": 36.3739514,
+     "lon": -94.2091484
+    },
+    {
+     "lat": 36.3739525,
+     "lon": -94.2094159
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:country": "US",
+    "addr:housenumber": "205",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "North Main Street",
+    "brand": "Walmart Neighborhood Market",
+    "brand:wikidata": "Q7963529",
+    "building": "yes",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-23:00",
+    "operator": "Wal-Mart Stores, Inc.",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-268-9244",
+    "ref": "3164",
+    "ref:walmart": "3164",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/3164-bentonville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 533182187,
+   "bounds": {
+    "minlat": 36.3719835,
+    "minlon": -94.1894354,
+    "maxlat": 36.3725404,
+    "maxlon": -94.1886019
+   },
+   "geometry": [
+    {
+     "lat": 36.3724674,
+     "lon": -94.1894248
+    },
+    {
+     "lat": 36.3720269,
+     "lon": -94.1894354
+    },
+    {
+     "lat": 36.3720262,
+     "lon": -94.1893921
+    },
+    {
+     "lat": 36.371988,
+     "lon": -94.189393
+    },
+    {
+     "lat": 36.3719835,
+     "lon": -94.1890976
+    },
+    {
+     "lat": 36.3720217,
+     "lon": -94.1890967
+    },
+    {
+     "lat": 36.3720141,
+     "lon": -94.1886103
+    },
+    {
+     "lat": 36.3724513,
+     "lon": -94.1886019
+    },
+    {
+     "lat": 36.3724615,
+     "lon": -94.1890228
+    },
+    {
+     "lat": 36.3724938,
+     "lon": -94.189022
+    },
+    {
+     "lat": 36.3725364,
+     "lon": -94.189021
+    },
+    {
+     "lat": 36.3725404,
+     "lon": -94.1892783
+    },
+    {
+     "lat": 36.3724651,
+     "lon": -94.1892801
+    },
+    {
+     "lat": 36.3724674,
+     "lon": -94.1894248
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:country": "US",
+    "addr:housenumber": "1703",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "East Central Avenue",
+    "brand": "Walmart Neighborhood Market",
+    "brand:wikidata": "Q7963529",
+    "building": "retail",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-418-0227",
+    "ref": "2686",
+    "ref:walmart": "2686",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/2686/bentonville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 546716100,
+   "bounds": {
+    "minlat": 35.9743232,
+    "minlon": -94.3141928,
+    "maxlat": 35.9747183,
+    "maxlon": -94.3136671
+   },
+   "geometry": [
+    {
+     "lat": 35.9747183,
+     "lon": -94.3141847
+    },
+    {
+     "lat": 35.9747136,
+     "lon": -94.3139488
+    },
+    {
+     "lat": 35.9747096,
+     "lon": -94.3137502
+    },
+    {
+     "lat": 35.9745468,
+     "lon": -94.3137502
+    },
+    {
+     "lat": 35.9745489,
+     "lon": -94.3136671
+    },
+    {
+     "lat": 35.9743232,
+     "lon": -94.3136751
+    },
+    {
+     "lat": 35.9743319,
+     "lon": -94.3141928
+    },
+    {
+     "lat": 35.9747183,
+     "lon": -94.3141847
+    }
+   ],
+   "tags": {
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "yes",
+    "name": "Harps",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 645997696,
+   "bounds": {
+    "minlat": 36.0364467,
+    "minlon": -94.2567019,
+    "maxlat": 36.0370786,
+    "maxlon": -94.2558279
+   },
+   "geometry": [
+    {
+     "lat": 36.0367988,
+     "lon": -94.2567019
+    },
+    {
+     "lat": 36.0370786,
+     "lon": -94.2561588
+    },
+    {
+     "lat": 36.0366585,
+     "lon": -94.2558279
+    },
+    {
+     "lat": 36.0365044,
+     "lon": -94.256127
+    },
+    {
+     "lat": 36.0365724,
+     "lon": -94.2561806
+    },
+    {
+     "lat": 36.0364467,
+     "lon": -94.2564245
+    },
+    {
+     "lat": 36.0367988,
+     "lon": -94.2567019
+    }
+   ],
+   "tags": {
+    "addr:city": "Farmington",
+    "addr:country": "US",
+    "addr:housenumber": "367",
+    "addr:postcode": "72730",
+    "addr:state": "AR",
+    "addr:street": "West Main Street",
+    "brand": "Walmart",
+    "brand:wikidata": "Q7963529",
+    "building": "yes",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-267-0040",
+    "ref:walmart": "7242",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/7242-farmington-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 674341856,
+   "bounds": {
+    "minlat": 36.3129493,
+    "minlon": -94.1246107,
+    "maxlat": 36.3135745,
+    "maxlon": -94.1238994
+   },
+   "geometry": [
+    {
+     "lat": 36.3129576,
+     "lon": -94.1244469
+    },
+    {
+     "lat": 36.3129598,
+     "lon": -94.1245692
+    },
+    {
+     "lat": 36.3133358,
+     "lon": -94.1245584
+    },
+    {
+     "lat": 36.3133368,
+     "lon": -94.1246107
+    },
+    {
+     "lat": 36.3134161,
+     "lon": -94.1246084
+    },
+    {
+     "lat": 36.3134929,
+     "lon": -94.1246062
+    },
+    {
+     "lat": 36.313492,
+     "lon": -94.1245578
+    },
+    {
+     "lat": 36.3135745,
+     "lon": -94.1245554
+    },
+    {
+     "lat": 36.3135639,
+     "lon": -94.1239841
+    },
+    {
+     "lat": 36.3133257,
+     "lon": -94.1239909
+    },
+    {
+     "lat": 36.3133239,
+     "lon": -94.1238994
+    },
+    {
+     "lat": 36.3131641,
+     "lon": -94.123904
+    },
+    {
+     "lat": 36.3131652,
+     "lon": -94.1239619
+    },
+    {
+     "lat": 36.3131658,
+     "lon": -94.1239974
+    },
+    {
+     "lat": 36.3129493,
+     "lon": -94.1240036
+    },
+    {
+     "lat": 36.3129554,
+     "lon": -94.1243297
+    },
+    {
+     "lat": 36.3129576,
+     "lon": -94.1244469
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:housenumber": "1819",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "South 8th Street",
+    "brand": "Walmart Neighborhood Market",
+    "brand:wikidata": "Q7963529",
+    "building": "retail",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 05:00-24:00",
+    "operator": "Walmart",
+    "operator:wikidata": "Q483551",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-633-0772",
+    "ref": "3479",
+    "ref:walmart": "3479",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/3479-rogers-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 675330056,
+   "bounds": {
+    "minlat": 36.4430304,
+    "minlon": -94.1195944,
+    "maxlat": 36.4435895,
+    "maxlon": -94.1187518
+   },
+   "geometry": [
+    {
+     "lat": 36.4430365,
+     "lon": -94.1195491
+    },
+    {
+     "lat": 36.4430728,
+     "lon": -94.1195479
+    },
+    {
+     "lat": 36.4430738,
+     "lon": -94.1195944
+    },
+    {
+     "lat": 36.4435184,
+     "lon": -94.1195803
+    },
+    {
+     "lat": 36.4435153,
+     "lon": -94.119429
+    },
+    {
+     "lat": 36.4435895,
+     "lon": -94.1194266
+    },
+    {
+     "lat": 36.4435843,
+     "lon": -94.1191709
+    },
+    {
+     "lat": 36.4435508,
+     "lon": -94.1191719
+    },
+    {
+     "lat": 36.4435065,
+     "lon": -94.1191733
+    },
+    {
+     "lat": 36.4434979,
+     "lon": -94.1187518
+    },
+    {
+     "lat": 36.443063,
+     "lon": -94.1187655
+    },
+    {
+     "lat": 36.443073,
+     "lon": -94.1192541
+    },
+    {
+     "lat": 36.4430304,
+     "lon": -94.1192555
+    },
+    {
+     "lat": 36.443033,
+     "lon": -94.1193822
+    },
+    {
+     "lat": 36.4430365,
+     "lon": -94.1195491
+    }
+   ],
+   "tags": {
+    "addr:city": "Pea Ridge",
+    "addr:country": "US",
+    "addr:housenumber": "240;400",
+    "addr:postcode": "72751",
+    "addr:state": "AR",
+    "addr:street": "Slack Street",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "operator:wikidata": "Q483551",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-451-9002",
+    "ref": "6971",
+    "ref:walmart": "6971",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/6971/pea-ridge-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 688263126,
+   "bounds": {
+    "minlat": 36.0572726,
+    "minlon": -94.1689733,
+    "maxlat": 36.0578711,
+    "maxlon": -94.1681254
+   },
+   "geometry": [
+    {
+     "lat": 36.0577451,
+     "lon": -94.1681254
+    },
+    {
+     "lat": 36.0573036,
+     "lon": -94.1681467
+    },
+    {
+     "lat": 36.057312,
+     "lon": -94.1684096
+    },
+    {
+     "lat": 36.0572726,
+     "lon": -94.1684115
+    },
+    {
+     "lat": 36.057286,
+     "lon": -94.1688328
+    },
+    {
+     "lat": 36.0572994,
+     "lon": -94.1688321
+    },
+    {
+     "lat": 36.0573038,
+     "lon": -94.1689733
+    },
+    {
+     "lat": 36.0578711,
+     "lon": -94.168946
+    },
+    {
+     "lat": 36.0578653,
+     "lon": -94.1686922
+    },
+    {
+     "lat": 36.0577879,
+     "lon": -94.1686788
+    },
+    {
+     "lat": 36.0577838,
+     "lon": -94.1685498
+    },
+    {
+     "lat": 36.0577586,
+     "lon": -94.168551
+    },
+    {
+     "lat": 36.0577451,
+     "lon": -94.1681254
+    }
+   ],
+   "tags": {
+    "addr:city": "Fayetteville",
+    "addr:housenumber": "660",
+    "addr:postcode": "72701",
+    "addr:state": "AR",
+    "addr:street": "West Martin Luther King Junior Boulevard",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "building:colour": "grey",
+    "building:levels": "1",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-435-2009",
+    "ref": "4516",
+    "ref:walmart": "4516",
+    "roof:levels": "0",
+    "roof:shape": "flat",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/4516-fayetteville-ar",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 733987455,
+   "bounds": {
+    "minlat": 36.1653872,
+    "minlon": -94.1474751,
+    "maxlat": 36.1672597,
+    "maxlon": -94.1460562
+   },
+   "geometry": [
+    {
+     "lat": 36.1672563,
+     "lon": -94.1464021
+    },
+    {
+     "lat": 36.1672511,
+     "lon": -94.1464022
+    },
+    {
+     "lat": 36.1672467,
+     "lon": -94.1461244
+    },
+    {
+     "lat": 36.1670663,
+     "lon": -94.1461287
+    },
+    {
+     "lat": 36.1670651,
+     "lon": -94.1460562
+    },
+    {
+     "lat": 36.1670327,
+     "lon": -94.146057
+    },
+    {
+     "lat": 36.1670338,
+     "lon": -94.146127
+    },
+    {
+     "lat": 36.1668851,
+     "lon": -94.1461306
+    },
+    {
+     "lat": 36.1668886,
+     "lon": -94.14636
+    },
+    {
+     "lat": 36.1667611,
+     "lon": -94.1463631
+    },
+    {
+     "lat": 36.16676,
+     "lon": -94.1462942
+    },
+    {
+     "lat": 36.166641,
+     "lon": -94.146297
+    },
+    {
+     "lat": 36.1666416,
+     "lon": -94.1463352
+    },
+    {
+     "lat": 36.1665001,
+     "lon": -94.1463386
+    },
+    {
+     "lat": 36.1664993,
+     "lon": -94.1462874
+    },
+    {
+     "lat": 36.1665223,
+     "lon": -94.1462503
+    },
+    {
+     "lat": 36.166486,
+     "lon": -94.146204
+    },
+    {
+     "lat": 36.1664725,
+     "lon": -94.1462219
+    },
+    {
+     "lat": 36.1663499,
+     "lon": -94.14622
+    },
+    {
+     "lat": 36.1663405,
+     "lon": -94.1462302
+    },
+    {
+     "lat": 36.1659582,
+     "lon": -94.1462411
+    },
+    {
+     "lat": 36.1659457,
+     "lon": -94.1462282
+    },
+    {
+     "lat": 36.1658252,
+     "lon": -94.146234
+    },
+    {
+     "lat": 36.1658159,
+     "lon": -94.146225
+    },
+    {
+     "lat": 36.1657773,
+     "lon": -94.1462709
+    },
+    {
+     "lat": 36.1658053,
+     "lon": -94.1463005
+    },
+    {
+     "lat": 36.1658059,
+     "lon": -94.1463396
+    },
+    {
+     "lat": 36.1656942,
+     "lon": -94.1463423
+    },
+    {
+     "lat": 36.1656948,
+     "lon": -94.1463865
+    },
+    {
+     "lat": 36.1654985,
+     "lon": -94.1463912
+    },
+    {
+     "lat": 36.1655062,
+     "lon": -94.1468819
+    },
+    {
+     "lat": 36.1654612,
+     "lon": -94.146883
+    },
+    {
+     "lat": 36.165465,
+     "lon": -94.1471251
+    },
+    {
+     "lat": 36.1655092,
+     "lon": -94.1471241
+    },
+    {
+     "lat": 36.1655121,
+     "lon": -94.1473049
+    },
+    {
+     "lat": 36.165429,
+     "lon": -94.1473069
+    },
+    {
+     "lat": 36.1653872,
+     "lon": -94.1473951
+    },
+    {
+     "lat": 36.1655105,
+     "lon": -94.1474751
+    },
+    {
+     "lat": 36.1668168,
+     "lon": -94.1474369
+    },
+    {
+     "lat": 36.1668129,
+     "lon": -94.147269
+    },
+    {
+     "lat": 36.1668985,
+     "lon": -94.147267
+    },
+    {
+     "lat": 36.1668973,
+     "lon": -94.1471903
+    },
+    {
+     "lat": 36.1669057,
+     "lon": -94.1471901
+    },
+    {
+     "lat": 36.1669047,
+     "lon": -94.1471304
+    },
+    {
+     "lat": 36.1670289,
+     "lon": -94.1471275
+    },
+    {
+     "lat": 36.1671027,
+     "lon": -94.1471257
+    },
+    {
+     "lat": 36.1670997,
+     "lon": -94.1469368
+    },
+    {
+     "lat": 36.1670288,
+     "lon": -94.1469385
+    },
+    {
+     "lat": 36.1668989,
+     "lon": -94.1469416
+    },
+    {
+     "lat": 36.166894,
+     "lon": -94.1466266
+    },
+    {
+     "lat": 36.1672597,
+     "lon": -94.1466179
+    },
+    {
+     "lat": 36.1672563,
+     "lon": -94.1464021
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "2004",
+    "addr:postcode": "72764",
+    "addr:state": "AR",
+    "addr:street": "South Pleasant Street",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "check_date": "2024-02-23",
+    "contact:facebook": "https://www.facebook.com/Walmart54/",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Walmart Supercenter",
+    "opening_hours": "Mo-Su 06:00-23:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-751-4817",
+    "ref:walmart": "54",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/54-springdale-ar",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 735322278,
+   "bounds": {
+    "minlat": 36.1524531,
+    "minlon": -94.1857311,
+    "maxlat": 36.1531213,
+    "maxlon": -94.1850456
+   },
+   "geometry": [
+    {
+     "lat": 36.1531213,
+     "lon": -94.1856311
+    },
+    {
+     "lat": 36.1531196,
+     "lon": -94.1850949
+    },
+    {
+     "lat": 36.1530837,
+     "lon": -94.1850951
+    },
+    {
+     "lat": 36.1530835,
+     "lon": -94.1850456
+    },
+    {
+     "lat": 36.1528555,
+     "lon": -94.1850467
+    },
+    {
+     "lat": 36.1528556,
+     "lon": -94.1850976
+    },
+    {
+     "lat": 36.1524531,
+     "lon": -94.1850995
+    },
+    {
+     "lat": 36.1524548,
+     "lon": -94.1856375
+    },
+    {
+     "lat": 36.1527948,
+     "lon": -94.1856358
+    },
+    {
+     "lat": 36.1527951,
+     "lon": -94.1857311
+    },
+    {
+     "lat": 36.1530042,
+     "lon": -94.1857301
+    },
+    {
+     "lat": 36.1530039,
+     "lon": -94.1856343
+    },
+    {
+     "lat": 36.1531213,
+     "lon": -94.1856311
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:country": "US",
+    "addr:housenumber": "4900",
+    "addr:postcode": "72762",
+    "addr:state": "AR",
+    "addr:street": "Jennifer Terrace",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-24:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-927-1816",
+    "ref": "4375",
+    "ref:walmart": "4375",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/4375/springdale-ar/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 741148782,
+   "bounds": {
+    "minlat": 36.165358,
+    "minlon": -94.1428128,
+    "maxlat": 36.1658463,
+    "maxlon": -94.1420487
+   },
+   "geometry": [
+    {
+     "lat": 36.1658463,
+     "lon": -94.1425956
+    },
+    {
+     "lat": 36.1655594,
+     "lon": -94.1420487
+    },
+    {
+     "lat": 36.1655234,
+     "lon": -94.1420777
+    },
+    {
+     "lat": 36.1655457,
+     "lon": -94.1421202
+    },
+    {
+     "lat": 36.165358,
+     "lon": -94.1422712
+    },
+    {
+     "lat": 36.1655516,
+     "lon": -94.1426403
+    },
+    {
+     "lat": 36.1655349,
+     "lon": -94.1426538
+    },
+    {
+     "lat": 36.1656182,
+     "lon": -94.1428128
+    },
+    {
+     "lat": 36.1657554,
+     "lon": -94.1427023
+    },
+    {
+     "lat": 36.165743,
+     "lon": -94.1426787
+    },
+    {
+     "lat": 36.1658463,
+     "lon": -94.1425956
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:county": "Washington, AR",
+    "addr:housenumber": "2009",
+    "addr:postcode": "72764",
+    "addr:state": "AR",
+    "addr:street": "South Thompson Street",
+    "brand": "ALDI",
+    "brand:wikidata": "Q41171672",
+    "building": "retail",
+    "name": "ALDI",
+    "opening_hours": "Mo-Su 09:00-20:00",
+    "payment:american_express": "yes",
+    "payment:apple_pay": "yes",
+    "payment:cheque": "no",
+    "payment:coins": "yes",
+    "payment:debit_cards": "yes",
+    "payment:discover_card": "yes",
+    "payment:ebt": "yes",
+    "payment:google_pay": "yes",
+    "payment:mastercard": "yes",
+    "payment:notes": "yes",
+    "payment:snap": "yes",
+    "payment:visa": "yes",
+    "payment:wic": "no",
+    "phone": "+1 855-955-2534",
+    "shop": "supermarket",
+    "website": "https://stores.aldi.us/ar/springdale/2009-s-thompson"
+   }
+  },
+  {
+   "type": "way",
+   "id": 747469526,
+   "bounds": {
+    "minlat": 36.163809,
+    "minlon": -94.092068,
+    "maxlat": 36.1644932,
+    "maxlon": -94.0913497
+   },
+   "geometry": [
+    {
+     "lat": 36.164493,
+     "lon": -94.0917865
+    },
+    {
+     "lat": 36.1644249,
+     "lon": -94.0917867
+    },
+    {
+     "lat": 36.1644241,
+     "lon": -94.0914379
+    },
+    {
+     "lat": 36.1643259,
+     "lon": -94.0914383
+    },
+    {
+     "lat": 36.1643257,
+     "lon": -94.0913497
+    },
+    {
+     "lat": 36.1641692,
+     "lon": -94.0913502
+    },
+    {
+     "lat": 36.1641694,
+     "lon": -94.0914423
+    },
+    {
+     "lat": 36.163809,
+     "lon": -94.0914435
+    },
+    {
+     "lat": 36.1638102,
+     "lon": -94.0920107
+    },
+    {
+     "lat": 36.1638722,
+     "lon": -94.0920105
+    },
+    {
+     "lat": 36.1638724,
+     "lon": -94.092068
+    },
+    {
+     "lat": 36.1640667,
+     "lon": -94.0920674
+    },
+    {
+     "lat": 36.1640665,
+     "lon": -94.09201
+    },
+    {
+     "lat": 36.1640929,
+     "lon": -94.0920099
+    },
+    {
+     "lat": 36.164093,
+     "lon": -94.0920302
+    },
+    {
+     "lat": 36.1641963,
+     "lon": -94.0920299
+    },
+    {
+     "lat": 36.1641963,
+     "lon": -94.092007
+    },
+    {
+     "lat": 36.1642201,
+     "lon": -94.0920069
+    },
+    {
+     "lat": 36.1642201,
+     "lon": -94.0920147
+    },
+    {
+     "lat": 36.1644302,
+     "lon": -94.0920139
+    },
+    {
+     "lat": 36.1644299,
+     "lon": -94.0918997
+    },
+    {
+     "lat": 36.1644932,
+     "lon": -94.0918995
+    },
+    {
+     "lat": 36.164493,
+     "lon": -94.0917865
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "3553",
+    "addr:postcode": "72764",
+    "addr:state": "AR",
+    "addr:street": "East Robinson Avenue",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "check_date": "2024-02-23",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-750-4683",
+    "ref": "5738",
+    "ref:walmart": "5738",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/5738-springdale-ar",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 750628424,
+   "bounds": {
+    "minlat": 36.1719583,
+    "minlon": -94.1918089,
+    "maxlat": 36.1734736,
+    "maxlon": -94.1905912
+   },
+   "geometry": [
+    {
+     "lat": 36.173466,
+     "lon": -94.1907736
+    },
+    {
+     "lat": 36.1734213,
+     "lon": -94.1908
+    },
+    {
+     "lat": 36.1733142,
+     "lon": -94.1908046
+    },
+    {
+     "lat": 36.1733138,
+     "lon": -94.1907757
+    },
+    {
+     "lat": 36.173268,
+     "lon": -94.1907752
+    },
+    {
+     "lat": 36.1732736,
+     "lon": -94.1907402
+    },
+    {
+     "lat": 36.1731432,
+     "lon": -94.1905912
+    },
+    {
+     "lat": 36.1730229,
+     "lon": -94.1905979
+    },
+    {
+     "lat": 36.1730227,
+     "lon": -94.1906067
+    },
+    {
+     "lat": 36.1729576,
+     "lon": -94.1906093
+    },
+    {
+     "lat": 36.1729593,
+     "lon": -94.190673
+    },
+    {
+     "lat": 36.1721743,
+     "lon": -94.1907047
+    },
+    {
+     "lat": 36.1721901,
+     "lon": -94.1913002
+    },
+    {
+     "lat": 36.1719583,
+     "lon": -94.1913096
+    },
+    {
+     "lat": 36.1719627,
+     "lon": -94.1914767
+    },
+    {
+     "lat": 36.1721967,
+     "lon": -94.1914673
+    },
+    {
+     "lat": 36.1722058,
+     "lon": -94.1918089
+    },
+    {
+     "lat": 36.1732315,
+     "lon": -94.1917675
+    },
+    {
+     "lat": 36.1732257,
+     "lon": -94.1915469
+    },
+    {
+     "lat": 36.1732975,
+     "lon": -94.191544
+    },
+    {
+     "lat": 36.1732984,
+     "lon": -94.1915806
+    },
+    {
+     "lat": 36.1733326,
+     "lon": -94.1915792
+    },
+    {
+     "lat": 36.1733317,
+     "lon": -94.1915421
+    },
+    {
+     "lat": 36.1733343,
+     "lon": -94.191542
+    },
+    {
+     "lat": 36.1733164,
+     "lon": -94.1908693
+    },
+    {
+     "lat": 36.1734033,
+     "lon": -94.1908658
+    },
+    {
+     "lat": 36.1734075,
+     "lon": -94.1910209
+    },
+    {
+     "lat": 36.1734736,
+     "lon": -94.1909679
+    },
+    {
+     "lat": 36.173466,
+     "lon": -94.1907736
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "1517",
+    "addr:postcode": "72762",
+    "addr:state": "AR",
+    "addr:street": "Gene George Boulevard",
+    "brand": "Sam's Club",
+    "brand:wikidata": "Q1972120",
+    "building": "retail",
+    "name": "Sam's Club",
+    "opening_hours": "Mo-Fr 10:00-20:00; Sa 09:00-20:00; Su 10:00-18:00",
+    "phone": "+1 479-365-8141",
+    "ref": "4808",
+    "shop": "wholesale",
+    "website": "https://www.samsclub.com/club/springdale-ar-sams-club/4808"
+   }
+  },
+  {
+   "type": "way",
+   "id": 753555533,
+   "bounds": {
+    "minlat": 36.1730829,
+    "minlon": -94.1629869,
+    "maxlat": 36.1736137,
+    "maxlon": -94.1620924
+   },
+   "geometry": [
+    {
+     "lat": 36.1736116,
+     "lon": -94.1626427
+    },
+    {
+     "lat": 36.1736027,
+     "lon": -94.1626429
+    },
+    {
+     "lat": 36.1736023,
+     "lon": -94.1626246
+    },
+    {
+     "lat": 36.1735978,
+     "lon": -94.1626248
+    },
+    {
+     "lat": 36.1735936,
+     "lon": -94.1624093
+    },
+    {
+     "lat": 36.1735973,
+     "lon": -94.1624092
+    },
+    {
+     "lat": 36.173597,
+     "lon": -94.1623915
+    },
+    {
+     "lat": 36.173607,
+     "lon": -94.1623912
+    },
+    {
+     "lat": 36.1736049,
+     "lon": -94.1622826
+    },
+    {
+     "lat": 36.173596,
+     "lon": -94.1622829
+    },
+    {
+     "lat": 36.1735956,
+     "lon": -94.1622646
+    },
+    {
+     "lat": 36.1735908,
+     "lon": -94.1622647
+    },
+    {
+     "lat": 36.1735875,
+     "lon": -94.1620924
+    },
+    {
+     "lat": 36.1731455,
+     "lon": -94.1621056
+    },
+    {
+     "lat": 36.1731556,
+     "lon": -94.1626305
+    },
+    {
+     "lat": 36.1730829,
+     "lon": -94.1626327
+    },
+    {
+     "lat": 36.1730849,
+     "lon": -94.1627337
+    },
+    {
+     "lat": 36.173157,
+     "lon": -94.1627315
+    },
+    {
+     "lat": 36.1731609,
+     "lon": -94.1629334
+    },
+    {
+     "lat": 36.1733224,
+     "lon": -94.1629286
+    },
+    {
+     "lat": 36.173323,
+     "lon": -94.1629563
+    },
+    {
+     "lat": 36.1733236,
+     "lon": -94.1629869
+    },
+    {
+     "lat": 36.1733704,
+     "lon": -94.1629855
+    },
+    {
+     "lat": 36.1733698,
+     "lon": -94.1629555
+    },
+    {
+     "lat": 36.1733693,
+     "lon": -94.1629289
+    },
+    {
+     "lat": 36.1736033,
+     "lon": -94.162922
+    },
+    {
+     "lat": 36.1736003,
+     "lon": -94.1627686
+    },
+    {
+     "lat": 36.1736039,
+     "lon": -94.1627685
+    },
+    {
+     "lat": 36.1736036,
+     "lon": -94.1627515
+    },
+    {
+     "lat": 36.1736137,
+     "lon": -94.1627512
+    },
+    {
+     "lat": 36.1736116,
+     "lon": -94.1626427
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "1375",
+    "addr:postcode": "72762",
+    "addr:state": "AR",
+    "addr:street": "Market Square Drive",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "contact:facebook": "https://www.facebook.com/Walmart2742/",
+    "name": "Walmart Neighborhood Market",
+    "opening_hours": "Mo-Su 06:00-23:00",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-750-7853",
+    "ref:walmart": "2742",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/2742-springdale-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 755707891,
+   "bounds": {
+    "minlat": 36.1732961,
+    "minlon": -94.1384274,
+    "maxlat": 36.1740179,
+    "maxlon": -94.1376763
+   },
+   "geometry": [
+    {
+     "lat": 36.1740109,
+     "lon": -94.1376763
+    },
+    {
+     "lat": 36.1732961,
+     "lon": -94.1376881
+    },
+    {
+     "lat": 36.1732972,
+     "lon": -94.1377891
+    },
+    {
+     "lat": 36.1734031,
+     "lon": -94.1377874
+    },
+    {
+     "lat": 36.173409,
+     "lon": -94.1383302
+    },
+    {
+     "lat": 36.1735748,
+     "lon": -94.1383274
+    },
+    {
+     "lat": 36.1735758,
+     "lon": -94.1384274
+    },
+    {
+     "lat": 36.1738745,
+     "lon": -94.1384224
+    },
+    {
+     "lat": 36.1738734,
+     "lon": -94.1383225
+    },
+    {
+     "lat": 36.1740179,
+     "lon": -94.1383201
+    },
+    {
+     "lat": 36.1740109,
+     "lon": -94.1376763
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "1101",
+    "addr:postcode": "72764",
+    "addr:street": "South Thompson Street",
+    "building": "yes",
+    "name": "10Box Cost Plus",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 767390971,
+   "bounds": {
+    "minlat": 35.9242636,
+    "minlon": -94.1947046,
+    "maxlat": 35.9247901,
+    "maxlon": -94.1940111
+   },
+   "geometry": [
+    {
+     "lat": 35.9247901,
+     "lon": -94.1946571
+    },
+    {
+     "lat": 35.9247898,
+     "lon": -94.1945693
+    },
+    {
+     "lat": 35.9247739,
+     "lon": -94.1945694
+    },
+    {
+     "lat": 35.9247725,
+     "lon": -94.1940544
+    },
+    {
+     "lat": 35.9245583,
+     "lon": -94.1940553
+    },
+    {
+     "lat": 35.9245582,
+     "lon": -94.1940111
+    },
+    {
+     "lat": 35.9242636,
+     "lon": -94.1940123
+    },
+    {
+     "lat": 35.9242654,
+     "lon": -94.1946719
+    },
+    {
+     "lat": 35.9243346,
+     "lon": -94.1946716
+    },
+    {
+     "lat": 35.9243346,
+     "lon": -94.1946574
+    },
+    {
+     "lat": 35.9245011,
+     "lon": -94.1946566
+    },
+    {
+     "lat": 35.9245013,
+     "lon": -94.1947046
+    },
+    {
+     "lat": 35.9246646,
+     "lon": -94.1947039
+    },
+    {
+     "lat": 35.9246644,
+     "lon": -94.1946577
+    },
+    {
+     "lat": 35.9247901,
+     "lon": -94.1946571
+    }
+   ],
+   "tags": {
+    "addr:city": "West Fork",
+    "addr:housenumber": "266",
+    "addr:postcode": "72774",
+    "addr:state": "AR",
+    "addr:street": "Three Dog Lane",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "yes",
+    "name": "Harps",
+    "opening_hours": "Mo-Su 06:00-23:00",
+    "phone": "+1 479 839 3820",
+    "shop": "supermarket",
+    "website": "https://www.harpsfood.com/StoreLocator/Store?L=126"
+   }
+  },
+  {
+   "type": "way",
+   "id": 813701394,
+   "bounds": {
+    "minlat": 36.1955927,
+    "minlon": -94.1849139,
+    "maxlat": 36.1967214,
+    "maxlon": -94.1829188
+   },
+   "geometry": [
+    {
+     "lat": 36.1967132,
+     "lon": -94.1838427
+    },
+    {
+     "lat": 36.1965634,
+     "lon": -94.1838464
+    },
+    {
+     "lat": 36.1965544,
+     "lon": -94.1832976
+    },
+    {
+     "lat": 36.1965288,
+     "lon": -94.1832983
+    },
+    {
+     "lat": 36.1965259,
+     "lon": -94.1831209
+    },
+    {
+     "lat": 36.1964942,
+     "lon": -94.1831217
+    },
+    {
+     "lat": 36.1964937,
+     "lon": -94.1830934
+    },
+    {
+     "lat": 36.1964389,
+     "lon": -94.1830948
+    },
+    {
+     "lat": 36.1964384,
+     "lon": -94.1830631
+    },
+    {
+     "lat": 36.1965126,
+     "lon": -94.1830612
+    },
+    {
+     "lat": 36.1965115,
+     "lon": -94.1830007
+    },
+    {
+     "lat": 36.1965363,
+     "lon": -94.183
+    },
+    {
+     "lat": 36.1965355,
+     "lon": -94.1829539
+    },
+    {
+     "lat": 36.196512,
+     "lon": -94.1829545
+    },
+    {
+     "lat": 36.1965114,
+     "lon": -94.1829188
+    },
+    {
+     "lat": 36.1963791,
+     "lon": -94.1829222
+    },
+    {
+     "lat": 36.1963795,
+     "lon": -94.1829452
+    },
+    {
+     "lat": 36.1962419,
+     "lon": -94.1829486
+    },
+    {
+     "lat": 36.1962439,
+     "lon": -94.1830697
+    },
+    {
+     "lat": 36.1960167,
+     "lon": -94.1830755
+    },
+    {
+     "lat": 36.1960144,
+     "lon": -94.1829377
+    },
+    {
+     "lat": 36.1957013,
+     "lon": -94.1829456
+    },
+    {
+     "lat": 36.1957092,
+     "lon": -94.1834222
+    },
+    {
+     "lat": 36.1956447,
+     "lon": -94.1834239
+    },
+    {
+     "lat": 36.1956464,
+     "lon": -94.1835246
+    },
+    {
+     "lat": 36.1955981,
+     "lon": -94.1835258
+    },
+    {
+     "lat": 36.1955996,
+     "lon": -94.1836193
+    },
+    {
+     "lat": 36.1955927,
+     "lon": -94.1836195
+    },
+    {
+     "lat": 36.1955947,
+     "lon": -94.1837436
+    },
+    {
+     "lat": 36.1956435,
+     "lon": -94.1837424
+    },
+    {
+     "lat": 36.1956537,
+     "lon": -94.1843622
+    },
+    {
+     "lat": 36.1956062,
+     "lon": -94.1843634
+    },
+    {
+     "lat": 36.1956082,
+     "lon": -94.1844855
+    },
+    {
+     "lat": 36.1956131,
+     "lon": -94.1844853
+    },
+    {
+     "lat": 36.195616,
+     "lon": -94.1846639
+    },
+    {
+     "lat": 36.1956631,
+     "lon": -94.1846628
+    },
+    {
+     "lat": 36.1956669,
+     "lon": -94.18489
+    },
+    {
+     "lat": 36.1957124,
+     "lon": -94.1848889
+    },
+    {
+     "lat": 36.1957128,
+     "lon": -94.1849139
+    },
+    {
+     "lat": 36.1957541,
+     "lon": -94.1849129
+    },
+    {
+     "lat": 36.1957537,
+     "lon": -94.1848871
+    },
+    {
+     "lat": 36.1959879,
+     "lon": -94.1848812
+    },
+    {
+     "lat": 36.1959883,
+     "lon": -94.184907
+    },
+    {
+     "lat": 36.1960325,
+     "lon": -94.1849059
+    },
+    {
+     "lat": 36.1960321,
+     "lon": -94.1848812
+    },
+    {
+     "lat": 36.1965529,
+     "lon": -94.1848681
+    },
+    {
+     "lat": 36.1965442,
+     "lon": -94.1843443
+    },
+    {
+     "lat": 36.1967214,
+     "lon": -94.1843398
+    },
+    {
+     "lat": 36.1967132,
+     "lon": -94.1838427
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "4870",
+    "addr:postcode": "72762",
+    "addr:state": "AR",
+    "addr:street": "Elm Springs Road",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "retail",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-306-7025",
+    "ref": "4108",
+    "ref:walmart": "4108",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/4108-springdale-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 813701434,
+   "bounds": {
+    "minlat": 36.192706,
+    "minlon": -94.1862094,
+    "maxlat": 36.1927437,
+    "maxlon": -94.1861615
+   },
+   "geometry": [
+    {
+     "lat": 36.1927419,
+     "lon": -94.1861615
+    },
+    {
+     "lat": 36.192706,
+     "lon": -94.1861637
+    },
+    {
+     "lat": 36.1927079,
+     "lon": -94.1862094
+    },
+    {
+     "lat": 36.1927437,
+     "lon": -94.1862072
+    },
+    {
+     "lat": 36.1927419,
+     "lon": -94.1861615
+    }
+   ],
+   "tags": {
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 820246407,
+   "bounds": {
+    "minlat": 36.1772664,
+    "minlon": -94.2098831,
+    "maxlat": 36.1778083,
+    "maxlon": -94.2092346
+   },
+   "geometry": [
+    {
+     "lat": 36.1778048,
+     "lon": -94.2092418
+    },
+    {
+     "lat": 36.1773456,
+     "lon": -94.2092515
+    },
+    {
+     "lat": 36.1773454,
+     "lon": -94.2092346
+    },
+    {
+     "lat": 36.1772879,
+     "lon": -94.2092359
+    },
+    {
+     "lat": 36.1772913,
+     "lon": -94.2094843
+    },
+    {
+     "lat": 36.1772664,
+     "lon": -94.2094848
+    },
+    {
+     "lat": 36.1772691,
+     "lon": -94.2096869
+    },
+    {
+     "lat": 36.1772905,
+     "lon": -94.2096865
+    },
+    {
+     "lat": 36.1772932,
+     "lon": -94.2098831
+    },
+    {
+     "lat": 36.1773856,
+     "lon": -94.2098812
+    },
+    {
+     "lat": 36.1773853,
+     "lon": -94.2098611
+    },
+    {
+     "lat": 36.1777754,
+     "lon": -94.2098529
+    },
+    {
+     "lat": 36.1777705,
+     "lon": -94.2095
+    },
+    {
+     "lat": 36.1778083,
+     "lon": -94.2094992
+    },
+    {
+     "lat": 36.1778048,
+     "lon": -94.2092418
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "1007",
+    "addr:postcode": "72762",
+    "addr:state": "AR",
+    "addr:street": "Jones Road",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "retail",
+    "name": "Harps",
+    "opening_hours": "06:00-20:00",
+    "phone": "+1 479 361 1900",
+    "shop": "supermarket",
+    "website": "https://www.harpsfood.com/StoreLocator/Store?L=123&M=&From=&S="
+   }
+  },
+  {
+   "type": "way",
+   "id": 823778634,
+   "bounds": {
+    "minlat": 35.7977641,
+    "minlon": -94.6259093,
+    "maxlat": 35.7995675,
+    "maxlon": -94.6223956
+   },
+   "geometry": [
+    {
+     "lat": 35.7995675,
+     "lon": -94.6259093
+    },
+    {
+     "lat": 35.7995306,
+     "lon": -94.6226424
+    },
+    {
+     "lat": 35.799102,
+     "lon": -94.6224546
+    },
+    {
+     "lat": 35.797788,
+     "lon": -94.6223956
+    },
+    {
+     "lat": 35.7977641,
+     "lon": -94.6251409
+    },
+    {
+     "lat": 35.7990193,
+     "lon": -94.6257913
+    },
+    {
+     "lat": 35.7995675,
+     "lon": -94.6259093
+    }
+   ],
+   "tags": {
+    "addr:city": "Stilwell",
+    "addr:country": "US",
+    "addr:full": "Rr 6 Box 1895",
+    "addr:postcode": "74960",
+    "addr:state": "OK",
+    "addr:street": "Rr 6 Box 1895",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 918-696-3141",
+    "ref:walmart": "81",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/81-stilwell-ok"
+   }
+  },
+  {
+   "type": "way",
+   "id": 827256946,
+   "bounds": {
+    "minlat": 36.3362146,
+    "minlon": -94.1760786,
+    "maxlat": 36.3366787,
+    "maxlon": -94.175733
+   },
+   "geometry": [
+    {
+     "lat": 36.3366247,
+     "lon": -94.175733
+    },
+    {
+     "lat": 36.3362146,
+     "lon": -94.175742
+    },
+    {
+     "lat": 36.3362195,
+     "lon": -94.1760786
+    },
+    {
+     "lat": 36.3362507,
+     "lon": -94.1760779
+    },
+    {
+     "lat": 36.3365997,
+     "lon": -94.1760702
+    },
+    {
+     "lat": 36.3366787,
+     "lon": -94.1760684
+    },
+    {
+     "lat": 36.3366779,
+     "lon": -94.1760118
+    },
+    {
+     "lat": 36.3366287,
+     "lon": -94.1760129
+    },
+    {
+     "lat": 36.3366247,
+     "lon": -94.175733
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:housenumber": "4013",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "West Walnut Street",
+    "brand": "Petco",
+    "brand:wikidata": "Q7171798",
+    "building": "retail",
+    "check_date:opening_hours": "2026-01-12",
+    "name": "Petco",
+    "opening_hours": "Mo-Sa 09:00-21:00; Su 09:00-20:00",
+    "phone": "+1-479-636-4214",
+    "ref:store_number": "1644",
+    "shop": "pet",
+    "website": "https://stores.petco.com/ar/rogers/pet-supplies-rogers-ar-1644.html"
+   }
+  },
+  {
+   "type": "way",
+   "id": 827256947,
+   "bounds": {
+    "minlat": 36.3362507,
+    "minlon": -94.1767994,
+    "maxlat": 36.3366116,
+    "maxlon": -94.1760702
+   },
+   "geometry": [
+    {
+     "lat": 36.3365997,
+     "lon": -94.1760702
+    },
+    {
+     "lat": 36.3366116,
+     "lon": -94.1767905
+    },
+    {
+     "lat": 36.3362626,
+     "lon": -94.1767994
+    },
+    {
+     "lat": 36.3362507,
+     "lon": -94.1760779
+    },
+    {
+     "lat": 36.3365997,
+     "lon": -94.1760702
+    }
+   ],
+   "tags": {
+    "building": "retail"
+   }
+  },
+  {
+   "type": "way",
+   "id": 827256948,
+   "bounds": {
+    "minlat": 36.3362626,
+    "minlon": -94.1770564,
+    "maxlat": 36.3366159,
+    "maxlon": -94.1767905
+   },
+   "geometry": [
+    {
+     "lat": 36.3366116,
+     "lon": -94.1767905
+    },
+    {
+     "lat": 36.3366159,
+     "lon": -94.1770481
+    },
+    {
+     "lat": 36.3362667,
+     "lon": -94.1770564
+    },
+    {
+     "lat": 36.3362626,
+     "lon": -94.1767994
+    },
+    {
+     "lat": 36.3366116,
+     "lon": -94.1767905
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:country": "US",
+    "addr:housenumber": "4013",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "West Walnut Street",
+    "brand": "Staples",
+    "brand:wikidata": "Q785943",
+    "building": "retail",
+    "name": "Staples",
+    "opening_hours": "Mo-Fr 08:00-20:00; Sa 09:00-18:00; Su 10:00-18:00",
+    "shop": "stationery",
+    "website": "https://stores.staples.com/ar/rogers/4021-west-walnut-street"
+   }
+  },
+  {
+   "type": "way",
+   "id": 853492952,
+   "bounds": {
+    "minlat": 36.420701,
+    "minlon": -94.4526075,
+    "maxlat": 36.4212834,
+    "maxlon": -94.4520375
+   },
+   "geometry": [
+    {
+     "lat": 36.4212834,
+     "lon": -94.4525425
+    },
+    {
+     "lat": 36.4212775,
+     "lon": -94.4520375
+    },
+    {
+     "lat": 36.420701,
+     "lon": -94.4520479
+    },
+    {
+     "lat": 36.4207021,
+     "lon": -94.4521444
+    },
+    {
+     "lat": 36.4207659,
+     "lon": -94.4521433
+    },
+    {
+     "lat": 36.4207706,
+     "lon": -94.4525558
+    },
+    {
+     "lat": 36.4209125,
+     "lon": -94.4525532
+    },
+    {
+     "lat": 36.4209132,
+     "lon": -94.4526075
+    },
+    {
+     "lat": 36.4211406,
+     "lon": -94.4526035
+    },
+    {
+     "lat": 36.42114,
+     "lon": -94.4525451
+    },
+    {
+     "lat": 36.4212834,
+     "lon": -94.4525425
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "name": "Harp's Grocery Store",
+    "not:brand:wikidata": "Q16994839",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 863383800,
+   "bounds": {
+    "minlat": 36.1970962,
+    "minlon": -94.1397976,
+    "maxlat": 36.1976057,
+    "maxlon": -94.1392022
+   },
+   "geometry": [
+    {
+     "lat": 36.1976019,
+     "lon": -94.1392039
+    },
+    {
+     "lat": 36.1975948,
+     "lon": -94.1392022
+    },
+    {
+     "lat": 36.1975673,
+     "lon": -94.1392488
+    },
+    {
+     "lat": 36.1975677,
+     "lon": -94.1392645
+    },
+    {
+     "lat": 36.1972417,
+     "lon": -94.139276
+    },
+    {
+     "lat": 36.1972406,
+     "lon": -94.1392315
+    },
+    {
+     "lat": 36.1970962,
+     "lon": -94.1392366
+    },
+    {
+     "lat": 36.1971071,
+     "lon": -94.1397088
+    },
+    {
+     "lat": 36.1971224,
+     "lon": -94.1397083
+    },
+    {
+     "lat": 36.1971662,
+     "lon": -94.1397976
+    },
+    {
+     "lat": 36.1972156,
+     "lon": -94.1397958
+    },
+    {
+     "lat": 36.197215,
+     "lon": -94.1397739
+    },
+    {
+     "lat": 36.1973406,
+     "lon": -94.1397693
+    },
+    {
+     "lat": 36.1973388,
+     "lon": -94.1396983
+    },
+    {
+     "lat": 36.1975318,
+     "lon": -94.1396912
+    },
+    {
+     "lat": 36.1975333,
+     "lon": -94.1397504
+    },
+    {
+     "lat": 36.1975879,
+     "lon": -94.1397484
+    },
+    {
+     "lat": 36.1975865,
+     "lon": -94.1396908
+    },
+    {
+     "lat": 36.1975936,
+     "lon": -94.1396905
+    },
+    {
+     "lat": 36.1975855,
+     "lon": -94.1393577
+    },
+    {
+     "lat": 36.1976057,
+     "lon": -94.1393569
+    },
+    {
+     "lat": 36.1976019,
+     "lon": -94.1392039
+    }
+   ],
+   "tags": {
+    "addr:city": "Springdale",
+    "addr:housenumber": "1308",
+    "addr:postcode": "72764",
+    "addr:street": "North Thompson Street",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "retail",
+    "name": "Harps",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 931892397,
+   "bounds": {
+    "minlat": 36.2561728,
+    "minlon": -94.1560847,
+    "maxlat": 36.2567262,
+    "maxlon": -94.1553181
+   },
+   "geometry": [
+    {
+     "lat": 36.2567262,
+     "lon": -94.1560664
+    },
+    {
+     "lat": 36.2567204,
+     "lon": -94.155798
+    },
+    {
+     "lat": 36.2566848,
+     "lon": -94.1557992
+    },
+    {
+     "lat": 36.2566744,
+     "lon": -94.1553181
+    },
+    {
+     "lat": 36.2561982,
+     "lon": -94.155334
+    },
+    {
+     "lat": 36.2562002,
+     "lon": -94.1554293
+    },
+    {
+     "lat": 36.2562202,
+     "lon": -94.1554286
+    },
+    {
+     "lat": 36.256221,
+     "lon": -94.1554635
+    },
+    {
+     "lat": 36.2562276,
+     "lon": -94.1557674
+    },
+    {
+     "lat": 36.2561728,
+     "lon": -94.1557692
+    },
+    {
+     "lat": 36.2561797,
+     "lon": -94.1560847
+    },
+    {
+     "lat": 36.2567262,
+     "lon": -94.1560664
+    }
+   ],
+   "tags": {
+    "addr:city": "Lowell",
+    "addr:housenumber": "916",
+    "addr:postcode": "72745",
+    "addr:state": "AR",
+    "addr:street": "West Monroe Avenue",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "yes",
+    "name": "Harps",
+    "opening_hours": "06:00-22:00",
+    "phone": "+1 479-751-3514",
+    "ref": "228",
+    "shop": "supermarket",
+    "website": "https://www.harpsfood.com/StoreLocator/Store/?L=228"
+   }
+  },
+  {
+   "type": "way",
+   "id": 934742221,
+   "bounds": {
+    "minlat": 36.3328509,
+    "minlon": -94.1361257,
+    "maxlat": 36.3333921,
+    "maxlon": -94.1357299
+   },
+   "geometry": [
+    {
+     "lat": 36.3329027,
+     "lon": -94.1361153
+    },
+    {
+     "lat": 36.3332372,
+     "lon": -94.1361016
+    },
+    {
+     "lat": 36.3332379,
+     "lon": -94.1361257
+    },
+    {
+     "lat": 36.3333921,
+     "lon": -94.1361194
+    },
+    {
+     "lat": 36.3333871,
+     "lon": -94.1359293
+    },
+    {
+     "lat": 36.3333655,
+     "lon": -94.1359302
+    },
+    {
+     "lat": 36.3333602,
+     "lon": -94.1357299
+    },
+    {
+     "lat": 36.3328509,
+     "lon": -94.1357507
+    },
+    {
+     "lat": 36.3328528,
+     "lon": -94.1358227
+    },
+    {
+     "lat": 36.3328949,
+     "lon": -94.135821
+    },
+    {
+     "lat": 36.3329027,
+     "lon": -94.1361153
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:county": "Benton, AR",
+    "addr:full": "1316 West Walnut Street",
+    "addr:housenumber": "1316",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "West Walnut Street",
+    "brand": "Aldi",
+    "brand:wikidata": "Q41171672",
+    "building": "retail",
+    "name": "Aldi",
+    "opening_hours": "Mo-Su 09:00-20:00",
+    "payment:american_express": "yes",
+    "payment:apple_pay": "yes",
+    "payment:cheque": "no",
+    "payment:coins": "yes",
+    "payment:debit_cards": "yes",
+    "payment:discover_card": "yes",
+    "payment:ebt": "yes",
+    "payment:google_pay": "yes",
+    "payment:mastercard": "yes",
+    "payment:notes": "yes",
+    "payment:snap": "yes",
+    "payment:visa": "yes",
+    "payment:wic": "no",
+    "phone": "+1 855-955-2534",
+    "shop": "supermarket",
+    "website": "https://stores.aldi.us/ar/rogers/1316-west-walnut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 934747545,
+   "bounds": {
+    "minlat": 36.3575614,
+    "minlon": -94.2244487,
+    "maxlat": 36.3579969,
+    "maxlon": -94.2238033
+   },
+   "geometry": [
+    {
+     "lat": 36.3576033,
+     "lon": -94.2244487
+    },
+    {
+     "lat": 36.3579969,
+     "lon": -94.2244352
+    },
+    {
+     "lat": 36.3579947,
+     "lon": -94.2243352
+    },
+    {
+     "lat": 36.3579292,
+     "lon": -94.2243375
+    },
+    {
+     "lat": 36.3579176,
+     "lon": -94.2238213
+    },
+    {
+     "lat": 36.3577922,
+     "lon": -94.2238256
+    },
+    {
+     "lat": 36.3577917,
+     "lon": -94.2238033
+    },
+    {
+     "lat": 36.3575614,
+     "lon": -94.2238112
+    },
+    {
+     "lat": 36.3575667,
+     "lon": -94.2240459
+    },
+    {
+     "lat": 36.3575943,
+     "lon": -94.2240449
+    },
+    {
+     "lat": 36.3576033,
+     "lon": -94.2244487
+    }
+   ],
+   "tags": {
+    "addr:city": "Bentonville",
+    "addr:county": "Benton, AR",
+    "addr:housenumber": "1006",
+    "addr:postcode": "72712",
+    "addr:state": "AR",
+    "addr:street": "Southwest 14th Street",
+    "brand": "Aldi",
+    "brand:wikidata": "Q41171672",
+    "building": "retail",
+    "name": "Aldi",
+    "opening_hours": "Mo-Su 09:00-20:00",
+    "payment:american_express": "yes",
+    "payment:apple_pay": "yes",
+    "payment:cheque": "no",
+    "payment:coins": "yes",
+    "payment:debit_cards": "yes",
+    "payment:discover_card": "yes",
+    "payment:ebt": "yes",
+    "payment:google_pay": "yes",
+    "payment:mastercard": "yes",
+    "payment:notes": "yes",
+    "payment:snap": "yes",
+    "payment:visa": "yes",
+    "payment:wic": "no",
+    "phone": "+1 855-955-2534",
+    "shop": "supermarket",
+    "website": "https://stores.aldi.us/ar/bentonville/1006-sw-14th-street"
+   }
+  },
+  {
+   "type": "way",
+   "id": 970983616,
+   "bounds": {
+    "minlat": 36.392303,
+    "minlon": -93.736573,
+    "maxlat": 36.392885,
+    "maxlon": -93.735919
+   },
+   "geometry": [
+    {
+     "lat": 36.392848,
+     "lon": -93.736573
+    },
+    {
+     "lat": 36.392303,
+     "lon": -93.736505
+    },
+    {
+     "lat": 36.39232,
+     "lon": -93.736293
+    },
+    {
+     "lat": 36.392332,
+     "lon": -93.736294
+    },
+    {
+     "lat": 36.392363,
+     "lon": -93.735919
+    },
+    {
+     "lat": 36.392455,
+     "lon": -93.73593
+    },
+    {
+     "lat": 36.392448,
+     "lon": -93.736018
+    },
+    {
+     "lat": 36.392517,
+     "lon": -93.736026
+    },
+    {
+     "lat": 36.392514,
+     "lon": -93.736066
+    },
+    {
+     "lat": 36.392885,
+     "lon": -93.736112
+    },
+    {
+     "lat": 36.392848,
+     "lon": -93.736573
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1018308633,
+   "bounds": {
+    "minlat": 35.9915439,
+    "minlon": -94.5833623,
+    "maxlat": 35.9919387,
+    "maxlon": -94.582982
+   },
+   "geometry": [
+    {
+     "lat": 35.9915816,
+     "lon": -94.5833584
+    },
+    {
+     "lat": 35.9915818,
+     "lon": -94.5833349
+    },
+    {
+     "lat": 35.9915439,
+     "lon": -94.5833345
+    },
+    {
+     "lat": 35.9915462,
+     "lon": -94.583026
+    },
+    {
+     "lat": 35.9917804,
+     "lon": -94.5830287
+    },
+    {
+     "lat": 35.9917808,
+     "lon": -94.582982
+    },
+    {
+     "lat": 35.9919011,
+     "lon": -94.5829834
+    },
+    {
+     "lat": 35.9919007,
+     "lon": -94.5830284
+    },
+    {
+     "lat": 35.9919309,
+     "lon": -94.5830287
+    },
+    {
+     "lat": 35.9919302,
+     "lon": -94.5831233
+    },
+    {
+     "lat": 35.9919387,
+     "lon": -94.5831234
+    },
+    {
+     "lat": 35.9919375,
+     "lon": -94.5832998
+    },
+    {
+     "lat": 35.9919257,
+     "lon": -94.5832996
+    },
+    {
+     "lat": 35.9919252,
+     "lon": -94.5833623
+    },
+    {
+     "lat": 35.9915816,
+     "lon": -94.5833584
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1060132851,
+   "bounds": {
+    "minlat": 36.5287878,
+    "minlon": -93.9357168,
+    "maxlat": 36.5291176,
+    "maxlon": -93.935344
+   },
+   "geometry": [
+    {
+     "lat": 36.5288072,
+     "lon": -93.9357168
+    },
+    {
+     "lat": 36.5291176,
+     "lon": -93.9357007
+    },
+    {
+     "lat": 36.5291047,
+     "lon": -93.935344
+    },
+    {
+     "lat": 36.5287878,
+     "lon": -93.9353708
+    },
+    {
+     "lat": 36.5288072,
+     "lon": -93.9357168
+    }
+   ],
+   "tags": {
+    "addr:city": "Seligman",
+    "addr:state": "MO",
+    "addr:street": "mo 112",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "yes",
+    "name": "Harps",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1100941998,
+   "bounds": {
+    "minlat": 36.3369228,
+    "minlon": -94.2243652,
+    "maxlat": 36.3374846,
+    "maxlon": -94.2235223
+   },
+   "geometry": [
+    {
+     "lat": 36.3369551,
+     "lon": -94.2235364
+    },
+    {
+     "lat": 36.3373946,
+     "lon": -94.2235223
+    },
+    {
+     "lat": 36.3374034,
+     "lon": -94.2239462
+    },
+    {
+     "lat": 36.3374428,
+     "lon": -94.223945
+    },
+    {
+     "lat": 36.3374793,
+     "lon": -94.2239438
+    },
+    {
+     "lat": 36.3374846,
+     "lon": -94.2242018
+    },
+    {
+     "lat": 36.3374304,
+     "lon": -94.2242035
+    },
+    {
+     "lat": 36.337411,
+     "lon": -94.2242041
+    },
+    {
+     "lat": 36.3374141,
+     "lon": -94.2243511
+    },
+    {
+     "lat": 36.3369725,
+     "lon": -94.2243652
+    },
+    {
+     "lat": 36.3369716,
+     "lon": -94.22432
+    },
+    {
+     "lat": 36.33693,
+     "lon": -94.2243213
+    },
+    {
+     "lat": 36.3369266,
+     "lon": -94.2241552
+    },
+    {
+     "lat": 36.3369228,
+     "lon": -94.2239702
+    },
+    {
+     "lat": 36.3369641,
+     "lon": -94.2239689
+    },
+    {
+     "lat": 36.3369551,
+     "lon": -94.2235364
+    }
+   ],
+   "tags": {
+    "building": "retail"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1172228154,
+   "bounds": {
+    "minlat": 36.3328808,
+    "minlon": -94.124967,
+    "maxlat": 36.3333335,
+    "maxlon": -94.1246762
+   },
+   "geometry": [
+    {
+     "lat": 36.3333257,
+     "lon": -94.1246762
+    },
+    {
+     "lat": 36.3328993,
+     "lon": -94.1246952
+    },
+    {
+     "lat": 36.3329018,
+     "lon": -94.1247797
+    },
+    {
+     "lat": 36.3328808,
+     "lon": -94.1247806
+    },
+    {
+     "lat": 36.3328862,
+     "lon": -94.124967
+    },
+    {
+     "lat": 36.3333335,
+     "lon": -94.124947
+    },
+    {
+     "lat": 36.3333257,
+     "lon": -94.1246762
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:housenumber": "726",
+    "addr:postcode": "72756",
+    "addr:state": "AR",
+    "addr:street": "West Walnut Street",
+    "building": "yes",
+    "name": "Cook's Natural Food Market",
+    "organic": "only",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1190848917,
+   "bounds": {
+    "minlat": 36.3592641,
+    "minlon": -94.2928728,
+    "maxlat": 36.3597556,
+    "maxlon": -94.292394
+   },
+   "geometry": [
+    {
+     "lat": 36.3592724,
+     "lon": -94.2928728
+    },
+    {
+     "lat": 36.3597152,
+     "lon": -94.2928608
+    },
+    {
+     "lat": 36.3597093,
+     "lon": -94.292527
+    },
+    {
+     "lat": 36.3597556,
+     "lon": -94.2925257
+    },
+    {
+     "lat": 36.3597533,
+     "lon": -94.292394
+    },
+    {
+     "lat": 36.3592641,
+     "lon": -94.2924073
+    },
+    {
+     "lat": 36.3592724,
+     "lon": -94.2928728
+    }
+   ],
+   "tags": {
+    "addr:city": "Centerton",
+    "addr:country": "US",
+    "addr:full": "110 Commercial Street",
+    "addr:housenumber": "110",
+    "addr:postcode": "72719",
+    "addr:state": "AR",
+    "addr:street": "Commercial Street",
+    "brand": "Harps",
+    "brand:wikidata": "Q16994839",
+    "building": "yes",
+    "name": "Harps",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1282531769,
+   "bounds": {
+    "minlat": 36.2560191,
+    "minlon": -94.1356322,
+    "maxlat": 36.2565628,
+    "maxlon": -94.1351848
+   },
+   "geometry": [
+    {
+     "lat": 36.2560291,
+     "lon": -94.1356322
+    },
+    {
+     "lat": 36.2560191,
+     "lon": -94.1352222
+    },
+    {
+     "lat": 36.2561985,
+     "lon": -94.1352155
+    },
+    {
+     "lat": 36.2561994,
+     "lon": -94.135253
+    },
+    {
+     "lat": 36.2562664,
+     "lon": -94.1352505
+    },
+    {
+     "lat": 36.2562648,
+     "lon": -94.1351862
+    },
+    {
+     "lat": 36.2563015,
+     "lon": -94.1351848
+    },
+    {
+     "lat": 36.2563021,
+     "lon": -94.1352089
+    },
+    {
+     "lat": 36.2565528,
+     "lon": -94.1351995
+    },
+    {
+     "lat": 36.2565628,
+     "lon": -94.1356122
+    },
+    {
+     "lat": 36.2560291,
+     "lon": -94.1356322
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1282551043,
+   "bounds": {
+    "minlat": 36.2952611,
+    "minlon": -94.1862614,
+    "maxlat": 36.2959142,
+    "maxlon": -94.1855447
+   },
+   "geometry": [
+    {
+     "lat": 36.2953371,
+     "lon": -94.1855711
+    },
+    {
+     "lat": 36.2958247,
+     "lon": -94.1855447
+    },
+    {
+     "lat": 36.2958341,
+     "lon": -94.1858097
+    },
+    {
+     "lat": 36.2958435,
+     "lon": -94.1858092
+    },
+    {
+     "lat": 36.2958449,
+     "lon": -94.1858942
+    },
+    {
+     "lat": 36.2958788,
+     "lon": -94.1858923
+    },
+    {
+     "lat": 36.2959122,
+     "lon": -94.1859325
+    },
+    {
+     "lat": 36.2959142,
+     "lon": -94.1860235
+    },
+    {
+     "lat": 36.2958894,
+     "lon": -94.1860517
+    },
+    {
+     "lat": 36.295847,
+     "lon": -94.1860531
+    },
+    {
+     "lat": 36.295852,
+     "lon": -94.1861961
+    },
+    {
+     "lat": 36.2955219,
+     "lon": -94.186214
+    },
+    {
+     "lat": 36.2955233,
+     "lon": -94.186253
+    },
+    {
+     "lat": 36.2953701,
+     "lon": -94.1862614
+    },
+    {
+     "lat": 36.2953658,
+     "lon": -94.1861409
+    },
+    {
+     "lat": 36.2953162,
+     "lon": -94.1861436
+    },
+    {
+     "lat": 36.295314,
+     "lon": -94.1860793
+    },
+    {
+     "lat": 36.2952686,
+     "lon": -94.1860818
+    },
+    {
+     "lat": 36.2952611,
+     "lon": -94.1858676
+    },
+    {
+     "lat": 36.2953474,
+     "lon": -94.1858629
+    },
+    {
+     "lat": 36.2953371,
+     "lon": -94.1855711
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1283293212,
+   "bounds": {
+    "minlat": 36.3346183,
+    "minlon": -94.195224,
+    "maxlat": 36.3350723,
+    "maxlon": -94.1949376
+   },
+   "geometry": [
+    {
+     "lat": 36.3346183,
+     "lon": -94.1950375
+    },
+    {
+     "lat": 36.3349457,
+     "lon": -94.195028
+    },
+    {
+     "lat": 36.334944,
+     "lon": -94.1949411
+    },
+    {
+     "lat": 36.3350671,
+     "lon": -94.1949376
+    },
+    {
+     "lat": 36.3350723,
+     "lon": -94.195211
+    },
+    {
+     "lat": 36.3346218,
+     "lon": -94.195224
+    },
+    {
+     "lat": 36.3346183,
+     "lon": -94.1950375
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1283293213,
+   "bounds": {
+    "minlat": 36.3346613,
+    "minlon": -94.1948208,
+    "maxlat": 36.335051,
+    "maxlon": -94.1946572
+   },
+   "geometry": [
+    {
+     "lat": 36.3346613,
+     "lon": -94.1946641
+    },
+    {
+     "lat": 36.3350492,
+     "lon": -94.1946572
+    },
+    {
+     "lat": 36.335051,
+     "lon": -94.1948139
+    },
+    {
+     "lat": 36.3346631,
+     "lon": -94.1948208
+    },
+    {
+     "lat": 36.3346613,
+     "lon": -94.1946641
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1283293214,
+   "bounds": {
+    "minlat": 36.3346563,
+    "minlon": -94.1944503,
+    "maxlat": 36.3350451,
+    "maxlon": -94.1942853
+   },
+   "geometry": [
+    {
+     "lat": 36.335043,
+     "lon": -94.1942853
+    },
+    {
+     "lat": 36.3350451,
+     "lon": -94.1944424
+    },
+    {
+     "lat": 36.3346584,
+     "lon": -94.1944503
+    },
+    {
+     "lat": 36.3346563,
+     "lon": -94.1942932
+    },
+    {
+     "lat": 36.335043,
+     "lon": -94.1942853
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1285269665,
+   "bounds": {
+    "minlat": 36.3091104,
+    "minlon": -94.1180839,
+    "maxlat": 36.3092254,
+    "maxlon": -94.1178928
+   },
+   "geometry": [
+    {
+     "lat": 36.3091724,
+     "lon": -94.1180821
+    },
+    {
+     "lat": 36.3091141,
+     "lon": -94.1180839
+    },
+    {
+     "lat": 36.3091104,
+     "lon": -94.1178963
+    },
+    {
+     "lat": 36.3092227,
+     "lon": -94.1178928
+    },
+    {
+     "lat": 36.3092254,
+     "lon": -94.1180296
+    },
+    {
+     "lat": 36.3091714,
+     "lon": -94.1180312
+    },
+    {
+     "lat": 36.3091724,
+     "lon": -94.1180821
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1285269666,
+   "bounds": {
+    "minlat": 36.3093299,
+    "minlon": -94.1180535,
+    "maxlat": 36.3094483,
+    "maxlon": -94.1178733
+   },
+   "geometry": [
+    {
+     "lat": 36.3093362,
+     "lon": -94.1180535
+    },
+    {
+     "lat": 36.3093299,
+     "lon": -94.1178795
+    },
+    {
+     "lat": 36.3094421,
+     "lon": -94.1178733
+    },
+    {
+     "lat": 36.3094483,
+     "lon": -94.1180472
+    },
+    {
+     "lat": 36.3093362,
+     "lon": -94.1180535
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1285269667,
+   "bounds": {
+    "minlat": 36.3095977,
+    "minlon": -94.1180728,
+    "maxlat": 36.3097344,
+    "maxlon": -94.1177187
+   },
+   "geometry": [
+    {
+     "lat": 36.3097316,
+     "lon": -94.1177187
+    },
+    {
+     "lat": 36.3097344,
+     "lon": -94.1178515
+    },
+    {
+     "lat": 36.3097192,
+     "lon": -94.117852
+    },
+    {
+     "lat": 36.3097237,
+     "lon": -94.1180691
+    },
+    {
+     "lat": 36.3096049,
+     "lon": -94.1180728
+    },
+    {
+     "lat": 36.3095977,
+     "lon": -94.1177229
+    },
+    {
+     "lat": 36.3097316,
+     "lon": -94.1177187
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1285269668,
+   "bounds": {
+    "minlat": 36.3102703,
+    "minlon": -94.1183856,
+    "maxlat": 36.3107744,
+    "maxlon": -94.118017
+   },
+   "geometry": [
+    {
+     "lat": 36.3107717,
+     "lon": -94.118017
+    },
+    {
+     "lat": 36.3107744,
+     "lon": -94.1182436
+    },
+    {
+     "lat": 36.3104978,
+     "lon": -94.1182486
+    },
+    {
+     "lat": 36.3104994,
+     "lon": -94.1183814
+    },
+    {
+     "lat": 36.3102746,
+     "lon": -94.1183856
+    },
+    {
+     "lat": 36.3102703,
+     "lon": -94.1180262
+    },
+    {
+     "lat": 36.3107717,
+     "lon": -94.118017
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1285269669,
+   "bounds": {
+    "minlat": 36.3107952,
+    "minlon": -94.1186401,
+    "maxlat": 36.3111388,
+    "maxlon": -94.1184566
+   },
+   "geometry": [
+    {
+     "lat": 36.3111363,
+     "lon": -94.1184566
+    },
+    {
+     "lat": 36.3111388,
+     "lon": -94.1186336
+    },
+    {
+     "lat": 36.3108428,
+     "lon": -94.1186401
+    },
+    {
+     "lat": 36.3108424,
+     "lon": -94.118616
+    },
+    {
+     "lat": 36.3107971,
+     "lon": -94.118617
+    },
+    {
+     "lat": 36.3107952,
+     "lon": -94.1184869
+    },
+    {
+     "lat": 36.3108406,
+     "lon": -94.1184859
+    },
+    {
+     "lat": 36.3108403,
+     "lon": -94.1184631
+    },
+    {
+     "lat": 36.3111363,
+     "lon": -94.1184566
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1285269670,
+   "bounds": {
+    "minlat": 36.3104281,
+    "minlon": -94.1187621,
+    "maxlat": 36.3104768,
+    "maxlon": -94.1186264
+   },
+   "geometry": [
+    {
+     "lat": 36.3104315,
+     "lon": -94.1187621
+    },
+    {
+     "lat": 36.3104281,
+     "lon": -94.1186281
+    },
+    {
+     "lat": 36.3104735,
+     "lon": -94.1186264
+    },
+    {
+     "lat": 36.3104768,
+     "lon": -94.1187604
+    },
+    {
+     "lat": 36.3104315,
+     "lon": -94.1187621
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1287577937,
+   "bounds": {
+    "minlat": 36.3310692,
+    "minlon": -94.1269947,
+    "maxlat": 36.3314747,
+    "maxlon": -94.1265107
+   },
+   "geometry": [
+    {
+     "lat": 36.3310831,
+     "lon": -94.1269947
+    },
+    {
+     "lat": 36.3310692,
+     "lon": -94.1265287
+    },
+    {
+     "lat": 36.3314608,
+     "lon": -94.1265107
+    },
+    {
+     "lat": 36.3314747,
+     "lon": -94.1269768
+    },
+    {
+     "lat": 36.3310831,
+     "lon": -94.1269947
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1287577938,
+   "bounds": {
+    "minlat": 36.3299753,
+    "minlon": -94.126894,
+    "maxlat": 36.3309619,
+    "maxlon": -94.1259897
+   },
+   "geometry": [
+    {
+     "lat": 36.3299992,
+     "lon": -94.126894
+    },
+    {
+     "lat": 36.3299753,
+     "lon": -94.1259964
+    },
+    {
+     "lat": 36.3301383,
+     "lon": -94.1259897
+    },
+    {
+     "lat": 36.3301522,
+     "lon": -94.1265149
+    },
+    {
+     "lat": 36.3307124,
+     "lon": -94.1264919
+    },
+    {
+     "lat": 36.3307132,
+     "lon": -94.1265214
+    },
+    {
+     "lat": 36.3307995,
+     "lon": -94.1265178
+    },
+    {
+     "lat": 36.3307988,
+     "lon": -94.126491
+    },
+    {
+     "lat": 36.330952,
+     "lon": -94.1264848
+    },
+    {
+     "lat": 36.3309619,
+     "lon": -94.1268545
+    },
+    {
+     "lat": 36.3299992,
+     "lon": -94.126894
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1287577946,
+   "bounds": {
+    "minlat": 36.3311309,
+    "minlon": -94.1273276,
+    "maxlat": 36.3313129,
+    "maxlon": -94.1272071
+   },
+   "geometry": [
+    {
+     "lat": 36.3313101,
+     "lon": -94.1272071
+    },
+    {
+     "lat": 36.3313129,
+     "lon": -94.1273208
+    },
+    {
+     "lat": 36.3311337,
+     "lon": -94.1273276
+    },
+    {
+     "lat": 36.3311309,
+     "lon": -94.1272139
+    },
+    {
+     "lat": 36.3313101,
+     "lon": -94.1272071
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1287577947,
+   "bounds": {
+    "minlat": 36.3313391,
+    "minlon": -94.1271372,
+    "maxlat": 36.3314229,
+    "maxlon": -94.1270396
+   },
+   "geometry": [
+    {
+     "lat": 36.3314212,
+     "lon": -94.1270396
+    },
+    {
+     "lat": 36.3314229,
+     "lon": -94.127135
+    },
+    {
+     "lat": 36.3313408,
+     "lon": -94.1271372
+    },
+    {
+     "lat": 36.3313391,
+     "lon": -94.1270418
+    },
+    {
+     "lat": 36.3314212,
+     "lon": -94.1270396
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1287756108,
+   "bounds": {
+    "minlat": 36.335296,
+    "minlon": -94.1428683,
+    "maxlat": 36.3360492,
+    "maxlon": -94.1420796
+   },
+   "geometry": [
+    {
+     "lat": 36.3360451,
+     "lon": -94.1420796
+    },
+    {
+     "lat": 36.3353155,
+     "lon": -94.1421046
+    },
+    {
+     "lat": 36.3353253,
+     "lon": -94.142547
+    },
+    {
+     "lat": 36.335296,
+     "lon": -94.142548
+    },
+    {
+     "lat": 36.335303,
+     "lon": -94.1428683
+    },
+    {
+     "lat": 36.3355517,
+     "lon": -94.1428598
+    },
+    {
+     "lat": 36.33555,
+     "lon": -94.1427848
+    },
+    {
+     "lat": 36.3359457,
+     "lon": -94.1427713
+    },
+    {
+     "lat": 36.3359347,
+     "lon": -94.1422711
+    },
+    {
+     "lat": 36.3360492,
+     "lon": -94.1422671
+    },
+    {
+     "lat": 36.3360451,
+     "lon": -94.1420796
+    }
+   ],
+   "tags": {
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1311909976,
+   "bounds": {
+    "minlat": 36.1124712,
+    "minlon": -93.7164821,
+    "maxlat": 36.1131801,
+    "maxlon": -93.7154899
+   },
+   "geometry": [
+    {
+     "lat": 36.1131643,
+     "lon": -93.7164821
+    },
+    {
+     "lat": 36.1125713,
+     "lon": -93.7164673
+    },
+    {
+     "lat": 36.1125786,
+     "lon": -93.7160235
+    },
+    {
+     "lat": 36.1124712,
+     "lon": -93.7160208
+    },
+    {
+     "lat": 36.1124798,
+     "lon": -93.7154899
+    },
+    {
+     "lat": 36.1131801,
+     "lon": -93.7155073
+    },
+    {
+     "lat": 36.1131723,
+     "lon": -93.7159888
+    },
+    {
+     "lat": 36.1131643,
+     "lon": -93.7164821
+    }
+   ],
+   "tags": {
+    "addr:city": "Huntsville",
+    "addr:country": "US",
+    "addr:housenumber": "157",
+    "addr:postcode": "72740",
+    "addr:state": "AR",
+    "addr:street": "Gary Hatfield Way",
+    "brand": "Walmart",
+    "brand:wikidata": "Q483551",
+    "building": "yes",
+    "name": "Walmart Supercenter",
+    "opening_hours": "24/7",
+    "operator": "Walmart",
+    "payment:app:walmart": "yes",
+    "payment:apple_pay": "no",
+    "payment:google_pay": "no",
+    "payment:samsung_pay": "no",
+    "phone": "+1 479-738-2001",
+    "ref": "373",
+    "ref:walmart": "373",
+    "sensory_friendly:accommodation": "dimmed_light;static_screens;no_pa",
+    "sensory_friendly:conditional": "yes @ 08:00-10:00",
+    "shop": "supermarket",
+    "website": "https://www.walmart.com/store/373/huntsville-ar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1343802229,
+   "bounds": {
+    "minlat": 36.2646012,
+    "minlon": -94.4797738,
+    "maxlat": 36.2653672,
+    "maxlon": -94.4792438
+   },
+   "geometry": [
+    {
+     "lat": 36.2646012,
+     "lon": -94.4792956
+    },
+    {
+     "lat": 36.2647849,
+     "lon": -94.4792907
+    },
+    {
+     "lat": 36.2647842,
+     "lon": -94.4792478
+    },
+    {
+     "lat": 36.2649333,
+     "lon": -94.4792438
+    },
+    {
+     "lat": 36.264934,
+     "lon": -94.4792828
+    },
+    {
+     "lat": 36.265081,
+     "lon": -94.4792789
+    },
+    {
+     "lat": 36.2650838,
+     "lon": -94.4794409
+    },
+    {
+     "lat": 36.2653627,
+     "lon": -94.4794335
+    },
+    {
+     "lat": 36.2653672,
+     "lon": -94.4796962
+    },
+    {
+     "lat": 36.264883,
+     "lon": -94.4797092
+    },
+    {
+     "lat": 36.2648841,
+     "lon": -94.4797682
+    },
+    {
+     "lat": 36.2646744,
+     "lon": -94.4797738
+    },
+    {
+     "lat": 36.2646734,
+     "lon": -94.4797148
+    },
+    {
+     "lat": 36.2646085,
+     "lon": -94.4797166
+    },
+    {
+     "lat": 36.2646012,
+     "lon": -94.4792956
+    }
+   ],
+   "tags": {
+    "addr:city": "Gentry",
+    "addr:housenumber": "300",
+    "addr:postcode": "72734",
+    "addr:state": "AR",
+    "addr:street": "South Gentry Boulevard",
+    "building": "yes",
+    "source": "microsoft/BuildingFootprints"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1412768538,
+   "bounds": {
+    "minlat": 36.3150161,
+    "minlon": -94.181281,
+    "maxlat": 36.3162252,
+    "maxlon": -94.1796943
+   },
+   "geometry": [
+    {
+     "lat": 36.3154315,
+     "lon": -94.1796943
+    },
+    {
+     "lat": 36.3150161,
+     "lon": -94.1800455
+    },
+    {
+     "lat": 36.3152182,
+     "lon": -94.1804138
+    },
+    {
+     "lat": 36.3151899,
+     "lon": -94.1804378
+    },
+    {
+     "lat": 36.3152877,
+     "lon": -94.1806159
+    },
+    {
+     "lat": 36.3154258,
+     "lon": -94.180499
+    },
+    {
+     "lat": 36.315439,
+     "lon": -94.1805229
+    },
+    {
+     "lat": 36.3155802,
+     "lon": -94.1804035
+    },
+    {
+     "lat": 36.3158737,
+     "lon": -94.1809417
+    },
+    {
+     "lat": 36.3159346,
+     "lon": -94.1810533
+    },
+    {
+     "lat": 36.3160588,
+     "lon": -94.181281
+    },
+    {
+     "lat": 36.3162252,
+     "lon": -94.1811403
+    },
+    {
+     "lat": 36.3160448,
+     "lon": -94.1808116
+    },
+    {
+     "lat": 36.3154315,
+     "lon": -94.1796943
+    }
+   ],
+   "tags": {
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1480352158,
+   "bounds": {
+    "minlat": 36.6452057,
+    "minlon": -94.4524423,
+    "maxlat": 36.6459592,
+    "maxlon": -94.4521304
+   },
+   "geometry": [
+    {
+     "lat": 36.6459592,
+     "lon": -94.4523475
+    },
+    {
+     "lat": 36.6459349,
+     "lon": -94.4523485
+    },
+    {
+     "lat": 36.6459359,
+     "lon": -94.4523843
+    },
+    {
+     "lat": 36.645515,
+     "lon": -94.4524013
+    },
+    {
+     "lat": 36.6455159,
+     "lon": -94.4524352
+    },
+    {
+     "lat": 36.6453413,
+     "lon": -94.4524423
+    },
+    {
+     "lat": 36.6453385,
+     "lon": -94.4523354
+    },
+    {
+     "lat": 36.6452104,
+     "lon": -94.4523407
+    },
+    {
+     "lat": 36.6452057,
+     "lon": -94.4521608
+    },
+    {
+     "lat": 36.6459535,
+     "lon": -94.4521304
+    },
+    {
+     "lat": 36.6459592,
+     "lon": -94.4523475
+    }
+   ],
+   "tags": {
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1551448084,
+   "bounds": {
+    "minlat": 36.3109771,
+    "minlon": -94.1180283,
+    "maxlat": 36.3110739,
+    "maxlon": -94.1178065
+   },
+   "geometry": [
+    {
+     "lat": 36.3110739,
+     "lon": -94.1180211
+    },
+    {
+     "lat": 36.3110595,
+     "lon": -94.1178065
+    },
+    {
+     "lat": 36.3109771,
+     "lon": -94.1178105
+    },
+    {
+     "lat": 36.3109859,
+     "lon": -94.1180283
+    },
+    {
+     "lat": 36.3110739,
+     "lon": -94.1180211
+    }
+   ],
+   "tags": {
+    "addr:city": "Rogers",
+    "addr:housenumber": "100",
+    "addr:postcode": "72758",
+    "addr:state": "AR",
+    "addr:street": "West New Hope Road",
+    "amenity": "fast_food",
+    "brand": "Domino's",
+    "brand:wikidata": "Q839466",
+    "building": "commercial",
+    "cuisine": "pizza",
+    "drive_through": "yes",
+    "name": "Domino's",
+    "takeaway": "yes"
+   }
+  }
+ ],
+ "_query": "[out:json][timeout:120];(way(id:1060132851,111783429,112485338,112753549,1190848917,1311909976,209710787,209711064,210833417,210857397,211510144,280176638,280177472,288474423,342650785,407845644,457321831,457903006,466485441,480304100,483134460,487759021,488784761,490795458,493152798,495337661,495577697,497280971,506286718,525002834,533179978,533182187,546716100,645997696,674341856,675330056,688263126,733987455,735322278,741148782,747469526,750628424,753555533,767390971,81304142,813701394,820246407,823778634,863383800,931892397,934742221,934747545,1172228154,246572170,280180758,467353095,472038410,525224722,755707891,853492952,1018308633);node(id:1127300236,1127574485,11826453039,1196594073,13556418999,5315597955,1125111252,1127253834,1127317431,1127348943,1127364402,1127409804,14108242341,2535886359,5099669404,8026709285,4794040765,1125859755,3985431938,7117486370)->.n;way(around.n:60)[building];);out geom tags;"
+}

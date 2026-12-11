@@ -587,6 +587,8 @@ def run() -> dict:
     if True:
         import market  # the market screen of the business-selected sites (directional estimates)
         summary["market"], _ = market.run(bgs, st, sites)
+        import store_load  # sensitivity: stores with high modelled spending per sq ft lose some pull
+        summary["store_load"] = store_load.run(bgs, st, cand, sites, places)
         # per-tract spending and growth, for the 3D market height (estimates; same inputs as the market lens)
         tracts = tracts.join(market.tract_spending(bgs), on="GEOID")
         cols = ["rank", "place", "spend_lo", "spend_hi", "spend_text", "exp_hh",

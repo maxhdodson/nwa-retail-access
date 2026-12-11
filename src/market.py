@@ -273,7 +273,8 @@ def bg_to_points_miles(net, dem: pd.DataFrame, x, y) -> np.ndarray:
 
 
 def business_select(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, cand: gpd.GeoDataFrame, n: int = 10,
-                    beta: float = SELECT_BETA, level: str = "mid", spacing_mi: float = 0.0) -> dict:
+                    beta: float = SELECT_BETA, level: str = "mid", spacing_mi: float = 0.0,
+                    attract: np.ndarray | None = None) -> dict:
     """Greedy competitive location: pick the candidate that captures the most residents' food-at-home spending
     (Huff over drive distance, existing stores as competitors), add it to the competitor set, repeat. A second
     site next to a first one must share its spending, so overlap is never counted twice. Operator-neutral: the
@@ -285,7 +286,8 @@ def business_select(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, cand: gpd.GeoData
              "mid": (dem["fah_lo"].values + dem["fah_hi"].values) / 2}[level]
     d_store = bg_to_points_miles(net, dem, st.geometry.x.values, st.geometry.y.values)
     d_cand = bg_to_points_miles(net, dem, cand.geometry.x.values, cand.geometry.y.values)
-    tot = (A.store_attract(st) * d_store ** -beta).sum(axis=1)
+    a = A.store_attract(st) if attract is None else attract  # attract: the store-load sensitivity
+    tot = (a * d_store ** -beta).sum(axis=1)
     uc = d_cand ** -beta
     picks, gains = [], []
     for _ in range(n):
@@ -298,7 +300,7 @@ def business_select(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, cand: gpd.GeoData
         i = int(cap.argmax())
         picks.append(i); gains.append(float(cap[i]))
         tot = tot + uc[:, i]
-    base = (A.store_attract(st) * d_store ** -beta).sum(axis=1)
+    base = (a * d_store ** -beta).sum(axis=1)
     alone = [(spend * uc[:, i] / (base + uc[:, i])).sum() for i in picks]
     allten = [(spend * uc[:, i] / tot).sum() for i in picks]  # tot now holds every store plus all 10 picks
     return {"picks": picks, "marginal": gains, "standalone": [float(v) for v in alone],

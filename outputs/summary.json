@@ -2972,5 +2972,375 @@
       ]
     },
     "value_label": "Assessor's appraised land value (county mass appraisal). Not a sale price or asking price."
+  },
+  "store_load": {
+    "method": "Congestion-adjusted Huff: attractiveness x (load / median load)^-gamma, load = modelled food-at-home spending per sq ft of floor area, iterated with damping 0.5 until no store changes by 0.1%; the soft form of Wilson's (1971) attraction-constrained model. Decay 1.5, midpoint spending, existing stores only; proposed sites keep attractiveness 1.0.",
+    "gammas": [
+      0.0,
+      0.5,
+      1.0
+    ],
+    "main_gamma": 0.0,
+    "high_load_ratio": 1.5,
+    "floor_area": {
+      "osm_outline": 76,
+      "assumed": 5,
+      "assumed_sqft": {
+        "walmart_large": 178000,
+        "walmart_small": 40000,
+        "aldi": 16000,
+        "club": 134000,
+        "other": 42000
+      }
+    },
+    "median_per_sqft": 364.8,
+    "high_load_stores": 20,
+    "stores_by_load": [
+      {
+        "name": "Encarnation Market",
+        "city": "Rogers",
+        "sqft": 4700.0,
+        "sqft_source": "OSM building outline",
+        "spending": 15417000.0,
+        "per_sqft": 3296.0,
+        "load_ratio": 9.03
+      },
+      {
+        "name": "World Food",
+        "city": "",
+        "sqft": 6500.0,
+        "sqft_source": "OSM building outline",
+        "spending": 17216000.0,
+        "per_sqft": 2641.0,
+        "load_ratio": 7.24
+      },
+      {
+        "name": "Cook's Natural Food Market",
+        "city": "Rogers",
+        "sqft": 12800.0,
+        "sqft_source": "OSM building outline",
+        "spending": 15150000.0,
+        "per_sqft": 1182.0,
+        "load_ratio": 3.24
+      },
+      {
+        "name": "(unnamed)",
+        "city": "",
+        "sqft": 15400.0,
+        "sqft_source": "OSM building outline",
+        "spending": 15386000.0,
+        "per_sqft": 1000.0,
+        "load_ratio": 2.74
+      },
+      {
+        "name": "ALDI",
+        "city": "Springdale",
+        "sqft": 16000.0,
+        "sqft_source": "assumed",
+        "spending": 15793000.0,
+        "per_sqft": 987.0,
+        "load_ratio": 2.71
+      },
+      {
+        "name": "ALDI",
+        "city": "Springdale",
+        "sqft": 18300.0,
+        "sqft_source": "OSM building outline",
+        "spending": 17282000.0,
+        "per_sqft": 943.0,
+        "load_ratio": 2.59
+      },
+      {
+        "name": "Harps",
+        "city": "Centerton",
+        "sqft": 22800.0,
+        "sqft_source": "OSM building outline",
+        "spending": 19711000.0,
+        "per_sqft": 866.0,
+        "load_ratio": 2.37
+      },
+      {
+        "name": "ALDI",
+        "city": "Bentonville",
+        "sqft": 23600.0,
+        "sqft_source": "OSM building outline",
+        "spending": 20091000.0,
+        "per_sqft": 852.0,
+        "load_ratio": 2.34
+      },
+      {
+        "name": "ALDI",
+        "city": "Rogers",
+        "sqft": 19500.0,
+        "sqft_source": "OSM building outline",
+        "spending": 15894000.0,
+        "per_sqft": 816.0,
+        "load_ratio": 2.24
+      },
+      {
+        "name": "Fresh Market",
+        "city": "Rogers",
+        "sqft": 19200.0,
+        "sqft_source": "OSM building outline",
+        "spending": 15370000.0,
+        "per_sqft": 800.0,
+        "load_ratio": 2.19
+      },
+      {
+        "name": "La Villita Supermercado",
+        "city": "Rogers",
+        "sqft": 19600.0,
+        "sqft_source": "OSM building outline",
+        "spending": 14929000.0,
+        "per_sqft": 762.0,
+        "load_ratio": 2.09
+      },
+      {
+        "name": "ALDI",
+        "city": "Fayetteville",
+        "sqft": 19400.0,
+        "sqft_source": "OSM building outline",
+        "spending": 14392000.0,
+        "per_sqft": 742.0,
+        "load_ratio": 2.03
+      },
+      {
+        "name": "Harps",
+        "city": "Springdale",
+        "sqft": 25300.0,
+        "sqft_source": "OSM building outline",
+        "spending": 17684000.0,
+        "per_sqft": 699.0,
+        "load_ratio": 1.92
+      },
+      {
+        "name": "Natural Grocers",
+        "city": "Fayetteville",
+        "sqft": 24600.0,
+        "sqft_source": "OSM building outline",
+        "spending": 16946000.0,
+        "per_sqft": 689.0,
+        "load_ratio": 1.89
+      },
+      {
+        "name": "Marvin's Food Store",
+        "city": "Lowell",
+        "sqft": 23400.0,
+        "sqft_source": "OSM building outline",
+        "spending": 14394000.0,
+        "per_sqft": 615.0,
+        "load_ratio": 1.68
+      }
+    ],
+    "sites": [
+      {
+        "rank": 1,
+        "place": "Rogers",
+        "from_high_load_share": [
+          0.258,
+          0.2665
+        ],
+        "from_high_load_usd": [
+          5140000.0,
+          6117000.0
+        ]
+      },
+      {
+        "rank": 2,
+        "place": "Bentonville",
+        "from_high_load_share": [
+          0.2239,
+          0.2323
+        ],
+        "from_high_load_usd": [
+          4356000.0,
+          4939000.0
+        ]
+      },
+      {
+        "rank": 3,
+        "place": "Bentonville",
+        "from_high_load_share": [
+          0.201,
+          0.2275
+        ],
+        "from_high_load_usd": [
+          4105000.0,
+          4249000.0
+        ]
+      },
+      {
+        "rank": 4,
+        "place": "Bentonville",
+        "from_high_load_share": [
+          0.2269,
+          0.2341
+        ],
+        "from_high_load_usd": [
+          4369000.0,
+          4782000.0
+        ]
+      },
+      {
+        "rank": 5,
+        "place": "Centerton",
+        "from_high_load_share": [
+          0.2662,
+          0.3267
+        ],
+        "from_high_load_usd": [
+          4909000.0,
+          7222000.0
+        ]
+      },
+      {
+        "rank": 6,
+        "place": "Fayetteville",
+        "from_high_load_share": [
+          0.2643,
+          0.3275
+        ],
+        "from_high_load_usd": [
+          4847000.0,
+          6497000.0
+        ]
+      },
+      {
+        "rank": 7,
+        "place": "Fayetteville",
+        "from_high_load_share": [
+          0.1811,
+          0.2036
+        ],
+        "from_high_load_usd": [
+          3691000.0,
+          3858000.0
+        ]
+      },
+      {
+        "rank": 8,
+        "place": "Fayetteville",
+        "from_high_load_share": [
+          0.2661,
+          0.3145
+        ],
+        "from_high_load_usd": [
+          4642000.0,
+          5653000.0
+        ]
+      },
+      {
+        "rank": 9,
+        "place": "Fayetteville",
+        "from_high_load_share": [
+          0.1903,
+          0.2087
+        ],
+        "from_high_load_usd": [
+          3399000.0,
+          3615000.0
+        ]
+      },
+      {
+        "rank": 10,
+        "place": "Bentonville",
+        "from_high_load_share": [
+          0.2069,
+          0.2235
+        ],
+        "from_high_load_usd": [
+          3679000.0,
+          3806000.0
+        ]
+      }
+    ],
+    "runs": {
+      "0": {
+        "iterations": 1,
+        "converged": true,
+        "assigned_total": 1236756674,
+        "demand_total": 1236756674,
+        "attract_min_max": [
+          0.5,
+          2.0
+        ],
+        "load_ratio_max": 9.03,
+        "sites_kept": 10,
+        "dropped": [],
+        "new_sites": [],
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "captured_total": 182700476
+      },
+      "0.5": {
+        "iterations": 7,
+        "converged": true,
+        "assigned_total": 1236756674,
+        "demand_total": 1236756674,
+        "attract_min_max": [
+          0.475,
+          5.383
+        ],
+        "load_ratio_max": 4.44,
+        "sites_kept": 10,
+        "dropped": [],
+        "new_sites": [],
+        "order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          10,
+          8,
+          9
+        ],
+        "captured_total": 176072432
+      },
+      "1": {
+        "iterations": 6,
+        "converged": true,
+        "assigned_total": 1236756674,
+        "demand_total": 1236756674,
+        "attract_min_max": [
+          0.326,
+          8.987
+        ],
+        "load_ratio_max": 3.07,
+        "sites_kept": 10,
+        "dropped": [],
+        "new_sites": [],
+        "order": [
+          1,
+          3,
+          2,
+          4,
+          5,
+          6,
+          7,
+          10,
+          8,
+          9
+        ],
+        "captured_total": 168853025
+      }
+    },
+    "caveats": [
+      "A large Walmart Inc. store's floor area is mostly general merchandise, so loads compare stores with each other; they are not measured grocery spending per square foot.",
+      "No foot-traffic or checkout data: nothing here is a claim about real crowding or about money a store takes in.",
+      "gamma is not fitted to any data; 0.5 and 1.0 show the direction and size of the effect."
+    ]
   }
 }
