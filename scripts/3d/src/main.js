@@ -487,18 +487,40 @@ export async function mount(container, opts = {}) {
   const br = (M.breaks || []).join(', ');
   const pct = (v) => (v * 100).toFixed(1) + '%';
   const top = [...cands].sort((a, b) => a.rank - b.rank);
+  // market lens first (Max, via the lead): market potential, competition, then community reach. Every figure
+  // comes from summary.json's market block via the scene; no sales, revenue or profit wording, tiers not a strict 1-10.
+  const MK = M.market || null;
+  const mkt = cands.filter((c) => c.market).sort((a, b) => a.market.rank - b.market.rank);
+  const usd = (v) => (v >= 1e9 ? (v / 1e9).toFixed(1) + ' billion' : Math.round(v / 1e6) + ' million');
+  const range = (lo, hi) => { const a = usd(lo).split(' '), b = usd(hi).split(' '); return a[1] === b[1] ? `$${a[0]}–${b[0]} ${b[1]}` : `$${a.join(' ')}–${b.join(' ')}`; };
+  const list = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
+  const pct0 = (v) => pct(v).replace('.0%', '%');
+  const tier1 = mkt.filter((c) => c.market.tier === 1);
+  const tiers = new Set(mkt.map((c) => c.market.tier)).size;
+  const gr = MK && MK.growth && MK.growth['Both counties'];
+  const grC = MK && MK.growth ? ['Benton', 'Washington'].filter((k) => MK.growth[k]).map((k) => `${k} ${pct0(MK.growth[k].growth_pct)}`) : [];
+  const draw = mkt.filter((c) => c.market.draw_share);
+  const drawP = draw.length && draw.every((c) => c.market.draw_parent === draw[0].market.draw_parent) ? draw[0].market.draw_parent : null;
+  const drawLo = drawP ? Math.min(...draw.map((c) => c.market.draw_share[0])) : 0, drawHi = drawP ? Math.max(...draw.map((c) => c.market.draw_share[1])) : 0;
+  const parents = MK && MK.parents ? Object.values(MK.parents).reduce((a, b) => a + b, 0) : 0;
+  const both = mkt.filter((c) => c.market.both).sort((a, b) => a.rank - b.rank);
+  const places = (xs) => list([...new Set(xs.map((c) => c.market.place))]);
   const steps = [
-    { title: 'Two counties, one model',
-      body: `Benton and Washington counties in Northwest Arkansas: ${tracts.length} census tracts${H.pop ? ' and ' + fmt.int(H.pop) + ' people' : ''}, laid on the real terrain of the Ozarks (relief exaggerated 4×). Bentonville, Rogers, Springdale and Fayetteville line up along I-49.`,
-      enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 8 },
-    { title: 'How far is the nearest grocery store?',
-      body: `Each tract is colored by the straight-line distance from where its people live (the population-weighted center) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Navy lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
-      enter() { flyTo(tv(V.dist)); tween('drape', 1); tween('sonar', 1); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); }, dur: 11 },
-    { title: 'Who lives beyond the USDA cutoff',
-      body: `Column height: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (farther than 1 mile in towns, 10 miles in the country). ${H.pop_beyond_cutoff ? fmt.int(H.pop_beyond_cutoff) + ' people, ' + pct(H.pop_beyond_cutoff_share) + ' of the two counties, live beyond it. ' : ''}${H.lila_units ? H.lila_units + ' tracts are both low income and low access, home to ' + fmt.int(H.lila_pop) + ' people. ' : ''}The tallest column is Tract ${worst.name} in ${worst.county} County: ${fmt.int(worst.metric)} people, ${fmt.mi(worst.dist_mi)} from a store.`,
-      enter() { flyTo(tv(V.need)); tween('drape', 1); tween('sonar', 0.25); tween('rise', 1); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); }, dur: 11 },
-    { title: 'Where a new store would help most',
-      body: top.length ? `${top.length} proposed sites, ranked. Each one lights up in turn, with arcs to the neighborhoods it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''} Tap a pin for its details.` : 'Proposed sites appear here once the analysis has ranked them.',
+    { title: 'A fast-growing grocery market',
+      body: `Benton and Washington counties in Northwest Arkansas, on Ozark terrain (relief exaggerated 4×).${gr ? ` The two counties grew ${pct0(gr.growth_pct)} from 2020 to July 2025: ${fmt.int(gr.growth)} more people (Census estimates${grC.length ? '; ' + grC.join(', ') : ''}).` : ''}${MK && MK.region_spend && MK.region_spend[0] ? ` Residents spend an estimated ${range(MK.region_spend[0], MK.region_spend[1])} a year on groceries for home.` : ''}`,
+      enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 9 },
+    { title: 'Market potential',
+      body: mkt.length ? `The ${mkt.length} proposed sites light up in market order, by the residents' grocery spending a new store could capture (estimate). The ranges overlap, so they fall into ${tiers} tiers, not a strict 1 to ${mkt.length}.${tier1.length ? ` Tier A: sites ${list(tier1.map((c) => c.rank))} in ${places(tier1)}, an estimated ${range(Math.min(...tier1.map((c) => c.market.spend_lo)), Math.max(...tier1.map((c) => c.market.spend_hi)))} a year each.` : ''}` : 'Market estimates appear here once the analysis has run.',
+      enter() { tween('drape', 0.5); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 0.6); tween('arcs', 0); setCands(0); candQueue = mkt.map((c, k) => ({ at: now + 1.0 + k * 1.2, i: cands.indexOf(c) })); flyTo(fitSites(tourInset)); },
+      dur: 3 + mkt.length * 1.2 },
+    { title: 'Competition: whose shoppers a site would draw',
+      body: `Black dots are the ${H.full_grocery_stores ? H.full_grocery_stores + ' ' : ''}full grocery stores in and around the two counties. A new store's spending would come mostly from shoppers of these.${drawP ? ` At every site, about half (${Math.round(drawLo * 100)}–${Math.round(drawHi * 100)}%) would come from ${drawP} stores${MK.parents && MK.parents[drawP] ? `, which run ${MK.parents[drawP]} of the ${parents}` : ''}.` : ''}`,
+      enter() { flyTo(tv(V.dist)); tween('drape', 0.5); tween('sonar', 0); tween('stores', 1); tween('rise', 0); setCands(1); tween('arcs', 0); tween('roads', 0.6); }, dur: 10 },
+    { title: 'Community reach: underserved demand',
+      body: `Color: straight-line distance from home to the nearest full grocery store. Columns: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (1 mile in towns, 10 in the country)${H.pop_beyond_cutoff ? ', ' + fmt.int(H.pop_beyond_cutoff) + ' in all (' + pct(H.pop_beyond_cutoff_share) + ')' : ''}.${H.lila_units ? ' ' + H.lila_units + ' tracts are both low income and low access (' + fmt.int(H.lila_pop) + ' people).' : ''} That is underserved demand, and the case for public incentives at sites that reach it.`,
+      enter() { flyTo(tv(V.need)); tween('drape', 1); tween('sonar', 0.6); tween('rise', 1); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); }, dur: 12 },
+    { title: 'The sites',
+      body: top.length ? `Each site lights up with arcs to the neighborhoods it would bring within a mile, counting only people no higher-ranked site reaches${H.top10_pop_served ? '; ' + fmt.int(H.top10_pop_served) + ' people in all' : ''}.${both.length ? ` Sites ${list(both.map((c) => c.rank))} rank near the top for both market potential and community reach.` : ''} Tap a pin for details.` : 'Proposed sites appear here once the analysis has ranked them.',
       enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); tourArcs = true; syncArcs(); flyTo(fitSites(tourInset)); },
       dur: 3 + cands.length * 1.6 },
     { title: 'Your turn',
@@ -516,7 +538,7 @@ export async function mount(container, opts = {}) {
   function go(i) {
     step = clamp(i, 0, steps.length - 1); stepT0 = now;
     tween('focus', 0, 0.6);
-    tourArcs = false;
+    tourArcs = false; candQueue = [];   // a step that lights sites in turn never leaks into the next
     const s = steps[step];
     $('stepnum').textContent = `${step + 1} / ${steps.length}`;
     $('steptitle').textContent = s.title;

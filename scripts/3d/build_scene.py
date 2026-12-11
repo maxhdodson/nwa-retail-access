@@ -225,10 +225,20 @@ def load_real(path):
     stores = [{"lon": s_["lon"], "lat": s_["lat"], "name": s_["name"], "type": s_["type"], "city": s_.get("city", ""),
                "in": int(bool(s_.get("in_study", True)))} for s_ in d["stores"]]
     cands = []
+    mk = summ.get("market", {})
+    msite = {x["access_rank"]: x for x in mk.get("sites", [])}
     for c in d["candidates"]:
         c = dict(c)
         c["radius_mi"] = 1.0            # the score counts people newly within 1 mile
         c["score_def"] = None
+        x = msite.get(c["rank"])
+        if x:                           # market lens: residents' grocery spending a site could capture (estimate), in tiers
+            p = x.get("draw_top_parent")
+            sh = [x.get("share_b15", {}).get(p), x.get("share_b2", {}).get(p)]
+            sh = [v for v in sh if v is not None]
+            c["market"] = {"rank": x["market_rank"], "tier": x["tier"], "place": x.get("place"), "spend_text": x["spend_text"],
+                           "spend_lo": x["spend_lo"], "spend_hi": x["spend_hi"], "both": bool(x.get("both")),
+                           "draw_parent": p, "draw_share": [round(min(sh), 3), round(max(sh), 3)] if sh else None}
         cands.append(c)
     meta = {
         "placeholder": False,
@@ -249,6 +259,11 @@ def load_real(path):
             "low_access_units_drive": summ.get("network_comparison", {}).get("low_access_units_drive"),
             "drive_ratio": summ.get("network_comparison", {}).get("median_drive_to_straight_ratio"),
         },
+        "market": {
+            "region_spend": [mk.get("region_food_at_home", {}).get("lo"), mk.get("region_food_at_home", {}).get("hi")],
+            "growth": mk.get("growth", {}).get("county_estimates_v2025"),
+            "parents": mk.get("parents"),
+        } if mk else None,
         "summary_sha256": m.get("summary_sha256"),
         "sources": "U.S. Census Bureau TIGER/Line 2024, ACS 2020–2024 5-year, 2020 centers of population and urban areas; stores © OpenStreetMap contributors (ODbL), retrieved " + m.get("vintages", {}).get("osm_retrieved", "") + "; elevation: Terrain Tiles (Mapzen, on AWS Open Data) from USGS 3DEP, SRTM and GMTED.",
     }
