@@ -170,3 +170,19 @@ def test_chain_stores_without_brand_tag_get_their_parent():
     st = pd.read_csv(ROOT / "outputs" / "grocery_stores.csv")
     par = [M.parent_of(b, n) for b, n in zip(st["brand"].fillna(""), st["name"].fillna(""))]
     assert {p: par.count(p) for p in set(par)} == MK["parents"]
+
+
+def test_every_store_named_as_a_chain_gets_its_parent():
+    """Master/Research: an explicit list, whole-name match (case and apostrophes ignored), never a substring."""
+    import market as M
+    names = {"harps": "Harps", "harps food store": "Harps", "harps grocery store": "Harps",
+             "walmart": "Walmart Inc.", "walmart supercenter": "Walmart Inc.",
+             "walmart neighborhood market": "Walmart Inc.", "sams club": "Walmart Inc.", "aldi": "ALDI"}
+    st = pd.read_csv(ROOT / "outputs" / "grocery_stores.csv")
+    for b, n in zip(st["brand"].fillna(""), st["name"].fillna("")):
+        key = n.lower().replace("'", "").replace("’", "").strip()
+        got = M.parent_of(b, n)
+        if not b and key in names:
+            assert got == names[key], (n, got)
+        if not b and key not in names:
+            assert got == M.UNBRANDED, (n, got)  # Harter House, Hart's Family Center, etc. stay unbranded
