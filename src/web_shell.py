@@ -145,7 +145,8 @@ CSS = """
         .collapse,.help-btn,.help-pop{display:none!important}
         .tabs{order:-1;margin:8px 0 10px}
         .help-list{display:block}
-        .side.has-detail .kpis{display:none}  /* the card gets the sheet's room */
+        .side.has-detail .kpis,.side:not([data-tab=overview]) .kpis{display:none}  /* on the sheet the strip lives in Overview */
+        .tabs{box-shadow:0 -8px 0 0 rgba(255,255,255,.96),0 10px 0 0 rgba(255,255,255,.96)}  /* nothing shows through when sticky */
       }
 """
 
@@ -258,7 +259,7 @@ JS = r"""
       // ---- tabs (Overview, Proposed sites, Legend) and the details view
       var tabs = [].slice.call(scroller.querySelectorAll('[role=tab]')), tab = 'overview', detailOn = false;
       function showTab(k, focus) {
-        tab = k;
+        tab = k; side.dataset.tab = k;
         tabs.forEach(function (b) {
           var on = b.dataset.tab === k;
           b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
@@ -402,7 +403,7 @@ JS = r"""
         v3.style.setProperty('--n3d-top', (sheetMq.matches ? 56 : 64) + 'px');  // clear of the switch
         v3.style.setProperty('--n3d-bottom', (sheetMq.matches ? peekH() + 8 : 18) + 'px');  // clear of the sheet
         if (sheetMq.matches) setDetent(detent); else side.style.height = '';
-        var z = c.querySelector('.leaflet-control-zoom');
+        var z = c.querySelector('.leaflet-bottom.leaflet-right');  // zoom + scale stack: "?" goes above all of it
         var b = view === '2d' && z ? w.bottom - z.getBoundingClientRect().top + 8 : 30;
         helpBtn.style.bottom = helpPop.style.bottom = b + 'px';
       }
