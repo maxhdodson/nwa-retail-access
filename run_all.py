@@ -1,0 +1,29 @@
+"""Run the whole project end to end: download -> analysis -> maps -> tests.
+
+    python run_all.py           # uses cached raw data if present
+    python run_all.py --refresh # re-download everything (e.g. newer OSM data)
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+import analysis  # noqa: E402
+import download  # noqa: E402
+import static_maps  # noqa: E402
+import web_map  # noqa: E402
+
+if __name__ == "__main__":
+    print("1/5 Downloading public data")
+    download.main(force="--refresh" in sys.argv)
+    print("2/5 Running the access analysis")
+    analysis.run()
+    print("3/5 Rendering static maps")
+    for p in static_maps.main():
+        print("   ", p.relative_to(ROOT))
+    print("4/5 Building the interactive map")
+    print("   ", web_map.main().relative_to(ROOT))
+    print("5/5 Running reconciliation tests")
+    sys.exit(subprocess.call([sys.executable, "-m", "pytest", "-q", str(ROOT / "tests")]))

@@ -1,0 +1,275 @@
+"""Interactive Leaflet map (folium) written to docs/index.html for GitHub Pages.
+Every number on the page is read from outputs/summary.json."""
+from __future__ import annotations
+
+import html
+import json
+from pathlib import Path
+
+import folium
+import geopandas as gpd
+from branca.element import Element
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+PROC = ROOT / "data" / "processed"
+RAW = ROOT / "data" / "raw"
+DOCS = ROOT / "docs"
+MAPS = ROOT / "maps"
+
+YLGNBU = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#2c7fb8", "#253494"]
+BINS = [0.5, 1, 2, 5]
+LABELS = ["Under 0.5", "0.5 to 1", "1 to 2", "2 to 5", "5 or more"]
+SITE, INK, STORE = "#d9480f", "#111827", "#1f2937"
+CITIES = ["Bella Vista", "Bentonville", "Rogers", "Springdale", "Fayetteville", "Siloam Springs",
+          "Prairie Grove", "Gentry"]
+FIGS = [("01_distance_to_grocery.png", "Distance to the nearest grocery store by tract"),
+        ("02_low_access_no_vehicle.png", "Low-access, low-income and vehicle-flag tracts"),
+        ("03_candidate_sites.png", "Top 10 candidate store sites")]
+
+
+def color_for(d: float) -> str:
+    for i, b in enumerate(BINS):
+        if d <= b:
+            return YLGNBU[i]
+    return YLGNBU[-1]
+
+
+def pct(x):
+    return "n/a" if x is None or x != x else f"{x:.0%}"
+
+
+def money(v):
+    return "No data" if v is None or v != v else f"${v:,.0f}"
+
+
+def load(name, simplify=None):
+    g = gpd.read_file(PROC / f"{name}.geojson")
+    if simplify:
+        g["geometry"] = g.geometry.simplify(simplify, preserve_topology=True)
+    return g
+
+
+def web_figures() -> None:
+    """Web-size copies of the print maps inside docs/ (GitHub Pages serves only docs/)."""
+    out = DOCS / "img"
+    out.mkdir(exist_ok=True)
+    for name, _ in FIGS:
+        im = Image.open(MAPS / name).convert("RGB")
+        im.thumbnail((1650, 1650))
+        im.save(out / name.replace(".png", ".jpg"), quality=86, optimize=True)
+
+
+def tract_tip(r) -> str:
+    status = "Low access + low income" if r["lila"] else "Low access" if r["low_access"] else "Has access"
+    rule = "urban, 1 mi cutoff" if r["urban"] else "rural, 10 mi cutoff"
+    veh = ""
+    if r["veh_flag"]:
+        veh = " (USDA vehicle flag" + (", uncertain" if r["veh_uncert"] else "") + ")"
+    return "<br>".join([
+        f"<b>{r['dist_mi']:.1f} mi to {html.escape(r['near_store'])}</b> &middot; {status}",
+        f"<span class='muted'>{r['NAMELSAD']}, {r['county']} County ({rule})</span>",
+        f"{int(r['pop']):,} residents; {int(r['la_pop']):,} ({r['la_share']:.0%}) live beyond the cutoff",
+        f"No-car households: {int(r['nocar_hh']):,}; {int(r['nocar_far']):,} over &frac12; mi from a store{veh}",
+        f"Below poverty: {pct(r['pov_rate'])} &middot; Median family income: {money(r['med_fam'])}",
+    ])
+
+
+def main() -> Path:
+    DOCS.mkdir(exist_ok=True)
+    web_figures()
+    s = json.loads((ROOT / "outputs" / "summary.json").read_text())
+    t, ss = s["tracts"], s["site_selection"]
+    tracts = load("tracts_access", 0.0004)
+    bgs = load("blockgroups_access", 0.0003)
+    stores = load("grocery_stores")
+    sites = load("candidate_sites").sort_values("rank")
+    counties = load("counties", 0.0005)
+    places = gpd.read_file(RAW / "tiger" / "tl_2024_05_place.zip").to_crs("EPSG:4326")
+    places = places[places["NAME"].isin(CITIES) & (places["LSAD"] == "25")]
+    tracts["tip"] = tracts.apply(tract_tip, axis=1)
+
+    m = folium.Map(location=[36.21, -94.18], zoom_start=10, tiles=None, control_scale=False,
+                   zoom_control=False, min_zoom=8, max_bounds=True, zoomSnap=0.25, zoomDelta=0.5,
+                   min_lat=35.2, max_lat=37.0, min_lon=-95.4, max_lon=-93.0)
+    # Standard OpenStreetMap tiles: keyless, used within the OSM tile policy
+    # (light traffic, attribution shown), shown in grayscale via CSS so the
+    # data colors carry the meaning. City names are drawn as our own labels
+    # above the data so they stay readable.
+    folium.TileLayer("OpenStreetMap", name="Basemap (OpenStreetMap, gray)", className="gray-tiles",
+                     attr='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> '
+                          'contributors').add_to(m)
+    folium.map.CustomPane("labels", z_index=450, pointer_events=False).add_to(m)
+
+    folium.GeoJson(
+        tracts[["tip", "dist_mi", "low_access", "lila", "geometry"]],
+        name="Miles to nearest grocery (tracts)",
+        style_function=lambda f: {
+            "fillColor": color_for(f["properties"]["dist_mi"]), "fillOpacity": 0.75,
+            "color": INK if f["properties"]["low_access"] else "white",
+            "weight": 2.0 if f["properties"]["low_access"] else 0.5,
+            "dashArray": "5 3" if f["properties"]["lila"] else None},
+        highlight_function=lambda f: {"weight": 3, "color": SITE},
+        tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False, sticky=True),
+    ).add_to(m)
+
+    la = bgs[bgs["beyond"]].copy()
+    la["tip"] = la.apply(lambda r: f"<b>{r['dist_mi']:.1f} mi to {html.escape(r['near_store'])}</b><br>"
+                                   f"Block group {r['GEOID'][-1]}, tract {int(r['GEOID'][5:9])}.{r['GEOID'][9:11]}, "
+                                   f"{r['county']} County<br>{int(r['pop']):,} residents beyond the cutoff; "
+                                   f"{int(r['nocar_hh']):,} no-car households", axis=1)
+    folium.GeoJson(
+        la[["tip", "geometry"]], name="Block groups beyond the cutoff (detail)", show=False,
+        style_function=lambda f: {"fillColor": "#f8c4a4", "fillOpacity": 0.6, "color": "#c2410c", "weight": 0.8},
+        tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False),
+    ).add_to(m)
+
+    folium.GeoJson(counties, name="County boundaries", interactive=False,
+                   style_function=lambda f: {"fill": False, "color": INK, "weight": 1.5}).add_to(m)
+
+    fg = folium.FeatureGroup(name="Grocery stores (OpenStreetMap)")
+    for _, r in stores.iterrows():
+        where = r["city"] or ("" if r["in_study"] else "outside the two counties")
+        folium.CircleMarker([r.geometry.y, r.geometry.x], radius=4, color="white", weight=1.5,
+                            fill=True, fill_color=STORE, fill_opacity=1,
+                            tooltip=f"<b>{html.escape(r['name'])}</b><br>{r['store_type']}"
+                                    + (f"<br>{html.escape(where)}" if where else "")).add_to(fg)
+    fg.add_to(m)
+
+    fs = folium.FeatureGroup(name="Top 10 candidate sites")
+    for _, r in sites.iterrows():
+        folium.Circle([r.geometry.y, r.geometry.x], radius=1609.34, color=SITE, weight=1.5,
+                      dash_array="6 4", fill=True, fill_opacity=0.06, interactive=False).add_to(fs)
+        tip = (f"<b>Site #{r['rank']}: {html.escape(r['place'])}</b><br>"
+               f"New residents reached: <b>{int(r['pop_served']):,}</b><br>"
+               f"Households with no car: {int(r['nocar_hh']):,} &middot; Below poverty: {int(r['pov_pop']):,}<br>"
+               f"Nearest store today: {html.escape(r['near_store'])}, {r['store_mi']:.1f} mi<br>"
+               f"<span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>")
+        folium.Marker(
+            [r.geometry.y, r.geometry.x],
+            icon=folium.DivIcon(html=f'<div class="site-pin">{r["rank"]}</div>', icon_size=(24, 24),
+                                icon_anchor=(12, 12)),
+            tooltip=folium.Tooltip(tip), popup=folium.Popup(tip, max_width=300),
+        ).add_to(fs)
+    fs.add_to(m)
+
+    for _, r in places.iterrows():
+        p = r.geometry.representative_point()
+        folium.Marker([p.y, p.x], pane="labels", interactive=False,
+                      icon=folium.DivIcon(html=f'<div class="city">{r["NAME"]}</div>', icon_size=(120, 16),
+                                          icon_anchor=(60, 8))).add_to(m)
+
+    folium.LayerControl(collapsed=True, position="topright").add_to(m)
+    minx, miny, maxx, maxy = counties.total_bounds
+    m.fit_bounds([[miny, minx], [maxy, maxx]], padding=(12, 12))
+
+    legend_rows = "".join(f'<div><span class="sw" style="background:{c}"></span>{l}</div>'
+                          for c, l in zip(YLGNBU, LABELS))
+    rows = "".join(f"<tr><td>{r['rank']}</td><td>{html.escape(r['place'])}</td><td>{int(r['pop_served']):,}</td>"
+                   f"<td>{int(r['nocar_hh']):,}</td><td>{int(r['pov_pop']):,}</td><td>{r['store_mi']:.1f}</td></tr>"
+                   for _, r in sites.iterrows())
+    figs = "".join(f'<a href="img/{n.replace(".png", ".jpg")}"><img src="img/{n.replace(".png", ".jpg")}" '
+                   f'alt="{alt}" loading="lazy"></a>' for n, alt in FIGS)
+    page = f"""
+    <style>
+      html,body{{height:auto!important;overflow:auto!important;position:static!important}}
+      body{{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:{INK};background:#fff}}
+      .folium-map{{position:relative!important;height:82vh!important;width:100%!important}}
+      .gray-tiles{{filter:grayscale(1) brightness(1.05) contrast(.92)}}
+      .site-pin{{width:24px;height:24px;border-radius:50%;background:{SITE};color:#fff;font:700 12px/20px system-ui,sans-serif;
+                 text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);box-sizing:border-box}}
+      .city{{font:600 12px/16px system-ui,sans-serif;color:{INK};text-align:center;white-space:nowrap;
+             text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}}
+      .leaflet-tooltip{{font:12.5px/1.45 system-ui,sans-serif;width:max-content;max-width:min(340px,80vw);white-space:normal}}
+      .muted{{color:#6b7280}}
+      .panel{{position:absolute;z-index:1000;background:rgba(255,255,255,.96);border:1px solid #d1d5db;border-radius:8px;
+              box-shadow:0 1px 4px rgba(0,0,0,.15)}}
+      .title{{top:10px;left:10px;max-width:360px;padding:10px 14px}}
+      .title summary{{list-style:none;cursor:pointer}} .title summary::-webkit-details-marker{{display:none}}
+      .title h1{{font-size:17px;margin:0;display:inline}} .title p{{margin:6px 0 0;color:#374151;font-size:13px}}
+      .legend{{bottom:24px;left:10px;padding:9px 12px;font-size:12.5px}}
+      .legend .sw{{display:inline-block;width:16px;height:11px;margin-right:6px;vertical-align:middle;border:1px solid #d1d5db;box-sizing:border-box}}
+      .legend .dot{{display:inline-block;width:9px;height:9px;border-radius:50%;background:{STORE};margin:0 9px 0 3px}}
+      .legend .pin{{display:inline-block;width:12px;height:12px;border-radius:50%;background:{SITE};margin:0 6px 0 2px}}
+      .legend b{{display:block;margin-bottom:3px}}
+      .legend-btn{{display:none}}
+      main{{max-width:880px;margin:0 auto;padding:20px 18px 40px}}
+      main h2{{font-size:20px;margin:6px 0 8px}} main h3{{font-size:16px;margin:22px 0 6px}}
+      table{{border-collapse:collapse;width:100%;font-size:13.5px}}
+      th,td{{padding:5px 8px;border-bottom:1px solid #e5e7eb;text-align:right}}
+      th:nth-child(2),td:nth-child(2){{text-align:left}} th{{font-weight:600;color:#374151}}
+      .figs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}}
+      .figs img{{width:100%;border:1px solid #e5e7eb}}
+      .src{{font-size:12px;color:#6b7280}}
+      @media (max-width:640px){{
+        .title{{right:58px;max-width:none;padding:8px 10px}} .title h1{{font-size:15px}}
+        .legend{{display:none;bottom:64px}} .legend.show{{display:block}}
+        .legend-btn{{display:block;position:absolute;z-index:1000;bottom:24px;left:10px;padding:6px 12px;
+                     border-radius:16px;border:1px solid #d1d5db;background:#fff;font:600 13px system-ui,sans-serif}}
+        table{{font-size:12px}} th,td{{padding:4px 4px}}
+      }}
+    </style>
+    <details class="panel title" open>
+      <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
+      <p><b>{t['low_access_units']} of {t['units']}</b> census tracts in Benton and Washington counties are low access
+         by the USDA test, and <b>{t['pop_beyond_cutoff']:,}</b> residents ({t['pop_beyond_cutoff_share']:.0%}) live
+         beyond its distance cutoff (1 mile in town, 10 miles in the country).</p>
+      <p>Orange pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>
+    </details>
+    <button class="legend-btn" type="button">Legend</button>
+    <div class="panel legend">
+      <b>Miles to nearest grocery store</b>{legend_rows}
+      <div style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {INK}"></span>Low-access tract (USDA)</div>
+      <div><span class="sw" style="background:#fff;border:2px dashed {INK}"></span>Low access + low income</div>
+      <div><span class="dot"></span>Grocery store (OSM)*</div>
+      <div><span class="pin"></span>Candidate site, 1-mile reach</div>
+      <div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>
+    </div>
+    <main>
+      <h2>What the map shows</h2>
+      <p>Straight-line distance from where people live (each tract's population-weighted centroid) to the nearest of
+         {s['stores']['full_grocery_stores']} full grocery stores mapped in OpenStreetMap. Half of residents live within
+         {t['median_dist_mi_pop_weighted']:.1f} miles of one. <b>{t['low_access_units']} of {t['units']}</b> tracts are
+         low access by the USDA rule (at least 500 people, or a third of the tract, beyond 1 mile in town or 10 miles in
+         the country). <b>{t['lila_units']}</b> are also low income ({t['lila_pop']:,} residents), and
+         <b>{t['veh_flag_units']}</b> have 100 or more households without a car living more than half a mile from a
+         store.</p>
+      <h3>Top 10 candidate sites for a new store</h3>
+      <table><thead><tr><th>Rank</th><th>Area</th><th>New residents reached</th><th>No-car households</th>
+        <th>Below poverty</th><th>Nearest store today (mi)</th></tr></thead><tbody>{rows}</tbody></table>
+      <p class="src">Each site counts only people that a higher-ranked site doesn't already reach. Ranks follow need:
+         a resident counts 1, a resident below poverty 1 more, a household without a car 2 more. Population-only
+         scoring picks the same {ss['same_sites_if_population_only_weights']} locations.</p>
+      <h3>Print maps</h3>
+      <div class="figs">{figs}</div>
+      <p class="src">Data: U.S. Census Bureau ACS 2020-2024 5-year estimates, TIGER/Line 2024, 2020 Census centers of
+         population; store points &copy; OpenStreetMap contributors (ODbL). Store data is volunteer-mapped and may be
+         incomplete. Analysis and maps by Max Dodson.</p>
+    </main>
+    <script>
+      window.addEventListener('load', function () {{
+        var map = {m.get_name()};
+        L.control.zoom({{position: 'bottomright'}}).addTo(map);
+        L.control.scale({{position: 'bottomright', imperial: true, metric: false}}).addTo(map);
+        var c = map.getContainer();
+        c.after(document.querySelector('main'));  // folium writes the map div last; text goes below it
+        document.querySelectorAll('.panel, .legend-btn').forEach(function (el) {{ c.appendChild(el); }});
+        L.DomEvent.disableClickPropagation(c.querySelector('.legend-btn'));
+        c.querySelector('.legend-btn').addEventListener('click', function () {{
+          c.querySelector('.legend').classList.toggle('show'); }});
+        if (window.innerWidth < 640) {{ document.querySelector('.title').removeAttribute('open'); }}
+        map.invalidateSize();
+        map.fitBounds([[{miny}, {minx}], [{maxy}, {maxx}]], {{padding: [12, 12]}});
+      }});
+    </script>"""
+    m.get_root().html.add_child(Element(page))
+    m.get_root().header.add_child(Element(
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        "<title>Grocery & Retail Access in Northwest Arkansas</title>"))
+    out = DOCS / "index.html"
+    m.save(str(out))
+    return out
+
+
+if __name__ == "__main__":
+    print(main())

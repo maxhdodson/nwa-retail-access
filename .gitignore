@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# Large Census downloads are re-fetched by run_all.py; keep the small filtered
+# extracts, OSM snapshot and manifest so results are reproducible.
+data/raw/tiger/*.zip
+data/raw/usda/
+data/processed/

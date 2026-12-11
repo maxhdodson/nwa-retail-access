@@ -1,0 +1,82 @@
+osm_id,name,brand,shop,city,store_type,lat,lon,county,in_study
+node/1127300236,The Fresh Market,The Fresh Market,supermarket,Rogers,supermarket,36.3046499,-94.1766334,Benton,True
+node/1127574485,Harps,Harps,supermarket,Gentry,supermarket,36.2647886,-94.479685,Benton,True
+node/11826453039,Aldi,ALDI,supermarket,Springdale,supermarket,36.1928508,-94.1855281,Washington,True
+node/1196594073,Walmart Neighborhood Market,Walmart,supermarket,Rogers,supermarket,36.2955619,-94.185901,Benton,True
+node/13556418999,Whole Foods Market,Whole Foods Market,supermarket,Rogers,supermarket,36.3153764,-94.1800782,Benton,True
+node/5315597955,Walmart Neighborhood Market,Walmart Neighborhood Market,supermarket,Bentonville,supermarket,36.337252,-94.223909,Benton,True
+way/1060132851,Harps,Harps,supermarket,Seligman,supermarket,36.5289527,-93.9355304,,False
+way/111783429,Walmart Supercenter,Walmart,supermarket,Rogers,supermarket,36.2788957,-94.1512537,Benton,True
+way/112485338,Target,Target,department_store,Fayetteville,general merchandise w/ grocery,36.116354,-94.1558043,Washington,True
+way/112753549,Natural Grocers,Natural Grocers,supermarket,Fayetteville,supermarket,36.1258828,-94.1429523,Washington,True
+way/1190848917,Harps,Harps,supermarket,Centerton,supermarket,36.3595099,-94.2926334,Benton,True
+way/1311909976,Walmart Supercenter,Walmart,supermarket,Huntsville,supermarket,36.1128256,-93.715986,,False
+way/209710787,Walmart Supercenter,Walmart,supermarket,Rogers,supermarket,36.3312271,-94.1489783,Benton,True
+way/209711064,Walmart Neighborhood Market,Walmart Neighborhood Market,supermarket,Rogers,supermarket,36.3324599,-94.1265982,Benton,True
+way/210833417,Sam's Club,Sam's Club,wholesale,Bentonville,warehouse club,36.3519013,-94.1713093,Benton,True
+way/210857397,Walmart Neighborhood Market,Walmart Neighborhood Market,supermarket,Bentonville,supermarket,36.3542659,-94.1710646,Benton,True
+way/211510144,Walmart Supercenter,Walmart,supermarket,Bentonville,supermarket,36.3681821,-94.2249403,Benton,True
+way/280176638,Walmart Supercenter,Walmart,supermarket,Siloam Springs,supermarket,36.1833676,-94.5127186,Benton,True
+way/280177472,ALDI,ALDI,supermarket,Siloam Springs,supermarket,36.1800809,-94.5131734,Benton,True
+way/288474423,Walmart Supercenter,Walmart,supermarket,Fayetteville,supermarket,36.1225866,-94.1527745,Washington,True
+way/342650785,Target,Target,department_store,Rogers,general merchandise w/ grocery,36.2993594,-94.1727419,Benton,True
+way/407845644,Grocery Outlet,Grocery Outlet,supermarket,,supermarket,36.086439,-93.7324074,,False
+way/457321831,Walmart Neighborhood Market,Walmart Neighborhood Market,supermarket,Bentonville,supermarket,36.3891431,-94.2193476,Benton,True
+way/457903006,Harps,Harps,supermarket,Bentonville,supermarket,36.3869443,-94.2225004,Benton,True
+way/466485441,Walmart Neighborhood Market,Walmart,supermarket,Fayetteville,supermarket,36.0895845,-94.1230163,Washington,True
+way/480304100,Harps,Harps,supermarket,Fayetteville,supermarket,36.0852334,-94.1195166,Washington,True
+way/483134460,Whole Foods Market,Whole Foods Market,supermarket,Fayetteville,supermarket,36.1135988,-94.1464977,Washington,True
+way/487759021,Harps,Harps,supermarket,Rogers,supermarket,36.3394906,-94.1158408,Benton,True
+way/488784761,Sam's Club,Sam's Club,wholesale,Fayetteville,warehouse club,36.1080947,-94.1833632,Washington,True
+way/490795458,Harps,Harps,supermarket,Fayetteville,supermarket,36.0803623,-94.2056454,Washington,True
+way/493152798,Walmart Neighborhood Market,Walmart,supermarket,Fayetteville,supermarket,36.076349,-94.2101189,Washington,True
+way/495337661,Walmart Neighborhood Market,Walmart Neighborhood Market,supermarket,Bentonville,supermarket,36.3588933,-94.253073,Benton,True
+way/495577697,ALDI,ALDI,supermarket,Fayetteville,supermarket,36.0512857,-94.2066369,Washington,True
+way/497280971,Walmart Supercenter,Walmart,supermarket,Fayetteville,supermarket,36.0499335,-94.2012936,Washington,True
+way/506286718,Walmart Neighborhood Market,Walmart,supermarket,Siloam Springs,supermarket,36.1752208,-94.557513,Benton,True
+way/525002834,Walmart Supercenter,Walmart,supermarket,Grove,supermarket,36.5762736,-94.7657488,,False
+way/533179978,Walmart Neighborhood Market,Walmart Neighborhood Market,supermarket,Bentonville,supermarket,36.3736965,-94.2092026,Benton,True
+way/533182187,Walmart Neighborhood Market,Walmart Neighborhood Market,supermarket,Bentonville,supermarket,36.372262,-94.1890186,Benton,True
+way/546716100,Harps,Harps,supermarket,,supermarket,35.9745208,-94.31393,Washington,True
+way/645997696,Walmart Neighborhood Market,Walmart,supermarket,Farmington,supermarket,36.0367627,-94.2562649,Washington,True
+way/674341856,Walmart Neighborhood Market,Walmart Neighborhood Market,supermarket,Rogers,supermarket,36.3132619,-94.1242551,Benton,True
+way/675330056,Walmart Neighborhood Market,Walmart,supermarket,Pea Ridge,supermarket,36.4433099,-94.1191731,Benton,True
+way/688263126,Walmart Neighborhood Market,Walmart,supermarket,Fayetteville,supermarket,36.0575719,-94.1685494,Washington,True
+way/733987455,Walmart Supercenter,Walmart,supermarket,Springdale,supermarket,36.1663235,-94.1467656,Washington,True
+way/735322278,Walmart Neighborhood Market,Walmart,supermarket,Springdale,supermarket,36.1527872,-94.1853883,Washington,True
+way/741148782,ALDI,ALDI,supermarket,Springdale,supermarket,36.1656021,-94.1424308,Washington,True
+way/747469526,Walmart Neighborhood Market,Walmart,supermarket,Springdale,supermarket,36.1641511,-94.0917089,Washington,True
+way/750628424,Sam's Club,Sam's Club,wholesale,Springdale,warehouse club,36.1727159,-94.1912,Washington,True
+way/753555533,Walmart Neighborhood Market,Walmart,supermarket,Springdale,supermarket,36.1733483,-94.1625397,Washington,True
+way/767390971,Harps,Harps,supermarket,West Fork,supermarket,35.9245268,-94.1943578,Washington,True
+way/81304142,Walmart Supercenter,Walmart,supermarket,Pineville,supermarket,36.5078173,-94.2779026,,False
+way/813701394,Walmart Supercenter,Walmart,supermarket,Springdale,supermarket,36.1961571,-94.1839164,Washington,True
+way/820246407,Harps,Harps,supermarket,Springdale,supermarket,36.1775373,-94.2095589,Washington,True
+way/823778634,Walmart Supercenter,Walmart,supermarket,Stilwell,supermarket,35.7986658,-94.6241524,,False
+way/863383800,Harps,Harps,supermarket,Springdale,supermarket,36.197351,-94.1394999,Washington,True
+way/931892397,Harps,Harps,supermarket,Lowell,supermarket,36.2564495,-94.1557014,Benton,True
+way/934742221,Aldi,Aldi,supermarket,Rogers,supermarket,36.3331215,-94.1359278,Benton,True
+way/934747545,Aldi,Aldi,supermarket,Bentonville,supermarket,36.3577791,-94.224126,Benton,True
+node/1125111252,Harps,,supermarket,Fayetteville,supermarket,36.1081494,-94.1477161,Washington,True
+node/1127253834,Akin's Natural Foods,,supermarket,Rogers,supermarket,36.3364258,-94.1764355,Benton,True
+node/1127317431,Marvin's Food Store,,supermarket,Lowell,supermarket,36.2562784,-94.1354915,Benton,True
+node/1127348943,Encarnation Market,,supermarket,Rogers,supermarket,36.3096504,-94.1178907,Benton,True
+node/1127364402,10 Box,,supermarket,Rogers,supermarket,36.335559,-94.1424984,Benton,True
+node/1127409804,La Villita Supermercado,,supermarket,Rogers,supermarket,36.3312762,-94.126699,Benton,True
+node/14108242341,Harps,,supermarket,,supermarket,35.9473508,-94.427192,Washington,True
+node/2535886359,Harps Food Store,,supermarket,,supermarket,36.4768761,-94.2470203,Benton,True
+node/5099669404,Harter House,,supermarket,,supermarket,36.6250186,-93.6202873,,False
+node/8026709285,World Food,,supermarket,,supermarket,36.3350122,-94.1947589,Benton,True
+way/1172228154,Cook's Natural Food Market,,supermarket,Rogers,supermarket,36.3331071,-94.1248216,Benton,True
+way/246572170,Allen's Food Market,,supermarket,Bella Vista,supermarket,36.4404415,-94.2360138,Benton,True
+way/280180758,Harps,,supermarket,Siloam Springs,supermarket,36.1735699,-94.543191,Benton,True
+way/467353095,Ozark Natural Foods,,supermarket,Fayetteville,supermarket,36.0677656,-94.1572237,Washington,True
+way/472038410,Harps,,supermarket,Fayetteville,supermarket,36.0786009,-94.1763553,Washington,True
+way/525224722,Harp's Food Store,,supermarket,,supermarket,36.5824108,-94.7711193,,False
+way/755707891,10Box Cost Plus,,supermarket,Springdale,supermarket,36.173657,-94.1380518,Washington,True
+way/853492952,Harp's Grocery Store,,supermarket,,supermarket,36.4209922,-94.4523225,Benton,True
+node/4794040765,Hart's Family Center,,supermarket,,supermarket,36.3925677,-93.7364572,,False
+node/1125859755,(unnamed),,supermarket,Elkins,supermarket,36.0264699,-94.022507,Washington,True
+node/3985431938,(unnamed),,supermarket,,supermarket,36.6461293,-94.4522677,,False
+node/7117486370,(unnamed),,supermarket,,supermarket,36.3105961,-94.1181197,Benton,True
+way/1018308633,(unnamed),,supermarket,,supermarket,35.9917413,-94.5831721,,False
