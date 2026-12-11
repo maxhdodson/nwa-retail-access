@@ -22,7 +22,7 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 
 | What | Result |
 |---|---|
-| 3D chunk, compressed | **213,565 B**: `app.js` 33,713 (gzip) + `scene.bin.gz` 69,080 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
+| 3D chunk, compressed | **214,027 B**: `app.js` 34,175 (gzip) + `scene.bin.gz` 69,080 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
 | Mount to interactive, simulated mid phone (4× CPU, 1.6 Mbps / 150 ms, 412×915, DPR 2.625) | **2.11 s** from page load (1.99 s before the ground rings, arcs, key and pipeline markers), including the harness page and the module fetch. Was 1.56 s for the standalone page, which fetched data in parallel with the script; the shell can win this back by prefetching `scene.bin.gz` when the 2D map is idle |
 | Mount to first frame, desktop (RTX 4070 SUPER, 1280×800) | **178 ms** (`?perf=1`: decoded 49, mesh 61, elevation 156, core shaders 163, first frame 191, all shaders 364 ms since load) |
 | Orbit, desktop (`?perf=1`, 120 Hz display) | 1,192 frames, median 8.3 ms, p95 8.4 ms (120 fps), JS 0.1 ms/frame |
@@ -48,15 +48,14 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 
 | File | Bytes | Loaded |
 |---|---|---|
-| `index.html` (inline CSS, boot script, 478 B blurred poster shown until the first frame) | 7,369 | first |
-| `app.js` (whole renderer and UI, esbuild-minified) | 28,609 | after first paint |
-| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,048 | first |
-| `data/dem512.webp` (elevation, lossless) | 110,772 | first |
-| **First load total** | **215,798** | |
+| `app.js` (whole renderer and UI as one ES module, esbuild-minified; the page loads it on the first switch to 3D) | 34,175 | on the first switch to 3D |
+| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,080 | on the first switch to 3D |
+| `data/dem512.webp` (elevation, lossless) | 110,772 | on the first switch to 3D |
+| **3D chunk total** | **214,027** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,256 | on idle, after the intro |
 | `preview.jpg` (social card, not loaded by the page) | 89,601 | never |
 
-Raw (uncompressed) sizes: `index.html` 19.6 KB, `app.js` 75.0 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 276 KB first load; GitHub Pages gzips them, giving the 214 KB above.
+Raw (uncompressed) sizes: `app.js` 96,206 B; `scene.bin.gz` 69,080 B on disk. A server that doesn't gzip JS (some local preview servers) sends about 276 KB for the chunk; GitHub Pages gzips it, giving the 214 KB above. (Sizes as of the ground-rings, key and pipeline round.)
 
 ## Lighthouse 12 (headless Chrome, default throttling)
 
@@ -157,7 +156,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 
 ## What makes it light and fast
 
-**No map library.** The renderer is about 2,000 lines of WebGL2 written for this page: 27.5 KB gzipped (including the `?perf=1` meter). MapLibre alone would be about 455 KB.
+**No map library.** The renderer is about 2,000 lines of WebGL2 written for this page: 34 KB gzipped (including the `?perf=1` meter). MapLibre alone would be about 455 KB.
 
 **Data, packed at build time** (`scripts/3d/build_scene.py`):
 * Geometry is simplified with Visvalingam weighting and kept topology-safe (mapshaper). Intervals: tracts 50 m, roads 60 m, lakes 90 m.

@@ -74,7 +74,7 @@ const TEMPLATE = `
   <button class="c t" data-k="metric" type="button" aria-pressed="false">Height: no-car households</button>
   <button class="c t" data-k="extrude" type="button" aria-pressed="false">Extrude tracts</button>
   <button class="c t" data-k="reset" type="button">Reset view</button>
-  <button class="c t" data-k="keyb" type="button" aria-expanded="false" aria-controls="">Key</button>
+  <button class="c t" data-k="keyb" type="button" aria-expanded="false" aria-label="Key" title="Key"><i class="n3d-keyico" aria-hidden="true"></i><span>Key</span></button>
 </div>
 <button class="c" data-k="more" type="button" aria-expanded="false" aria-label="3D view options">⋯</button>
 <div data-k="hint" class="p" role="status" hidden></div>
@@ -238,7 +238,7 @@ export async function mount(container, opts = {}) {
     const peek = parseFloat(getComputedStyle(container).getPropertyValue('--peek')) || 0;
     const r = small()
       ? { l: 34, t: 74, r: W - 34, b: Hc - Math.max(story + peek + 30, (ins && ins.bottom || 0) + 30) }
-      : { l: (ins && ins.left || 0) + 40, t: 70, r: W - (story ? panels.story.offsetWidth + 40 : 40), b: Hc - (ins && ins.bottom || 0) - 50 };
+      : { l: (ins && ins.left || 0) + 40, t: root.classList.contains('n3d-low') ? 118 : 70, r: W - (story ? panels.story.offsetWidth + 40 : 40), b: Hc - (ins && ins.bottom || 0) - 50 };
     const tmp = new Camera();
     let v = { ...V.cands, t: [...V.cands.t] };
     for (let n = 0; n < 40; n++) {
@@ -716,7 +716,13 @@ export async function mount(container, opts = {}) {
   let slow = 0, fast = 0, offered = false, capped = false;
   function kick() { if (!raf && !paused && !destroyed && !document.hidden) raf = requestAnimationFrame(frame); }
   on(document, 'visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { last = performance.now() / 1000; kick(); } });
-  const ro = new ResizeObserver(() => kick());
+  // the page centres its 2D|3D switch (about 120 px wide) at the top: when the tools row can't fit beside it, it drops below
+  function fitTools() {
+    const W = container.clientWidth, t = $('tools');
+    root.classList.remove('n3d-low');
+    if (!small() && t.offsetWidth > W / 2 - 16 - 76) root.classList.add('n3d-low');
+  }
+  const ro = new ResizeObserver(() => { fitTools(); kick(); });
   ro.observe(container);
   cleanups.push(() => ro.disconnect());
 

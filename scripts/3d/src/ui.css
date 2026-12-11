@@ -34,6 +34,13 @@
 .n3d [data-k=more]{display:none}
 /* the tour card sits under the options row, clear of the panel (left) and legend (bottom right) */
 .n3d [data-k=story]{right:16px;top:64px;width:min(360px,calc(100% - 32px));padding:14px 16px 12px}
+/* tools row below the page's 2D|3D switch when they would meet (set in JS); panels move down with it */
+.n3d.n3d-low [data-k=tools]{top:64px}
+.n3d.n3d-low [data-k=story],.n3d.n3d-low [data-k=key]{top:112px}
+/* Key: a compact icon chip on desktop (the row stays clear of the page's 2D|3D switch at 1024); "Key" in the phone list */
+.n3d [data-k=keyb]{width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.n3d [data-k=keyb] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.n3d-keyico{display:block;width:14px;height:12px;background:linear-gradient(#A8CDEF 0 0) 0 0/4px 3px,linear-gradient(currentColor 0 0) 6px 1px/8px 1.5px,linear-gradient(#4F9BDB 0 0) 0 4.5px/4px 3px,linear-gradient(currentColor 0 0) 6px 5.5px/8px 1.5px,linear-gradient(#062A5C 0 0) 0 9px/4px 3px,linear-gradient(currentColor 0 0) 6px 10px/8px 1.5px;background-repeat:no-repeat}
 .n3d [data-k=key]{right:16px;top:64px;width:min(320px,calc(100% - 32px));padding:10px 14px 12px;font-size:12.5px;line-height:1.35;max-height:calc(100% - 80px - var(--n-peek));overflow:auto;z-index:8}
 .n3d [data-k=key] .n3d-row{justify-content:space-between;align-items:center;margin-bottom:4px}
 .n3d [data-k=keybody]>b{display:block;font-weight:600;margin:6px 0 3px}
@@ -97,6 +104,9 @@
   .n3d [data-k=tools] .t[aria-pressed]::after{content:"";width:18px;text-align:right;color:var(--n-blue);font-weight:600}
   .n3d [data-k=tools] .t[aria-pressed=true]::after{content:"✓"}
   .n3d [data-k=story]{left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--n-peek) + 12px);padding:9px 12px}
+  .n3d [data-k=tools] [data-k=keyb]{width:auto;justify-content:space-between}
+  .n3d [data-k=tools] [data-k=keyb] span{position:static;width:auto;height:auto;clip:auto;order:-1}
+  .n3d [data-k=tools] .n3d-keyico{margin-right:4px}
   .n3d [data-k=key]{left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--n-peek) + 12px);max-height:calc(100% - 70px - var(--n-peek))}
   .n3d [data-k=steptitle]{font-size:16px;margin:2px 0 4px}
   .n3d [data-k=stepbody]{font-size:13px;max-height:7.6em;margin-bottom:8px}
