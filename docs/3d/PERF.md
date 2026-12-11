@@ -34,7 +34,7 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 | `getView()` round trip | mounted at 36.25, −94.17, zoom 10 → `getView()` returned 36.25, −94.17, zoom 10 |
 | Grab-style pan | the ground point under the pointer at Shift + drag start lands within 1 px of the pointer at the end |
 | Zoom toward the pointer | the ground point under the pointer stays within 1 px over 5 wheel steps, at four camera angles |
-| Tour step 4 at 375×812 | all 10 sites light in turn with their arcs, and every ring and number chip sits above the tour card (top 501) |
+| Tour step 5 (The sites) at 375×812 | all 10 sites light in turn with their arcs, and every ring and number chip sits above the tour card (top 501) |
 | Site rings and stems | checked at default, steep (pitch 1.5), low (0.22) and side views, desktop and 375 px: the chip sits on its stem past the ring's far edge and never covers the ring; the ring keeps its size on screen at every zoom and grows once on selection |
 | Arcs | only the selected or hovered site's arcs show (`arcOn` 0,0,1,0,… with site 3 selected in the merged page); all ten only in tour step 5; drawn in once, no looping animation |
 | Key | a chip in the canvas's bottom-left corner on desktop (left 408 px when the page's side panel is there), opening upward; in the ⋯ list on phones. At 1024, 1280, 1440 and 375 the chip and panel overlap none of the tools row, side panel, hint, help button or map attribution; it opens and closes (focus moves to its ×, Escape closes); `legendHTML` lists everything drawn beyond the shared ramp |
