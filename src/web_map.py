@@ -95,12 +95,17 @@ def tract_popup(r) -> str:
                                                  if r["veh_uncert"] else ""))
     return (f"<b>{r['NAMELSAD']}, {r['county']} County</b><br>"
             f"{status} <span class='muted'>({rule})</span><br>"
-            f"{r['dist_mi']:.1f} mi to {html.escape(r['near_store'])}<br>"
+            f"{r['dist_mi']:.1f} mi to {store_name(r['near_store'])}<br>"
             f"{int(r['pop']):,} residents; {int(r['la_pop']):,} ({r['la_share']:.0%}) live beyond the cutoff<br>"
             f"No-car households: {int(r['nocar_hh']):,}; {int(r['nocar_far']):,} over &frac12; mi from a store{veh}<br>"
             f"Below poverty: {pct(r['pov_rate'])} &middot; Median family income: {money(r['med_fam'])}<br>"
             "<span class='muted'>Low access counts people by block group: at least 500 people, or a third of the "
             "tract, beyond the cutoff.</span>")
+
+
+def store_name(name) -> str:
+    """OSM stores without a name read as a plain phrase, not "(unnamed)"."""
+    return "nearest store (no name in OSM)" if not name or name == "(unnamed)" else html.escape(name)
 
 
 def scene_is_real() -> bool:
@@ -179,7 +184,7 @@ def main() -> Path:
     ).add_to(m)
 
     la = bgs[bgs["beyond"]].copy()
-    la["tip"] = la.apply(lambda r: f"<b>{r['dist_mi']:.1f} mi to {html.escape(r['near_store'])}</b><br>"
+    la["tip"] = la.apply(lambda r: f"<b>{r['dist_mi']:.1f} mi to {store_name(r['near_store'])}</b><br>"
                                    f"Block group {r['GEOID'][-1]}, tract {int(r['GEOID'][5:9])}.{r['GEOID'][9:11]}, "
                                    f"{r['county']} County<br>{int(r['pop']):,} residents beyond the cutoff; "
                                    f"{int(r['nocar_hh']):,} no-car households", axis=1)
@@ -197,7 +202,7 @@ def main() -> Path:
         where = r["city"] or ("" if r["in_study"] else "outside the two counties")
         folium.CircleMarker([r.geometry.y, r.geometry.x], radius=4, color="white", weight=1.5,
                             fill=True, fill_color=STORE, fill_opacity=1,
-                            tooltip=f"<b>{html.escape(r['name'])}</b><br>{str(r['store_type']).capitalize()}"
+                            tooltip=f"<b>{store_name(r['name']).replace('nearest store (no name in OSM)', 'Store (no name in OSM)')}</b><br>{str(r['store_type']).capitalize()}"
                                     + (f"<br>{html.escape(where)}" if where else "")).add_to(fg)
     fg.add_to(m)
 
@@ -208,7 +213,7 @@ def main() -> Path:
         tip = (f"<b>Site #{r['rank']}: {html.escape(r['place'])}</b><br>"
                f"New residents reached: <b>{int(r['pop_served']):,}</b><br>"
                f"Households with no car: {int(r['nocar_hh']):,} &middot; Below poverty: {int(r['pov_pop']):,}<br>"
-               f"Nearest store today: {html.escape(r['near_store'])}, {r['store_mi']:.1f} mi<br>"
+               f"Nearest store today: {store_name(r['near_store']).replace('nearest store ', '')}, {r['store_mi']:.1f} mi<br>"
                f"<span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>")
         folium.Marker(
             [r.geometry.y, r.geometry.x],

@@ -42,3 +42,10 @@ def test_published_page_has_every_low_access_reason():
     la = TRACTS[TRACTS["low_access"]]
     missing = [g for g, r in la.iterrows() if f"{int(r['la_pop']):,} ({r['la_share']:.0%}) live beyond the" not in PAGE]
     assert not missing, f"docs/index.html lacks the low-access reason for {len(missing)} tracts; rebuild the web map"
+
+
+def test_tooltips_never_hide_under_panels():
+    """Hover text carries truth lines, so it must draw above the frosted panels and be fully opaque."""
+    assert ".panel{position:absolute;z-index:640;" in PAGE  # Leaflet's tooltip pane is z 650
+    assert ".leaflet-tooltip{opacity:1!important}" in PAGE
+    assert "(unnamed)" not in PAGE
