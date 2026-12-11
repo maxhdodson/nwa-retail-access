@@ -36,7 +36,9 @@ def test_panel_lists_every_site_in_rank_order():
     ranks = [int(x) for x in re.findall(r'<li><button type="button" data-rank="(\d+)"', PAGE)]
     assert ranks == list(range(1, len(SITES) + 1))
     for _, r in SITES.iterrows():
-        assert f"{int(r['pop_served']):,} new residents reached &middot; {int(r['nocar_hh']):,} no-car households" in PAGE
+        assert f"{int(r['pop_served']):,} new residents &middot; {int(r['nocar_hh']):,} households without a car" in PAGE
+    total = json.loads((ROOT / "outputs" / "summary.json").read_text())["site_selection"]["top10_pop_served"]
+    assert f"Together the {len(SITES)} sites reach {total:,} residents" in PAGE  # list footer, from the data
 
 
 def test_every_tract_can_open_the_shared_card():
@@ -53,3 +55,9 @@ def test_3d_loads_only_on_demand():
 
 def test_details_use_the_shared_card_not_map_popups():
     assert "bindPopup" not in PAGE and "L.popup" not in PAGE
+
+
+def test_old_3d_address_redirects_to_the_one_page():
+    page = (ROOT / "docs" / "3d" / "index.html").read_text(encoding="utf-8")
+    assert "location.replace('../?view=3d'" in page and 'url=../?view=3d' in page
+    assert "<!-- og:begin" in page and "<!-- og:end -->" in page  # scripts/3d/build_3d.py still fills the preview tags

@@ -1,52 +1,100 @@
-"""The page shell around the map: one map area that shows either the Leaflet 2D map or the WebGL 3D view,
-with one shared panel (key numbers, proposed sites, details card) and legend for both.
+"""The page shell around the map (house style v2.1, helpers/design/MAP_STYLE.md section 10): one map area that
+shows either the Leaflet 2D map or the WebGL 3D view, a 2D | 3D switch, and one shared panel (key numbers, then
+Overview / Proposed sites / Legend tabs, and a details view) for both. On desktop the panel floats on the left;
+below 1000 px it is a bottom sheet.
 
 The 3D view is a separate ES module (docs/3d/app.js, built by scripts/3d/build_3d.py). The page loads it only
 when someone first switches to 3D, so the first load stays as light as the 2D map alone. Its contract:
 
     const h = await (await import('./3d/app.js')).mount(container, {
         view: {lat, lon, zoom}, selected: {type:'site', rank} | {type:'tract', geoid} | null,
-        onSelect(sel), onStruggle(), reducedMotion})       // rejects with Error('webgl') without WebGL
-    h.select(sel)  h.flyTo(sel, {left, top})  h.setView({lat, lon, zoom})  h.getView() -> {lat, lon, zoom}
-    h.pause()  h.resume()  h.destroy()  h.legendHTML
+        onSelect(sel), onStruggle(), reducedMotion, intro})   // resolves after the first frame;
+                                                               // rejects with Error('webgl') without WebGL2
+    h.select(sel)  h.flyTo(sel, {left, top, bottom})  h.setView({lat, lon, zoom})  h.getView() -> {lat, lon, zoom}
+    h.pause()  h.resume()  h.destroy()  h.legendHTML  h.helpItems  h.startTour()
+    container fires 'legendchange' when legendHTML changes
 """
 from __future__ import annotations
 
+import html
+
 CSS = """
-      #mapwrap{position:relative;height:86vh;min-height:440px;overflow:hidden;background:#EEF0F3}
-      #view3d{position:absolute;inset:0;visibility:hidden}
-      #mapwrap.is3d #view3d{visibility:visible} #mapwrap.is3d .folium-map{visibility:hidden}
-      .v3-loading{position:absolute;inset:0;z-index:1;display:none;place-items:center;font:500 14px var(--text);
-                  color:var(--gray2)}
-      #mapwrap.loading3d .v3-loading{display:grid}
-      /* 2D | 3D segmented switch */
-      .seg{position:absolute;top:12px;right:12px;z-index:650;display:flex;gap:2px;padding:3px;border-radius:12px;
-           background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.08);
-           box-shadow:0 1px 2px rgba(4,30,66,.06),0 8px 28px rgba(4,30,66,.12)}
+      #mapwrap{position:relative;height:86vh;min-height:480px;overflow:hidden;background:#EEF0F3;--peek:0px}
+      .folium-map{transition:opacity .25s var(--ease)}
+      #view3d{position:absolute;inset:0;z-index:1;visibility:hidden;opacity:0;pointer-events:none;
+              transition:opacity .25s var(--ease)}
+      #mapwrap.loading3d #view3d,#mapwrap.is3d #view3d{visibility:visible}
+      #mapwrap.is3d #view3d{opacity:1;pointer-events:auto}
+      #mapwrap.only3d .folium-map{visibility:hidden}
+      /* 2D | 3D: iOS segmented control, top centre; 32 px to see, 44 px to hit */
+      .seg{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:650;display:flex;padding:2px;
+           border-radius:999px;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.08);
+           box-shadow:0 1px 2px rgba(4,30,66,.06),0 4px 14px rgba(4,30,66,.10)}
       @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
         .seg{background:rgba(255,255,255,.78);-webkit-backdrop-filter:saturate(180%) blur(20px);
              backdrop-filter:saturate(180%) blur(20px)}}
-      .seg button{appearance:none;border:0;background:none;min-width:54px;height:36px;padding:0 14px;border-radius:9px;
-                  font:600 13px/36px var(--text);color:var(--gray2);cursor:pointer;
-                  transition:background .2s var(--ease),color .2s var(--ease)}
-      .seg button:hover{color:var(--navy)}
-      .seg button[aria-pressed=true]{background:var(--navy);color:#fff}
-      .leaflet-top.leaflet-right{top:56px}
-      /* shared panel: key numbers, proposed sites, details card */
-      .side{top:12px;left:12px;width:372px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
-      .sh{font:600 13px/1.3 var(--text);color:var(--gray2);margin:16px 0 4px}
-      .sites{list-style:none;margin:0 -8px;padding:0}
-      .sites button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;
-                    padding:6px 8px;border-radius:10px;cursor:pointer;color:var(--navy);font:13px/1.3 var(--text);
+      .seg .thumb{position:absolute;top:2px;left:2px;width:56px;height:26px;border-radius:999px;background:#fff;
+                  box-shadow:0 1px 3px rgba(4,30,66,.18);transition:transform .2s var(--ease)}
+      .seg[data-view="3d"] .thumb{transform:translateX(56px)}
+      .seg button{position:relative;width:56px;height:26px;padding:0;border:0;background:none;border-radius:999px;
+                  font:600 13px/26px var(--text);color:var(--gray2);cursor:pointer;transition:color .2s var(--ease)}
+      .seg button::after{content:"";position:absolute;inset:-9px 0}
+      .seg button[aria-checked=true]{color:var(--navy)}
+      .seg .spin{display:none;position:absolute;right:4px;top:8px;width:8px;height:8px;border-radius:50%;
+                 border:2px solid #C7C7CC;border-top-color:var(--navy);animation:spin .8s linear infinite}
+      .seg.loading .spin{display:block}
+      @keyframes spin{to{transform:rotate(360deg)}}
+      .leaflet-top .leaflet-control{margin-top:16px} .leaflet-right .leaflet-control{margin-right:16px}
+      /* the one shared panel: left on desktop, a bottom sheet below 1000 px */
+      .panel.side{top:16px;left:16px;width:360px;max-height:calc(100% - 32px);box-sizing:border-box;padding:0 16px;
+                  display:flex;flex-direction:column;overflow:hidden}
+      .grab{display:none}
+      .side-head{display:flex;align-items:center;gap:8px;padding:14px 0 0}
+      .side-head h1{flex:1;font:700 19px/1.15 var(--display);letter-spacing:-.02em;margin:0;color:var(--navy)}
+      .collapse{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:none;cursor:pointer;
+                position:relative;color:var(--gray2)}
+      .collapse:hover{background:rgba(4,30,66,.06)}
+      .collapse::before{content:"";position:absolute;left:10px;top:12px;width:7px;height:7px;
+                        border-left:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);
+                        transition:transform .2s var(--ease)}
+      .side.collapsed .collapse::before{transform:rotate(225deg);top:7px}
+      .side.collapsed{width:auto;max-width:calc(100% - 32px);border-radius:22px;padding:0 8px 0 18px}
+      .side.collapsed{height:44px;justify-content:center} .side.collapsed .side-head{padding:0} .side.collapsed .side-head h1{font-size:15px}
+      .side.collapsed .scroll{display:none}
+      .scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;
+              margin:0 -16px;padding:0 16px 14px}
+      .tabs{position:sticky;top:0;z-index:2;display:flex;gap:2px;padding:2px;margin:12px 0 10px;border-radius:10px;
+            background:#EEEEF0;box-shadow:0 -12px 0 rgba(255,255,255,.0)}
+      .tabs button{flex:1;height:30px;border:0;border-radius:8px;background:none;cursor:pointer;
+                   font:600 12.5px var(--text);color:var(--gray2);transition:background .2s var(--ease),color .2s var(--ease)}
+      .tabs button[aria-selected=true]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(4,30,66,.14)}
+      .pane[hidden]{display:none}
+      .pane p{margin:0 0 10px;color:var(--ink);font-size:13.5px}
+      .howlink{font-weight:600;font-size:13px}
+      .btn{border:0;border-radius:10px;background:var(--blue);color:#fff;min-height:36px;padding:0 14px;
+           font:600 13px var(--text);cursor:pointer;margin:0 0 12px}
+      .btn:hover{background:var(--blue-press)}
+      .help-list{display:none;margin:4px 0 12px;padding-left:18px;font-size:13px;color:var(--ink)}
+      .help-list li{margin:0 0 4px}
+      /* Proposed sites */
+      .sites{list-style:none;margin:0 -16px;padding:0}
+      .sites li + li button{border-top:1px solid var(--hair)}
+      .sites button{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:12px 16px;border:0;
+                    background:none;text-align:left;cursor:pointer;color:var(--navy);font:13px/1.3 var(--text);
                     transition:background .15s var(--ease)}
-      .sites button:hover{background:rgba(4,30,66,.05)}
-      .sites button[aria-current=true]{background:#E8F1FA}
-      .sites .chip{flex:none}
-      .sites b{display:block;font-weight:600}
-      .sites small{display:block;color:var(--gray2);font-size:12px;font-variant-numeric:tabular-nums}
-      .back{appearance:none;border:0;background:none;padding:8px 0;margin:8px 0 2px;color:var(--blue);
-            font:600 13px var(--text);cursor:pointer}
-      .back::before{content:"";display:inline-block;width:6px;height:6px;border-left:2px solid currentColor;
+      .sites button:hover,.sites button.hov{background:#F5F5F7}
+      .sites button[aria-current=true]{background:rgba(0,113,206,.08)}
+      .sites .chip{flex:none;width:24px;height:24px;font-size:12px;line-height:20px}
+      .sites .txt{flex:1;min-width:0}
+      .sites b{display:block;font:600 15px/1.25 var(--text);color:var(--navy)}
+      .sites small{display:block;color:var(--gray2);font-size:13px;margin-top:2px;font-variant-numeric:tabular-nums}
+      .sites .chev{flex:none;width:7px;height:7px;border-right:2px solid #86868B;border-top:2px solid #86868B;
+                   transform:rotate(45deg);margin-right:4px}
+      .foot{color:var(--gray2)!important;font-size:12.5px!important;margin:10px 0 0!important}
+      /* details view: a site or a tract, the same in 2D and 3D */
+      .back{appearance:none;border:0;background:none;padding:6px 0;margin:0 0 6px;color:var(--blue);
+            font:600 13.5px var(--text);cursor:pointer}
+      .back::before{content:"";display:inline-block;width:7px;height:7px;border-left:2px solid currentColor;
                     border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 7px 1px 2px}
       #card{font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--ink)}
       #card h3{font:700 16px/1.25 var(--display);letter-spacing:-.01em;color:var(--navy);margin:0 0 10px;
@@ -55,41 +103,128 @@ CSS = """
       .facts{margin:0 0 10px}
       .facts div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--hair)}
       .facts dt{color:var(--gray2)} .facts dd{margin:0;font-weight:600;text-align:right;color:var(--navy)}
-      .site-icon.sel .site-pin{transform:scale(1.25);box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--blue)}
-      .legend .extra3d:empty,#mapwrap.is3d .legend .ramp2d,#mapwrap:not(.is3d) .legend .extra3d{display:none}
+      .site-icon.sel .site-pin,.site-icon.hov .site-pin{transform:scale(1.15)}
+      .site-icon.sel .site-pin{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)}
+      /* legend tab */
+      .legend{font-size:12.5px;color:var(--ink)}
+      .legend .extra3d:empty,#mapwrap.is3d .legend .ramp2d,#mapwrap:not(.is3d) .legend .extra3d,
+      #mapwrap:not(.is3d) .only3d-ui,#mapwrap.is3d .only2d-ui{display:none}
+      /* controls help: "?" above the zoom stack */
+      .help-btn{position:absolute;right:16px;bottom:120px;z-index:645;width:32px;height:32px;padding:0;
+                border-radius:50%;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.9);cursor:pointer;
+                font:600 15px/30px var(--text);color:var(--navy);box-shadow:0 1px 2px rgba(4,30,66,.06),0 4px 14px rgba(4,30,66,.12)}
+      .help-btn::after{content:"";position:absolute;inset:-6px}
+      .panel.help-pop{right:58px;bottom:120px;width:250px;z-index:660;padding:12px 14px;font-size:13px;color:var(--ink)}
+      .help-pop[hidden]{display:none}
+      .help-pop b{display:block;color:var(--navy);margin-bottom:4px}
+      .help-pop ul{margin:0;padding-left:18px} .help-pop li{margin:0 0 3px}
       .credit3d{display:none;position:absolute;right:0;bottom:0;z-index:640;font:11px/1.5 var(--text);
                 color:var(--ink);background:rgba(255,255,255,.8);padding:0 6px}
       #mapwrap.is3d .credit3d{display:block}
-      .panel.toast{left:50%;bottom:24px;transform:translateX(-50%);z-index:680;display:flex;gap:12px;
-                   align-items:center;padding:10px 12px 10px 16px;width:max-content;max-width:calc(100% - 24px);
+      .panel.toast{left:50%;top:60px;transform:translateX(-50%);z-index:680;display:flex;gap:12px;
+                   align-items:center;padding:10px 12px 10px 16px;width:max-content;max-width:calc(100% - 32px);
                    box-sizing:border-box;font:13px/1.4 var(--text)}
       .panel.toast[hidden]{display:none}
       .toast button{border:0;background:var(--blue);color:#fff;border-radius:9px;min-height:32px;padding:0 12px;
                     font:600 13px var(--text);cursor:pointer;white-space:nowrap}
-      @media (max-width:640px){
-        #mapwrap{height:80vh}
-        .side{width:auto;right:132px;padding:10px 12px}
-        .side[open]{right:12px;z-index:670;max-height:62%}
-        .seg button{min-width:48px;padding:0 12px}
+      @media (max-width:999px){
+        #mapwrap{height:86vh;height:86svh}
+        .seg{top:12px}
+        .leaflet-top .leaflet-control{margin-top:12px} .leaflet-right .leaflet-control{margin-right:12px}
+        .leaflet-bottom{bottom:var(--peek)}
+        .panel.side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:none;height:96px;
+                    border-radius:16px 16px 0 0;border-bottom:0;transition:height .25s var(--ease);z-index:670}
+        .panel.side.dragging{transition:none}
+        .grab{display:block;flex:none;height:22px;margin:0 -16px;cursor:grab;touch-action:none;position:relative}
+        .grab::before{content:"";position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;
+                      border-radius:3px;background:#C7C7CC}
+        .side-head{padding:0;touch-action:none;cursor:grab}
+        .side-head h1{font-size:16px}
+        .collapse,.help-btn,.help-pop{display:none!important}
+        .tabs{order:-1;margin:8px 0 10px}
+        .help-list{display:block}
+        .side.has-detail .kpis{display:none}  /* the card gets the sheet's room */
       }
 """
+
+
+def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: str, switch: bool) -> str:
+    """The map area: 3D container, switch, shared panel, help, toast. Leaflet's map div is moved in by the JS."""
+    seg = ('<div class="seg" role="radiogroup" aria-label="Map view" data-view="2d"><span class="thumb"></span>'
+           '<button type="button" role="radio" aria-checked="true" data-view="2d">2D</button>'
+           '<button type="button" role="radio" aria-checked="false" tabindex="-1" data-view="3d"'
+           ' title="The same map on 3D terrain">3D<span class="spin" aria-hidden="true"></span></button></div>'
+           ) if switch else ""
+    tab = lambda k, label, on: (f'<button type="button" role="tab" id="t-{k}" aria-controls="p-{k}" data-tab="{k}" '
+                                f'aria-selected="{str(on).lower()}"{"" if on else " tabindex=-1"}>{label}</button>')
+    return f"""
+    <div id="mapwrap">
+      <div id="view3d" aria-label="3D view of the same map"></div>
+      {seg}
+      <section class="panel side" id="side" aria-label="About this map">
+        <div class="grab" aria-hidden="true"></div>
+        <div class="side-head"><h1>Grocery access in Northwest Arkansas</h1>
+          <button type="button" class="collapse" aria-expanded="true" aria-label="Collapse the panel"></button></div>
+        <div class="scroll">
+          {kpis}
+          <div class="tabs" role="tablist" aria-label="Panel">{tab("overview", "Overview", True)}{tab("sites", "Proposed sites", False)}{tab("legend", "Legend", False)}</div>
+          <div class="pane" role="tabpanel" id="p-overview" aria-labelledby="t-overview">
+            {intro}
+            <button type="button" class="btn only3d-ui" id="tour" hidden>Take the 3D tour</button>
+            <ul class="help-list" aria-label="Map controls"></ul>
+            <a class="howlink" href="#how-i-built-this">How I built this &darr;</a>
+          </div>
+          <div class="pane" role="tabpanel" id="p-sites" aria-labelledby="t-sites" hidden>
+            <ol class="sites">{site_items}</ol>
+            <p class="foot">{footer}</p>
+          </div>
+          <div class="pane legend" role="tabpanel" id="p-legend" aria-labelledby="t-legend" hidden>{legend}</div>
+          <div class="pane" id="detail" hidden>
+            <button type="button" class="back">Sites</button>
+            <div id="card" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+      <button type="button" class="help-btn" aria-label="Map controls" aria-expanded="false" aria-controls="help-pop">?</button>
+      <div class="panel help-pop" id="help-pop" role="dialog" aria-label="Map controls" hidden></div>
+      <div class="credit3d">Terrain: Mapzen Terrain Tiles (USGS 3DEP) &middot; &copy; OpenStreetMap contributors</div>
+      <div class="panel toast" id="toast" role="status" hidden></div>
+    </div>"""
+
+
+def site_item(r) -> str:
+    return (f'<li><button type="button" data-rank="{int(r["rank"])}" aria-current="false">'
+            f'<span class="chip">{int(r["rank"])}</span><span class="txt"><b>{html.escape(r["place"])}</b>'
+            f'<small>{int(r["pop_served"]):,} new residents &middot; {int(r["nocar_hh"]):,} households without a car'
+            '</small></span><span class="chev" aria-hidden="true"></span></button></li>')
+
+
+HELP_2D = ["Scroll or pinch to zoom; drag to move the map", "Hover an area or pin for a summary",
+           "Click an area or pin for its details", "Esc closes the details"]
+HELP_2D_TOUCH = ["Pinch to zoom; drag to move the map", "Tap an area or pin for its details"]
+HELP_3D = ["Drag to orbit", "Right-drag or Shift-drag to pan", "Scroll to zoom",
+           "Arrow keys orbit, + and − zoom, R resets the view"]
 
 JS = r"""
     <script>
     document.addEventListener('DOMContentLoaded', function () {
       var map = __MAP__, tracts = __TRACTS__, SITES = __SITES__, HAS3D = __HAS3D__;
+      var HELP = {d2: __HELP2D__, d2touch: __HELP2DT__, d3: __HELP3D__};
       var wrap = document.getElementById('mapwrap'), c = map.getContainer();
       wrap.prepend(c);  // folium writes the map div last; it goes into the shared map area
       var $ = function (s) { return wrap.querySelector(s); };
-      var side = $('#side'), legend = $('.legend'), legendBtn = $('.legend-btn'), v3 = $('#view3d'),
-          listView = $('#sites-view'), cardView = $('#card-view'), card = $('#card'), toastEl = $('#toast');
-      var phone = matchMedia('(max-width:640px)');
+      var side = $('#side'), scroller = $('.scroll'), v3 = $('#view3d'), card = $('#card'), detail = $('#detail'),
+          toastEl = $('#toast'), segEl = $('.seg'), helpBtn = $('.help-btn'), helpPop = $('#help-pop'),
+          extra3d = $('.extra3d'), tourBtn = $('#tour');
+      var sheetMq = matchMedia('(max-width:999px)'), touch = matchMedia('(pointer: coarse)').matches;
       var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      L.control.zoom({position: 'topright'}).addTo(map);
+      var FADE = reduced ? 0 : 250;
+      L.control.zoom({position: 'bottomright'}).addTo(map);
       L.control.scale({position: 'bottomright', imperial: true, metric: false}).addTo(map);
 
-      // ---- candidate sites, drawn here so 2D and 3D share one list, one card and one selection
+      // ---- candidate sites, drawn here so 2D and 3D share one list, one details view and one selection
       var siteLayer = L.layerGroup().addTo(map), pins = {};
+      function row(r) { return scroller.querySelector('.sites button[data-rank="' + r + '"]'); }
       SITES.forEach(function (s) {
         L.circle([s.lat, s.lon], {radius: 1609.34, color: '__NAVY__', weight: 1.5, dashArray: '6 4', fill: true,
                                   fillColor: '__NAVY__', fillOpacity: .05, interactive: false}).addTo(siteLayer);
@@ -99,12 +234,14 @@ JS = r"""
             zIndexOffset: (20 - s.rank) * 100})  // rank 1 on top where pins overlap
           .bindTooltip('<b>Site #' + s.rank + ': ' + s.place + '</b> &middot; ' + s.reach +
                        ' new residents reached<br><span class="muted">Click for details</span>')
-          .on('click', function (e) { L.DomEvent.stopPropagation(e); select({type: 'site', rank: s.rank}); })
+          .on('click', function (e) { L.DomEvent.stopPropagation(e); select({type: 'site', rank: s.rank}, {fly: true}); })
+          .on('mouseover', function () { row(s.rank).classList.add('hov'); })
+          .on('mouseout', function () { row(s.rank).classList.remove('hov'); })
           .addTo(siteLayer);
       });
       __LC__.addOverlay(siteLayer, 'Top 10 candidate sites');
 
-      // ---- tracts: a click opens the shared card instead of a map popup
+      // ---- tracts: a click opens the shared details view instead of a map popup
       var byGeoid = {};
       tracts.eachLayer(function (l) {
         var g = l.feature.properties.geoid;
@@ -113,6 +250,29 @@ JS = r"""
         l.on('mouseout', function () { if (hiTract === l) l.setStyle(HI); });  // hover reset keeps the selection
       });
       map.on('click', function () { select(null); });
+
+      // ---- tabs (Overview, Proposed sites, Legend) and the details view
+      var tabs = [].slice.call(scroller.querySelectorAll('[role=tab]')), tab = 'overview';
+      function showTab(k, focus) {
+        tab = k;
+        tabs.forEach(function (b) {
+          var on = b.dataset.tab === k;
+          b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+          $('#p-' + b.dataset.tab).hidden = !on || !!sel;
+          if (on && focus) b.focus();
+        });
+        detail.hidden = !sel;
+      }
+      tabs.forEach(function (b, i) {
+        b.addEventListener('click', function () {
+          if (sel) select(null);
+          showTab(b.dataset.tab); if (sheetMq.matches && detent === 'peek') setDetent('half');
+        });
+        b.addEventListener('keydown', function (e) {
+          var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (d) { e.preventDefault(); showTab(tabs[(i + d + tabs.length) % tabs.length].dataset.tab, true); }
+        });
+      });
 
       // ---- selection: one state for both views
       var sel = null, view = '2d', h3 = null, hiTract = null, HI = {weight: 3.5, color: '__BLUE__'};
@@ -127,75 +287,128 @@ JS = r"""
         });
         if (hiTract) { tracts.resetStyle(hiTract); hiTract = null; }
         if (sel && sel.type === 'tract') { hiTract = byGeoid[sel.geoid]; hiTract.setStyle(HI); }
-        listView.querySelectorAll('button[data-rank]').forEach(function (b) {
+        scroller.querySelectorAll('.sites button').forEach(function (b) {
           b.setAttribute('aria-current', String(!!sel && sel.type === 'site' && sel.rank == b.dataset.rank));
         });
       }
-      function showCard() {
+      function showDetail() {
         if (sel) {
           card.innerHTML = sel.type === 'site' ? site(sel.rank).card : byGeoid[sel.geoid].feature.properties.pop_html;
-          if (phone.matches) legend.classList.remove('show');
-          side.open = true;
+          detail.querySelector('.back').textContent = sel.type === 'site' ? 'Sites' : 'Back';
+          if (sel.type === 'site') tab = 'sites';
+          side.classList.remove('collapsed'); collapseBtn.setAttribute('aria-expanded', 'true');
+          if (sheetMq.matches && detent === 'peek') setDetent('half');
         }
-        listView.hidden = !!sel; cardView.hidden = !sel;
-        fitSide();
+        side.classList.toggle('has-detail', !!sel);
+        showTab(tab);
+        scroller.scrollTop = 0;
       }
       // the part of the map the panel covers, so a fly-to lands in the open part
       function inset() {
-        if (!side.open) return {left: 0, top: 0};
         var r = side.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-        return phone.matches ? {left: 0, top: r.bottom - w.top} : {left: r.right - w.left, top: 0};
+        if (sheetMq.matches) return {left: 0, top: 0, bottom: Math.max(0, w.bottom - r.top)};
+        return {left: side.classList.contains('collapsed') ? 0 : r.right - w.left, top: 0, bottom: 0};
       }
       function fly2d(s, instant) {
         var i = inset(), ll, z;
         if (s.type === 'site') { ll = L.latLng(site(s.rank).lat, site(s.rank).lon); z = Math.max(map.getZoom(), 13); }
         else {
           var b = byGeoid[s.geoid].getBounds(); ll = b.getCenter();
-          z = Math.min(map.getBoundsZoom(b, false, L.point(i.left + 48, i.top + 48)), 14);
+          z = Math.min(map.getBoundsZoom(b, false, L.point(i.left + 48, i.top + i.bottom + 48)), 14);
         }
-        var to = map.unproject(map.project(ll, z).subtract([i.left / 2, i.top / 2]), z);
+        var to = map.unproject(map.project(ll, z).subtract([i.left / 2, (i.top - i.bottom) / 2]), z);
         if (instant || reduced) map.setView(to, z, {animate: false}); else map.flyTo(to, z, {duration: .8});
       }
       function select(s, o) {
         o = o || {};
-        sel = valid(s); mark(); showCard(); syncUrl();
+        sel = valid(s); mark(); showDetail(); syncUrl();
         if (h3 && !o.from3d) { if (sel && o.fly) h3.flyTo(sel, inset()); else h3.select(sel); }
         if (sel && o.fly && view === '2d') fly2d(sel, o.instant);
       }
-      listView.querySelectorAll('button[data-rank]').forEach(function (b) {
-        b.addEventListener('click', function () { select({type: 'site', rank: +b.dataset.rank}, {fly: true}); });
+      scroller.querySelectorAll('.sites button').forEach(function (b) {
+        var r = +b.dataset.rank;
+        b.addEventListener('click', function () { select({type: 'site', rank: r}, {fly: true}); });
+        b.addEventListener('mouseenter', function () { var e = pins[r].getElement(); if (e) e.classList.add('hov'); });
+        b.addEventListener('mouseleave', function () { var e = pins[r].getElement(); if (e) e.classList.remove('hov'); });
       });
-      cardView.querySelector('.back').addEventListener('click', function () {
+      detail.querySelector('.back').addEventListener('click', function () {
         var r = sel && sel.type === 'site' ? sel.rank : 0;
         select(null);
-        var b = r && listView.querySelector('button[data-rank="' + r + '"]');
-        if (b) b.focus({preventScroll: false});
+        if (r) row(r).focus();
       });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sel) select(null); });
 
-      // ---- panel and legend: the panel stops above the legend; on phones only one is open at a time
-      function fitSide() {
-        if (phone.matches) { side.style.maxHeight = ''; return; }
-        // only a legend or legend pill on the left (below 1000 px) limits the panel's height
-        var low = [legend, legendBtn].filter(function (e) { return e.offsetParent && e.offsetLeft < side.offsetLeft + side.offsetWidth; })[0];
-        var below = low ? wrap.clientHeight - low.offsetTop + 12 : 12;
-        side.style.maxHeight = Math.max(160, wrap.clientHeight - 12 - below) + 'px';
+      // ---- desktop: collapse to a pill; below 1000 px: a bottom sheet with peek, half and full
+      var collapseBtn = $('.collapse'), detent = 'peek';
+      collapseBtn.addEventListener('click', function () {
+        var c2 = side.classList.toggle('collapsed');
+        collapseBtn.setAttribute('aria-expanded', String(!c2));
+        collapseBtn.setAttribute('aria-label', c2 ? 'Expand the panel' : 'Collapse the panel');
+      });
+      function peekH() { return $('.grab').offsetHeight + $('.side-head').offsetHeight + $('.tabs').offsetHeight + 18; }
+      function detentH(d) { var h = wrap.clientHeight; return d === 'full' ? h * .88 : d === 'half' ? h * .5 : peekH(); }
+      function setDetent(d) {
+        detent = d;
+        if (sheetMq.matches) side.style.height = Math.round(detentH(d)) + 'px';
       }
-      legendBtn.addEventListener('click', function () {
-        legend.classList.toggle('show');
-        if (phone.matches && legend.classList.contains('show')) side.open = false;
-        fitSide();
-      });
-      side.addEventListener('toggle', function () {
-        if (side.open && phone.matches) legend.classList.remove('show');
-      });
-      window.addEventListener('resize', fitSide);
-      if (phone.matches) side.removeAttribute('open');
+      (function drag() {
+        var y0 = 0, h0 = 0, moved = false, on = false;
+        function down(e) {
+          if (!sheetMq.matches || e.target.closest('button:not(.collapse)')) return;
+          on = true; moved = false; y0 = e.clientY; h0 = side.offsetHeight; side.classList.add('dragging');
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        function move(e) {
+          if (!on) return;
+          var dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true;
+          side.style.height = Math.max(peekH(), Math.min(wrap.clientHeight * .88, h0 + dy)) + 'px';
+        }
+        function up() {
+          if (!on) return;
+          on = false; side.classList.remove('dragging');
+          if (!moved) { setDetent(detent === 'peek' ? 'half' : 'peek'); return; }
+          var h = side.offsetHeight, best = 'peek';
+          ['peek', 'half', 'full'].forEach(function (d) { if (Math.abs(detentH(d) - h) < Math.abs(detentH(best) - h)) best = d; });
+          setDetent(best);
+        }
+        [$('.grab'), $('.side-head')].forEach(function (el) {
+          el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
+          el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+        });
+      })();
 
-      // ---- 2D | 3D: the 3D module and its data load only on the first switch
-      var seg = wrap.querySelectorAll('.seg button'), modP = null, busy = false, extra3d = $('.extra3d');
+      // ---- controls help: "?" above the zoom stack on desktop, a list in Overview on the sheet
+      function helpItems() { return view === '3d' ? (h3 && h3.helpItems) || HELP.d3 : touch ? HELP.d2touch : HELP.d2; }
+      function li(a) { return a.map(function (t) { var e = document.createElement('li'); e.textContent = t; return e.outerHTML; }).join(''); }
+      function renderHelp() {
+        $('.help-list').innerHTML = li(helpItems());
+        helpPop.innerHTML = '<b>' + (view === '3d' ? '3D' : '2D') + ' map controls</b><ul>' + li(helpItems()) + '</ul>';
+      }
+      function closeHelp() { helpPop.hidden = true; helpBtn.setAttribute('aria-expanded', 'false'); }
+      helpBtn.addEventListener('click', function () {
+        renderHelp(); helpPop.hidden = !helpPop.hidden; helpBtn.setAttribute('aria-expanded', String(!helpPop.hidden));
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (!helpPop.hidden) { closeHelp(); helpBtn.focus(); } else if (sel) select(null);
+      });
+      function layout() {
+        var w = wrap.getBoundingClientRect();
+        wrap.style.setProperty('--peek', sheetMq.matches ? peekH() + 'px' : '0px');
+        if (sheetMq.matches) setDetent(detent); else side.style.height = '';
+        var z = c.querySelector('.leaflet-control-zoom');
+        var b = view === '2d' && z ? w.bottom - z.getBoundingClientRect().top + 8 : 30;
+        helpBtn.style.bottom = helpPop.style.bottom = b + 'px';
+      }
+      window.addEventListener('resize', layout);
+
+      // ---- 2D | 3D: the 3D module and its data load only on the first switch; a crossfade once 3D has drawn
+      var segBtns = segEl ? [].slice.call(segEl.querySelectorAll('button')) : [], modP = null, busy = false;
       function load3d() { return modP || (modP = import('./3d/app.js')); }
-      function pressed(v) { seg.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.view === v)); }); }
+      function checked(v) {
+        if (!segEl) return;
+        segEl.dataset.view = v;
+        segBtns.forEach(function (b) { var on = b.dataset.view === v; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+      }
       function toast(msg, act, fn) {
         toastEl.textContent = msg;
         if (act) {
@@ -209,48 +422,65 @@ JS = r"""
         if (view === '3d') toast('The 3D view is running slowly on this device.', 'Switch to 2D', function () { setView('2d'); });
       }
       function here() { var m = map.getCenter(); return {lat: m.lat, lon: m.lng, zoom: map.getZoom()}; }
-      async function setView(v) {
+      function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+      function legend3d() { extra3d.innerHTML = (h3 && h3.legendHTML) || ''; }
+      async function setView(v, o) {
+        o = o || {};
         if (v === view || busy) return;
-        busy = true;
+        busy = true; closeHelp();
         try {
           if (v === '3d') {
-            pressed('3d'); wrap.classList.add('is3d', 'loading3d');
+            checked('3d'); segEl.classList.add('loading'); wrap.classList.add('loading3d');
             try {
               if (!h3) {
                 var m = await load3d();
                 if (typeof m.mount !== 'function') throw new Error('module');
-                h3 = await m.mount(v3, {view: here(), selected: sel, reducedMotion: reduced, onStruggle: struggle,
-                                        onSelect: function (s) { select(s, {from3d: true}); }});
-                extra3d.innerHTML = h3.legendHTML || '';
+                h3 = await m.mount(v3, {view: here(), selected: sel, reducedMotion: reduced, intro: !!o.intro,
+                                        onStruggle: struggle, onSelect: function (s) { select(s, {from3d: true}); }});
+                v3.addEventListener('legendchange', legend3d);
+                if (typeof h3.startTour === 'function') tourBtn.hidden = false;
               } else { h3.resume(); if (h3.setView) h3.setView(here()); h3.select(sel); }
-              view = '3d';
+              legend3d();
+              view = '3d'; wrap.classList.add('is3d');
+              await wait(FADE); if (view === '3d') wrap.classList.add('only3d');
             } catch (e) {
-              wrap.classList.remove('is3d'); pressed('2d');
+              wrap.classList.remove('is3d', 'only3d'); checked('2d');
               if (!(e && e.message === 'webgl')) modP = null;  // a failed download can be tried again
               toast(e && e.message === 'webgl'
-                ? 'This browser can’t draw the 3D view (WebGL is off), so the map stays in 2D.'
+                ? 'This browser can’t draw the 3D view, so the map stays in 2D.'
                 : 'The 3D view didn’t load, so the map stays in 2D. Try again in a moment.');
-            } finally { wrap.classList.remove('loading3d'); }
+            } finally { wrap.classList.remove('loading3d'); segEl.classList.remove('loading'); }
           } else {
-            if (h3) {
-              var g = h3.getView && h3.getView();
-              h3.pause();
-              if (g) map.setView([g.lat, g.lon], Math.max(9, Math.min(16, g.zoom)), {animate: false});
-            }
-            view = '2d'; wrap.classList.remove('is3d'); pressed('2d'); map.invalidateSize();
+            var g = h3 && h3.getView && h3.getView();
+            if (g) map.setView([g.lat, g.lon], Math.max(9, Math.min(16, g.zoom)), {animate: false});
+            wrap.classList.remove('only3d'); map.invalidateSize();
+            view = '2d'; checked('2d'); wrap.classList.remove('is3d');
+            await wait(FADE); if (h3 && view === '2d') h3.pause();
           }
-        } finally { busy = false; syncUrl(); fitSide(); }
+        } finally { busy = false; syncUrl(); renderHelp(); layout(); }
       }
       if (HAS3D) {
-        seg.forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
-        ['pointerenter', 'focus'].forEach(function (ev) { seg[1].addEventListener(ev, function () { load3d().catch(function () { modP = null; }); }, {once: true}); });
+        segBtns.forEach(function (b, i) {
+          b.addEventListener('click', function () { setView(b.dataset.view); });
+          b.addEventListener('keydown', function (e) {
+            var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+            if (!d) return;
+            e.preventDefault(); var n = segBtns[(i + d + 2) % 2]; n.focus(); setView(n.dataset.view);
+          });
+        });
+        ['pointerenter', 'focus'].forEach(function (ev) {
+          segBtns[1].addEventListener(ev, function () { load3d().catch(function () { modP = null; }); }, {once: true});
+        });
+        tourBtn.addEventListener('click', function () {
+          if (h3 && h3.startTour) { if (sheetMq.matches) setDetent('peek'); h3.startTour(); }
+        });
       }
 
       // ---- the address reflects the view and the selection, so any state can be shared or linked
       function syncUrl() {
         var q = new URLSearchParams(location.search);
         ['view', 'site', 'tract'].forEach(function (k) { q.delete(k); });
-        if (view === '3d') q.set('view', '3d');
+        if (view === '3d' || wrap.classList.contains('loading3d')) q.set('view', '3d');
         if (sel) q.set(sel.type, sel.type === 'site' ? sel.rank : sel.geoid);
         var s = q.toString(), h = location.hash === '#3d' ? '' : location.hash;
         history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + h);
@@ -258,18 +488,18 @@ JS = r"""
 
       // ---- "How I built this": collapsed on phones unless linked
       var how = document.getElementById('how-i-built-this');
-      if (phone.matches && location.hash !== '#how-i-built-this') how.removeAttribute('open');
+      if (matchMedia('(max-width:640px)').matches && location.hash !== '#how-i-built-this') how.removeAttribute('open');
       function showHow() { how.open = true; how.scrollIntoView({block: 'start'}); }
       if (location.hash === '#how-i-built-this') requestAnimationFrame(showHow);  // after the map is laid out
       window.addEventListener('hashchange', function () { if (location.hash === '#how-i-built-this') showHow(); });
 
-      // ---- first view: the two counties, clear of the panel on wide screens
-      map.invalidateSize(); fitSide();
-      var left = !phone.matches && side.open ? side.offsetWidth + 24 : 12;
-      map.fitBounds(__BOUNDS__, {paddingTopLeft: [left, 12], paddingBottomRight: [12, 12]});
+      // ---- first view: the two counties, clear of the panel
+      renderHelp(); layout(); map.invalidateSize();
+      var i0 = inset();
+      map.fitBounds(__BOUNDS__, {paddingTopLeft: [i0.left + 12, 56], paddingBottomRight: [12, i0.bottom + 12]});
       var q = new URLSearchParams(location.search);
       if (q.get('site')) select({type: 'site', rank: +q.get('site')}, {fly: true, instant: true});
       else if (q.get('tract')) select({type: 'tract', geoid: q.get('tract')}, {fly: true, instant: true});
-      if (HAS3D && (q.get('view') === '3d' || location.hash === '#3d')) setView('3d');
+      if (HAS3D && (q.get('view') === '3d' || location.hash === '#3d')) setView('3d', {intro: true});
     });
     </script>"""
