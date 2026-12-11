@@ -171,7 +171,7 @@ def test_how_i_built_this_lists_every_source():
                  "Population estimates, Vintage 2025", "Statewide parcels (CAMP)", "City of Fayetteville", "City of Rogers", "City of Bentonville",
                  "HPMS 2025 annual average daily traffic"):
         assert name in how, name
-    for step in ("Market lens.", "Parcel screen."):
+    for step in ("Site selection.", "Parcel screen."):
         assert step in how, step
     rows = re.findall(r"<li><a href=.*?</li>", how, re.S)
     assert rows and all(row.count("&middot;") >= 2 for row in rows)  # publisher and license on every row

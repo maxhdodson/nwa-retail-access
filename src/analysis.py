@@ -315,6 +315,55 @@ def select_sites(bg: gpd.GeoDataFrame, cand: gpd.GeoDataFrame,
     sites = gpd.GeoDataFrame(picks, crs=PROJ)
     if sites.empty:
         return sites
+    return label_sites(sites, st, places)
+
+
+SPACING_MI = 1.0  # business picks: grid points closer than this to an earlier pick count as the same site
+STABLE_MI = 0.5   # robustness runs: a pick within this of a base pick is the same site (grid neighbours)
+
+
+def business_sites(bg: gpd.GeoDataFrame, cand: gpd.GeoDataFrame, st: gpd.GeoDataFrame,
+                   places: gpd.GeoDataFrame, n: int = N_SITES) -> tuple[gpd.GeoDataFrame, dict]:
+    """The 10 sites with the most spending captured in the model (market.business_select), ranked by each
+    site's spending captured with all 10 built. Community reach is counted per site, standalone: the
+    residents now beyond the USDA cutoff whom the site would bring within it (overlaps between sites
+    are counted once in the set total)."""
+    import market
+    base = market.business_select(bg, st, cand, n=n, spacing_mi=SPACING_MI)
+    order = sorted(range(len(base["picks"])), key=lambda k: -base["with_all"][k])
+    ids = [base["picks"][k] for k in order]
+    demand = bg[bg["beyond"] & (bg["pop"] > 0)]
+    X, Y = cand.geometry.x.values, cand.geometry.y.values
+    rows = []
+    for rank, i in enumerate(ids, 1):
+        c = np.hypot(X[i] - demand["pw_x"].values, Y[i] - demand["pw_y"].values) / FT_PER_MI <= demand["thresh_mi"].values
+        sub = demand[c]
+        rows.append({"rank": rank, "cand_id": i, "score": round(base["with_all"][order[rank - 1]]),
+                     "bg_served": int(len(sub)), "pop_served": int(sub["pop"].sum()),
+                     "nocar_hh": int(sub["nocar_hh"].sum()), "pov_pop": int(sub["pov_pop"].sum()),
+                     "geometry": cand.geometry.iloc[i]})
+    sites = label_sites(gpd.GeoDataFrame(rows, crs=PROJ), st, places)
+    # robustness (Research): the same selection at decay 2.0 and at the low and high spending levels
+    runs = {f"b{b:g}_{lvl}": market.business_select(bg, st, cand, n=n, beta=b, level=lvl, spacing_mi=SPACING_MI)["picks"]
+            for b in (1.5, 2.0) for lvl in ("lo", "mid", "hi")}
+    stable = []
+    for i in ids:
+        hits = sum(np.hypot(X[i] - X[r], Y[i] - Y[r]).min() / FT_PER_MI <= STABLE_MI for r in map(np.array, runs.values()))
+        stable.append(int(hits))
+    sites["runs_selected"] = stable
+    union = np.zeros(len(demand), bool)
+    for i in ids:
+        union |= np.hypot(X[i] - demand["pw_x"].values, Y[i] - demand["pw_y"].values) / FT_PER_MI <= demand["thresh_mi"].values
+    info = {"runs": {k: [int(v) for v in r] for k, r in runs.items()}, "n_runs": len(runs),
+            "stable_sites": int(sum(h == len(runs) for h in stable)),
+            "within_half_mile_of_store": int((sites["store_mi"] <= 0.5).sum()),
+            "set_pop_served": int(demand.loc[union, "pop"].sum()),
+            "set_nocar_hh": int(demand.loc[union, "nocar_hh"].sum()),
+            "set_pov_pop": int(demand.loc[union, "pov_pop"].sum())}
+    return sites, info
+
+
+def label_sites(sites: gpd.GeoDataFrame, st: gpd.GeoDataFrame, places: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     sites["store_mi"], sites["near_store"] = nearest_store(sites.geometry.x.values, sites.geometry.y.values, st)
     sites["store_mi"] = sites["store_mi"].round(2)
     lab = gpd.sjoin_nearest(sites[["rank", "geometry"]], places[["NAME", "geometry"]],
@@ -482,8 +531,12 @@ def run() -> dict:
     places = gpd.sjoin(places, study[["geometry"]], predicate="intersects").drop(columns="index_right")
     places = places[~places.index.duplicated()]
     cand = candidate_grid(tracts)
-    sites = select_sites(bgs, cand, st, places)
+    # access-first selection (the covering model): kept as the community-reach comparison, not the site list
+    access_sites = select_sites(bgs, cand, st, places)
     sites_popnly = select_sites(bgs, cand, st, places, weight_col="pop")
+    if not network_ready():
+        raise RuntimeError("the business selection needs the OSM drive network: run src/network.py first")
+    sites, sel_info = business_sites(bgs, cand, st, places)
 
     st_in = gpd.sjoin(st, study[["county", "geometry"]], how="left", predicate="within") \
         .drop(columns="index_right")
@@ -491,39 +544,65 @@ def run() -> dict:
     st_in["in_study"] = st_in["county"].notna()
 
     summary = build_summary(tracts, bgs, st_in, store_stats, county, med, sites, sites_popnly, len(cand))
+    summary["site_selection"].update({
+        "method": ("Greedy maximum-capture selection (Huff competitive location; ReVelle 1986): each pick is the "
+                   "candidate with the most spending captured given the existing stores and the sites picked "
+                   "before it, as independent new stores. Ranked by spending captured with all 10 built."),
+        "spacing_mi": SPACING_MI, "decay": 1.5, "spending_level": "midpoint of the low and high estimates",
+        "robustness": sel_info, "weights": None, "same_sites_if_population_only_weights": None,
+        "top10_pop_served": sel_info["set_pop_served"], "top10_nocar_hh": sel_info["set_nocar_hh"],
+        "top10_pov_pop": sel_info["set_pov_pop"],
+    })
+    near = lambda a, b: int(sum(min(x.distance(y) for y in b.geometry) / FT_PER_MI <= STABLE_MI for x in a.geometry))
+    summary["access_first"] = {
+        "method": ("Greedy heuristic for the maximal covering location problem (Church & ReVelle 1974), "
+                   "need-weighted"),
+        "weights": {"resident": W_POP, "resident_below_poverty": W_POV, "household_no_vehicle": W_NOCAR_HH},
+        "sites": access_sites.drop(columns="geometry").to_dict(orient="records"),
+        "top10_pop_served": int(access_sites["pop_served"].sum()),
+        "top10_nocar_hh": int(access_sites["nocar_hh"].sum()),
+        "top10_pov_pop": int(access_sites["pov_pop"].sum()),
+        "same_sites_as_business": near(access_sites, sites),
+        "equity_comparison": equity_comparison(access_sites, sites_popnly, bgs),
+    }
     summary["usda_check"] = usda_check()
     summary["network_comparison"] = drive
     summary["huff_check"] = huff_check(bgs, st, sites)
     import pipeline  # grocery projects announced, approved or opened since 2024, and how near our sites they are
     if pipeline.CLEAN.exists():
         summary["pipeline"] = pipeline.run(sites)
-        # sensitivity: count the approved projects as open stores and run the same selection again
+        # sensitivity: count the approved projects as open stores and run the same selections again
         add = pipeline.approved_stores(st)
         st2 = pd.concat([st, add], ignore_index=True)
         t2, b2 = access(areas("tract", acs), areas("bg", acs), st2, med)
-        sites2 = select_sites(b2, cand, st2, places)
-        summary["pipeline"]["sensitivity"] = pipeline.sensitivity(tracts, bgs, sites, t2, b2, sites2, add)
-    if network_ready():
-        import market  # market lens: same sites, demand-side screen (directional estimates)
+        acc2 = select_sites(b2, cand, st2, places)
+        summary["pipeline"]["sensitivity"] = pipeline.sensitivity(tracts, bgs, access_sites, t2, b2, acc2, add)
+        biz2, _ = business_sites(b2, cand, st2, places)
+        kept = [int(r.rank) for r in sites.itertuples()
+                if min(r.geometry.distance(g) for g in biz2.geometry) / FT_PER_MI <= STABLE_MI]
+        summary["pipeline"]["sensitivity"]["business"] = {
+            "sites_kept": len(kept), "dropped": [r for r in sites["rank"] if r not in kept],
+            "top10_after": [{"rank": int(r.rank), "place": r.place, "lat": float(r.lat), "lon": float(r.lon)}
+                            for r in biz2.itertuples()]}
+    if True:
+        import market  # the market screen of the business-selected sites (directional estimates)
         summary["market"], _ = market.run(bgs, st, sites)
         # per-tract spending and growth, for the 3D market height (estimates; same inputs as the market lens)
         tracts = tracts.join(market.tract_spending(bgs), on="GEOID")
-        cols = ["access_rank", "market_rank", "place", "spend_lo", "spend_hi", "spend_text", "exp_hh",
+        cols = ["rank", "place", "spend_lo", "spend_hi", "spend_text", "exp_hh",
                 "hh_3mi", "agg_inc_3mi", "hh_3to5mi", "growth_3mi", "growth_3mi_moe", "growth_reached",
-                "draw_top_parent", "draw_top_parent_share", "both"]
+                "draw_top_parent", "draw_top_parent_share",
+                "alone_lo", "alone_hi", "pop_served"]
         pd.DataFrame(summary["market"]["sites"])[cols].to_csv(OUT / "market_sites.csv", index=False,
                                                               lineterminator="\n")
-        # candidate parcels near the market leaders: Tier A plus any site strong on both lenses
+        # candidate parcels near the Tier A sites
         import parcels
-        pick = [m["access_rank"] for m in summary["market"]["sites"] if m["tier"] == 1 or m["both"]]
+        pick = [m["rank"] for m in summary["market"]["sites"] if m["tier"] == 1]
         searched = sites[sites["rank"].isin(pick)][["rank", "lat", "lon", "place"]].sort_values("rank")
         try:
             summary["parcels"] = parcels.run(searched)
         except RuntimeError as e:  # a parcel server is down: keep the rest of the build
             print(f"PARCELS SKIPPED: {e}")
-    summary["site_selection"]["method"] = ("Greedy heuristic for the maximal covering location problem "
-                                           "(Church & ReVelle 1974), need-weighted")
-    summary["site_selection"]["equity_comparison"] = equity_comparison(sites, sites_popnly, bgs)
 
     tract_cols = [c for c in tracts.columns if c not in ("pw_x", "pw_y")]
     bg_cols = [c for c in bgs.columns if c not in ("pw_x", "pw_y", "pop_moe")]

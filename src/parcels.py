@@ -143,6 +143,11 @@ def _geo(feats: list[dict], keep: list[str]) -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(rows, geometry=geoms, crs=WGS84)
 
 
+def loc_key(lat: float, lon: float) -> str:
+    """Download cache name for a search area: by location, so a site that changes rank never reuses another's files."""
+    return f"at{lat:.5f}_{abs(lon):.5f}w"
+
+
 def fetch(sites: pd.DataFrame, force: bool = False) -> None:
     """Parcels, zoning and HPMS traffic for each searched site, saved as GeoJSON."""
     RAW.mkdir(parents=True, exist_ok=True)
@@ -152,15 +157,15 @@ def fetch(sites: pd.DataFrame, force: bool = False) -> None:
         env = _envelope(s.lat, s.lon, SEARCH_MI)
         geo = dict(geometry=env, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
                    spatialRel="esriSpatialRelIntersects", f="json")
-        jobs = [(f"site{s.rank}_parcels.geojson", PARCELS_URL,
+        jobs = [(f"{loc_key(s.lat, s.lon)}_parcels.geojson", PARCELS_URL,
                  {**geo, "where": PARCEL_WHERE, "outFields": PARCEL_FIELDS}, 200,
                  PARCEL_FIELDS.split(","))]
-        jobs.append((f"site{s.rank}_hpms.geojson", HPMS_URL,
+        jobs.append((f"{loc_key(s.lat, s.lon)}_hpms.geojson", HPMS_URL,
                      {**geo, "where": "aadt > 0",
                       "outFields": "objectid,aadt,routesign,ah_route,functionalclass,county_station"},
                      2000, ["aadt", "routesign", "ah_route", "functionalclass", "county_station"]))
         for city, (url, field, _) in ZONING.items():
-            jobs.append((f"site{s.rank}_zoning_{city.lower()}.geojson", url,
+            jobs.append((f"{loc_key(s.lat, s.lon)}_zoning_{city.lower()}.geojson", url,
                          {**geo, "where": "1=1", "outFields": f"OBJECTID,{field}"}, 1000, [field]))
         for name, url, params, page, keep in jobs:
             out = RAW / name
@@ -207,7 +212,7 @@ def road_name(sign, route) -> str:
 def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
     pt = gpd.GeoSeries(gpd.points_from_xy([lon], [lat]), crs=WGS84).to_crs(PROJ).iloc[0]
     circle = pt.buffer(SEARCH_MI * FT_PER_MI)
-    p = gpd.read_file(RAW / f"site{rank}_parcels.geojson").to_crs(PROJ)
+    p = gpd.read_file(RAW / f"{loc_key(lat, lon)}_parcels.geojson").to_crs(PROJ)
     p = p[p.intersects(circle)].drop_duplicates("parcelid").reset_index(drop=True)
     p["acres"] = p.area / SQFT_PER_ACRE
     stats = {"parcels_commercial_or_agricultural_within_1mi": int(len(p))}
@@ -215,7 +220,7 @@ def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
     # zoning: any commercial or mixed-use district; fallback to property class where no city zoning covers it
     p["zoning"], p["covered"] = "", False
     for city, (_, field, codes) in ZONING.items():
-        z = gpd.read_file(RAW / f"site{rank}_zoning_{city.lower()}.geojson").to_crs(PROJ)
+        z = gpd.read_file(RAW / f"{loc_key(lat, lon)}_zoning_{city.lower()}.geojson").to_crs(PROJ)
         if z.empty:
             continue
         z["code"] = z[field].astype(str).str.strip()
@@ -239,7 +244,7 @@ def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
     stats["commercially_usable"] = int(len(q))
 
     # traffic: highest AADT on any HPMS segment within 500 ft
-    h = gpd.read_file(RAW / f"site{rank}_hpms.geojson").to_crs(PROJ)
+    h = gpd.read_file(RAW / f"{loc_key(lat, lon)}_hpms.geojson").to_crs(PROJ)
     # interstates, freeways and expressways (HPMS functional class 1-2) have no driveways: they don't count
     h = h[~h["functionalclass"].isin([1, 2])].copy()
     h["routesign"] = [road_name(a, b) for a, b in zip(h["routesign"], h["ah_route"])]
@@ -372,7 +377,7 @@ def run(sites: pd.DataFrame) -> dict:
     # which value field is which: Arkansas assesses at 20% of appraised value
     ratios = []
     for s in sites.itertuples():
-        p = gpd.read_file(RAW / f"site{s.rank}_parcels.geojson")
+        p = gpd.read_file(RAW / f"{loc_key(s.lat, s.lon)}_parcels.geojson")
         ok = p[p["totalvalue"] > 0]
         ratios += list(ok["assessvalue"] / ok["totalvalue"])
     return {"sites_searched": [int(r) for r in sites["rank"]], "by_site": stats,

@@ -27,19 +27,23 @@ def test_embedded_sites_match_analysis():
     for s, (_, r) in zip(js, SITES.iterrows()):
         assert abs(s["lat"] - r.geometry.y) < 1e-4 and abs(s["lon"] - r.geometry.x) < 1e-4, s["rank"]
         assert s["reach"] == f"{int(r['pop_served']):,}"
-        for v in (f"{int(r['pop_served']):,}", f"{int(r['nocar_hh']):,}", f"{int(r['pov_pop']):,}",
-                  f"{r['store_mi']:.1f} mi"):
-            assert v in s["card"], (s["rank"], v)
+        assert f"{r['store_mi']:.1f} mi" in s["card"], s["rank"]
+        # community reach is one secondary line, after the market section (Max)
+        n = int(r["pop_served"])
+        line = (f"also brings {n:,} residents who now live beyond the USDA grocery-access cutoff within it" if n
+                else "brings no one who lives beyond the USDA grocery-access cutoff today within it")
+        assert line in s["card"] and s["card"].index("Community reach:") > s["card"].index('<section class="mkt">'), s["rank"]
+        assert not re.search(r"\{[a-z_]+\(|\{m\[", s["card"]), (s["rank"], "unfilled template")
 
 
 def test_panel_lists_every_site_in_rank_order():
-    access_list = re.search(r'<ol class="sites only-access">(.*?)</ol>', PAGE, re.S).group(1)
-    ranks = [int(x) for x in re.findall(r'<li><button type="button" data-rank="(\d+)"', access_list)]
+    """One list, one ranking: no second (access) list and no lens switch."""
+    assert 'class="sites only-access"' not in PAGE and 'class="lens"' not in PAGE
+    lst = re.search(r'<ol class="sites mkt">(.*?)</ol>', PAGE, re.S).group(1)
+    ranks = [int(x) for x in re.findall(r'<li[^>]*><button type="button" data-rank="(\d+)"', lst)]
     assert ranks == list(range(1, len(SITES) + 1))
-    for _, r in SITES.iterrows():
-        assert f"{int(r['pop_served']):,} new residents &middot; {int(r['nocar_hh']):,} households without a car" in PAGE
     total = json.loads((ROOT / "outputs" / "summary.json").read_text())["site_selection"]["top10_pop_served"]
-    assert f"Together the {len(SITES)} sites reach {total:,} residents" in PAGE  # list footer, from the data
+    assert f"together the {len(SITES)} sites would bring {total:,} residents" in PAGE
 
 
 def test_every_tract_can_open_the_shared_card():

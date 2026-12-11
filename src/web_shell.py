@@ -158,7 +158,7 @@ CSS = """
         /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen (Max, iPhone) */
         #mapwrap.sheet-min .panel.side{overflow:hidden}
         /* the collapsed bar is a real control (Design M11.1): "10 proposed sites" + chevron; the title returns at peek */
-        #mapwrap.sheet-min .side-head h1,#mapwrap.sheet-min .side-head .lens{display:none}
+        #mapwrap.sheet-min .side-head h1{display:none}
         #mapwrap.sheet-min .minbar{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:0;border:0;
           background:none;font:600 15px/1.2 var(--text);color:var(--navy);cursor:pointer;text-align:left}
         #mapwrap.sheet-min .minbar .up{width:8px;height:8px;border:solid var(--navy);border-width:2px 0 0 2px;
@@ -175,20 +175,8 @@ CSS = """
         .side.has-detail .kpis,.side:not([data-tab=overview]) .kpis{display:none}  /* on the sheet the strip lives in Overview */
         .tabs{box-shadow:0 -8px 0 0 rgba(255,255,255,.96),0 10px 0 0 rgba(255,255,255,.96)}  /* nothing shows through when sticky */
       }
-      /* ---- lens: Access | Market potential (one panel, one selection; the market lens re-ranks the same sites) */
-      #mapwrap:not([data-lens=market]) .only-market,#mapwrap[data-lens=market] .only-access{display:none}
       .side-head{flex-wrap:wrap}
-      .lens{flex:1 0 100%;display:flex;position:relative;gap:2px;padding:2px;margin:10px 0 0;background:var(--fill);border-radius:10px}
-      .side.collapsed .lens{display:none}
-      .lens button{flex:1;min-height:32px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;
-                   font:600 13px/1 var(--text);position:relative}
-      .lens button::after{content:"";position:absolute;inset:-6px 0}  /* 44 px hit area */
-      .lens button[aria-checked=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
-      .lens button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
       .site-icon.dim{opacity:.35}
-      #mapwrap.bothonly .sites.mkt button:not([data-both]){opacity:.45}
-      .sites em.both{font:600 10.5px/1 var(--text);font-style:normal;color:var(--navy);background:rgba(255,194,32,.38);
-                     border-radius:6px;padding:3px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
       .sites li.tier{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding:12px 16px 4px;font-size:12.5px;
                      color:var(--gray2)} .sites li.tier b{color:var(--ink)} .sites li.tier small{margin-left:auto}
       .sites li.tier:first-child{padding-top:2px}
@@ -202,10 +190,7 @@ CSS = """
                          border-radius:0 6px 6px 0} .sites.mkt li.tier:first-child{margin-top:0}
       .sites.mkt li.tier small.tier-sub{flex-basis:100%;margin:0;font-size:12px;color:var(--gray2)}  /* Design N12.3 */
       p.src{font-size:11px;line-height:1.4;color:var(--gray2);margin-top:10px}
-      .bothf{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;cursor:pointer}
-      .bothf input{width:18px;height:18px;accent-color:var(--blue);margin:0}
-      #mapwrap:not([data-lens=market]) #card .mkt{display:none}
-      #mapwrap[data-lens=market] #card{display:flex;flex-direction:column}
+      #card{display:flex;flex-direction:column}
       #card h3{order:-2} #card .mkt{order:-1}
       .mkt h4{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font:600 14px/1.3 var(--text)}
       .mkt .est{font:600 10.5px/1 var(--text);color:var(--gray2);border:1px solid #D2D2D7;border-radius:6px;padding:3px 6px}
@@ -263,24 +248,11 @@ CSS = """
                             list-style:none} .draw details summary::-webkit-details-marker{display:none}
       .draw details[open] summary{display:none}
       .mkt+.facts,.mkt~p{margin-top:12px}
-      .scatter{margin:10px 0 12px}
-      .scatter svg{display:block;width:100%;height:auto;font:10.5px var(--text);overflow:visible}
-      .scatter text{fill:var(--gray2)}
-      .scatter .grid{stroke:#EDEDF0;stroke-width:1}
-      .scatter .med{stroke:#86868B;stroke-width:1;stroke-dasharray:3 3}
-      .scatter .q{fill:var(--navy);font-weight:600}
-      .scatter .wh{stroke:#86868B;stroke-width:2;stroke-linecap:round}
-      .scatter .pt{cursor:pointer;outline:none}
-      .scatter .pt circle{fill:#fff;stroke:var(--navy);stroke-width:1.5}
-      .scatter .pt.both circle{fill:var(--sun)}
-      .scatter .pt text{fill:var(--navy);font-weight:700;font-size:10px;pointer-events:none}
-      .scatter .pt:hover circle,.scatter .pt:focus-visible circle,.scatter .pt.sel circle{stroke:var(--blue);stroke-width:3}
-      .scatter figcaption{font-size:11px;line-height:1.35;color:var(--gray2);margin-top:4px}
 """
 
 
-def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: str, switch: bool,
-               market_items: str = "", title: str = "Grocery access in Northwest Arkansas", n_sites: int = 10) -> str:
+def panel_html(*, kpis: str, intro: str, legend: str, switch: bool, market_items: str,
+               title: str, n_sites: int = 10) -> str:
     """The map area: 3D container, switch, shared panel, help, toast. Leaflet's map div is moved in by the JS."""
     seg = ('<div class="seg" role="radiogroup" aria-label="Map view" data-view="2d"><span class="thumb"></span>'
            '<button type="button" role="radio" aria-checked="true" data-view="2d">2D</button>'
@@ -289,24 +261,21 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
            ) if switch else ""
     tab = lambda k, label, on: (f'<button type="button" role="tab" id="t-{k}" aria-controls="p-{k}" data-tab="{k}" '
                                 f'aria-selected="{str(on).lower()}"{"" if on else " tabindex=-1"}>{label}</button>')
-    # business-first: Market potential is the default lens; Access reads as "Community reach" (?lens=access)
-    lens = ('<div class="lens" role="radiogroup" aria-label="Lens">'
-            '<button type="button" role="radio" aria-checked="true" data-lens="market">Market potential</button>'
-            '<button type="button" role="radio" aria-checked="false" tabindex="-1" data-lens="access">'
-            'Community reach</button></div>') if market_items else ""
-    market = (f'<div class="only-market"><label class="bothf"><input type="checkbox" id="bothf"> Show only sites '
-              f'strong on both lenses</label><p class="foot rowkey">Each row: spending captured a year &middot; share from its own stores if Walmart Inc. ran the site &middot; growth &middot; land nearby. All estimates.</p><ol class="sites mkt">{market_items}</ol><p class="foot">Sites in the same tier can\'t '
+    # one ranking (Max): the sites by spending captured; community reach is a line on each card, not a lens
+    market = (f'<p class="foot rowkey">Each row: spending captured a year &middot; share from its own stores if '
+              f'Walmart Inc. ran the site &middot; growth &middot; land nearby. All estimates.</p>'
+              f'<ol class="sites mkt">{market_items}</ol><p class="foot">Sites in the same tier can\'t '
               'be told apart: their estimate ranges overlap. A site joins a tier while the top of its range '
-              'reaches the tier leader\'s midpoint. All figures are directional estimates.</p></div>') if market_items else ""
+              'reaches the tier leader\'s midpoint. All figures are directional estimates.</p>')
     return f"""
-    <div id="mapwrap" data-lens="{"market" if market_items else "access"}">
+    <div id="mapwrap" data-lens="market">
       <div id="view3d" aria-label="3D view of the same map"></div>
       {seg}
       <section class="panel side" id="side" aria-label="About this map">
         <div class="grab" aria-hidden="true"></div>
         <div class="side-head"><h1>{title}</h1><button type="button" class="minbar" aria-expanded="false"
           aria-label="{n_sites} proposed sites, show the panel">{n_sites} proposed sites<span class="up" aria-hidden="true"></span></button>
-          <button type="button" class="collapse" aria-expanded="true" aria-label="Collapse the panel"></button>{lens}</div>
+          <button type="button" class="collapse" aria-expanded="true" aria-label="Collapse the panel"></button></div>
         <div class="scroll">
           {kpis}
           <div class="tabs" role="tablist" aria-label="Panel">{tab("overview", "Overview", True)}{tab("sites", "Proposed sites", False)}{tab("legend", "Legend", False)}</div>
@@ -317,8 +286,6 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
             <a class="howlink" href="#how-i-built-this">How I built this &darr;</a>
           </div>
           <div class="pane" role="tabpanel" id="p-sites" aria-labelledby="t-sites" hidden>
-            <ol class="sites only-access">{site_items}</ol>
-            <p class="foot only-access">{footer}</p>
             {market}
           </div>
           <div class="pane legend" role="tabpanel" id="p-legend" aria-labelledby="t-legend" hidden>{legend}</div>
@@ -333,13 +300,6 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
       <div class="credit3d">Terrain: Mapzen Terrain Tiles (USGS 3DEP) &middot; &copy; OpenStreetMap contributors</div>
       <div class="panel toast" id="toast" role="status" hidden></div>
     </div>"""
-
-
-def site_item(r) -> str:
-    return (f'<li><button type="button" data-rank="{int(r["rank"])}" aria-current="false">'
-            f'<span class="chip">{int(r["rank"])}</span><span class="txt"><b>{html.escape(r["place"])}</b>'
-            f'<small>{int(r["pop_served"]):,} new residents &middot; {int(r["nocar_hh"]):,} households without a car'
-            '</small></span><span class="chev" aria-hidden="true"></span></button></li>')
 
 
 HELP_2D = ["Scroll or pinch to zoom; drag to move the map", "Hover an area or pin for a summary",
@@ -367,10 +327,8 @@ JS = r"""
 
       // ---- candidate sites, drawn here so 2D and 3D share one list, one details view and one selection
       var siteLayer = L.layerGroup().addTo(map), pins = {};
-      var lens = wrap.dataset.lens;  // the page is built in its default lens: market when the market lens exists
-      function row(r) {  // the row in the list the current lens shows
-        return scroller.querySelector((lens === 'market' ? '.sites.mkt' : '.sites:not(.mkt)') + ' button[data-rank="' + r + '"]');
-      }
+      var lens = 'market';  // one ranking; kept for the 3D module's setLens
+      function row(r) { return scroller.querySelector('.sites.mkt button[data-rank="' + r + '"]'); }
       SITES.forEach(function (s) {
         L.circle([s.lat, s.lon], {radius: 1609.34, color: '__NAVY__', weight: 1.5, dashArray: '6 4', fill: true,
                                   fillColor: '__NAVY__', fillOpacity: .05, interactive: false}).addTo(siteLayer);
@@ -379,11 +337,8 @@ JS = r"""
                              iconAnchor: [13, 13], className: 'site-icon'}),
             zIndexOffset: (20 - s.rank) * 100})  // rank 1 on top where pins overlap
           .bindTooltip(function () {
-            return lens === 'market' && s.m
-              ? '<b>Site #' + s.rank + ': ' + s.place + '</b> &middot; Market M' + s.m + ' &middot; Access A' + s.rank +
-                '<br>' + s.spend + ' (estimate)<br><span class="muted">Click for details</span>'
-              : '<b>Site #' + s.rank + ': ' + s.place + '</b> &middot; ' + s.reach +
-                ' new residents reached<br><span class="muted">Click for details</span>';
+            return '<b>Site #' + s.rank + ': ' + s.place + '</b><br>Spending captured ' + (s.spend || '') +
+              ' (estimate)<br><span class="muted">Click for details</span>';
           })
           .on('click', function (e) { L.DomEvent.stopPropagation(e); select({type: 'site', rank: s.rank}, {fly: true}); })
           .on('mouseover', function () { row(s.rank).classList.add('hov'); })
@@ -417,7 +372,7 @@ JS = r"""
         var s = sel && sel.type === 'site' ? site(sel.rank) : null;
         if (!s || s.rank !== pSite) actP = null;
         pSite = s ? s.rank : null;
-        if (lens !== 'market' || !s || !s.parcels) return;
+        if (!s || !s.parcels) return;
         s.parcels.forEach(function (q) {
           ppins[q.p] = L.marker([q.lat, q.lon], {
               icon: L.divIcon({html: '<div class="parcel-pin">' + (q.low ? 'L' : 'P') + q.p + '</div>', iconSize: [30, 20], iconAnchor: [15, 10],
@@ -517,7 +472,7 @@ JS = r"""
           var el = pipeM[k].getElement(); if (el) el.classList.toggle('sel', !!sel && sel.type === 'pipe' && sel.id === k);
         });
         drawParcels();
-        scroller.querySelectorAll('.sites button, .scatter .pt').forEach(function (b) {
+        scroller.querySelectorAll('.sites button').forEach(function (b) {
           var on = !!sel && sel.type === 'site' && sel.rank == b.dataset.rank;
           if (b.tagName === 'BUTTON') b.setAttribute('aria-current', String(on)); else b.classList.toggle('sel', on);
         });
@@ -583,40 +538,9 @@ JS = r"""
         b.addEventListener('mouseenter', function () { var e = pins[r].getElement(); if (e) e.classList.add('hov'); });
         b.addEventListener('mouseleave', function () { var e = pins[r].getElement(); if (e) e.classList.remove('hov'); });
       });
-      scroller.querySelectorAll('.scatter .pt').forEach(function (g) {
-        var r = +g.dataset.rank, go = function () { select({type: 'site', rank: r}, {fly: true}); };
-        g.addEventListener('click', go);
-        g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-        g.addEventListener('mouseenter', function () { var e = pins[r].getElement(); if (e) e.classList.add('hov'); });
-        g.addEventListener('mouseleave', function () { var e = pins[r].getElement(); if (e) e.classList.remove('hov'); });
-      });
-
-      // ---- lens: Access | Market potential. Same sites, same selection; the market lens re-ranks them
-      var lensBtns = [].slice.call(side.querySelectorAll('.lens button')), bothF = $('#bothf');
-      function setLens(k) {
-        if (!lensBtns.length || (k !== 'access' && k !== 'market')) return;
-        lens = k; wrap.dataset.lens = k;
-        lensBtns.forEach(function (b) { var on = b.dataset.lens === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-        dimPins(); drawParcels();
-        if (h3 && h3.setLens) h3.setLens(k, LENSRANK);  // 3D tip and label text only; pins keep the site number
-        syncUrl();
-      }
-      var LENSRANK = {};
-      SITES.forEach(function (s) { if (s.m) LENSRANK[s.rank] = s.m; });
-      function dimPins() {
-        var on = lens === 'market' && bothF && bothF.checked;
-        wrap.classList.toggle('bothonly', on);
-        SITES.forEach(function (s) { var e = pins[s.rank].getElement(); if (e) e.classList.toggle('dim', on && !s.both); });
-      }
-      lensBtns.forEach(function (b, i) {
-        b.addEventListener('click', function () { setLens(b.dataset.lens); });
-        b.addEventListener('keydown', function (e) {
-          var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-          if (!d) return;
-          e.preventDefault(); var n = lensBtns[(i + d + 2) % 2]; n.focus(); setLens(n.dataset.lens);
-        });
-      });
-      if (bothF) bothF.addEventListener('change', dimPins);
+      var LENSRANK = {};  // 3D labels: rank by rank (one ranking)
+      SITES.forEach(function (s) { LENSRANK[s.rank] = s.rank; });
+      function setLens() { syncUrl(); }  // old ?lens= links land on the one view
 
       detail.querySelector('.back').addEventListener('click', function () {
         var r = sel && sel.type === 'site' ? sel.rank : 0;
@@ -798,7 +722,6 @@ JS = r"""
         var q = new URLSearchParams(location.search);
         ['view', 'lens', 'site', 'tract', 'pipe'].forEach(function (k) { q.delete(k); });
         if (view === '3d' || want3d || wrap.classList.contains('loading3d')) q.set('view', '3d');
-        if (lens === 'access' && lensBtns.length) q.set('lens', 'access');  // market is the default; old ?lens=market links still work
         if (sel) q.set(sel.type, sel.type === 'site' ? sel.rank : sel.type === 'pipe' ? sel.id : sel.geoid);
         var s = q.toString(), h = location.hash === '#3d' ? '' : location.hash;
         history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + h);
@@ -817,7 +740,7 @@ JS = r"""
       map.fitBounds(__BOUNDS__, {paddingTopLeft: [i0.left + 12, 56], paddingBottomRight: [12, i0.bottom + 12], animate: false});
       var q = new URLSearchParams(location.search);
       want3d = HAS3D && (q.get('view') === '3d' || location.hash === '#3d');  // keep view=3d in the address while 3D loads
-      setLens(q.get('lens') === 'access' ? 'access' : q.get('lens') === 'market' ? 'market' : lens);
+      setLens();  // drops an old ?lens= from the address
       if (q.get('site')) select({type: 'site', rank: +q.get('site')}, {fly: true, instant: true});
       else if (q.get('tract')) select({type: 'tract', geoid: q.get('tract')}, {fly: true, instant: true});
       else if (q.get('pipe')) select({type: 'pipe', id: q.get('pipe')}, {fly: true, instant: true});

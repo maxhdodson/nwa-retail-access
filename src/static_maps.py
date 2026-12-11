@@ -275,10 +275,16 @@ def map_sites(L):
     ss = L["summary"]["site_selection"]
     bg = L["blockgroups_access"]
     sites = L["candidate_sites"].sort_values("rank")
-    fig, ax = base(L, "Where would a new grocery store reach the most underserved people?",
-                   f"Top {len(sites)} of {ss['candidates_evaluated']:,} candidate points on a half-mile grid, ranked by "
-                   f"low-access residents brought within reach, weighted\ntoward households without a car. Together they "
-                   f"reach {ss['top10_pop_served']:,} residents who live beyond the USDA cutoff today.")
+    mk = {m["rank"]: m for m in L["summary"]["market"]["sites"]}
+    tiers = "ABCDEFGHIJ"
+    money = lambda lo, hi: f"${lo / 1e6:.0f}–{hi / 1e6:.0f}M"
+    sig2 = lambda v: float(f"{v:.2g}")
+    tot = (f"${sig2(sum(m['spend_lo'] for m in mk.values()) / 1e6):g}–"
+           f"{sig2(sum(m['spend_hi'] for m in mk.values()) / 1e6):g}M")
+    fig, ax = base(L, "Where would a new grocery store capture the most spending?",
+                   f"The {len(sites)} of {ss['candidates_evaluated']:,} half-mile grid points with the most spending captured: "
+                   "residents' food-at-home spending a Huff model\nassigns to a new store competing with today's stores and "
+                   f"the other sites. Together {tot} a year (estimate, not money a store would take in).")
     # the distance ramp at 72% so the yellow sites carry the eye
     bg = bg.copy()
     bg["cls"] = pd.cut(bg["dist_mi"], DIST_BINS, labels=False)
@@ -296,7 +302,7 @@ def map_sites(L):
     h += [Patch(facecolor="none", edgecolor=NAVY, linewidth=0.6, label="Block group beyond the USDA cutoff"),
           Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY, markeredgewidth=0.9,
                  markersize=10, label="Candidate site (rank)"),
-          Line2D([], [], color=NAVY, ls="--", lw=0.8, label="1-mile reach"),
+          Line2D([], [], color=NAVY, ls="--", lw=0.8, label="1 mile (USDA cutoff in town)"),
           store_handle("Existing grocery store (OSM)*")]
     legend(ax, h, "Miles to nearest grocery store", y=0.80)
     # ranked list: numbers in the same yellow, navy-ringed circles as the map
@@ -306,7 +312,7 @@ def map_sites(L):
     lst.set_ylim(0, 1)
     rows = len(sites) + 1
     yy = [1 - (i + 0.5) / rows for i in range(rows)]
-    cols = [(0.13, "Area", "left"), (0.73, "New residents", "right"), (0.98, "No-car HH", "right")]
+    cols = [(0.13, "Area", "left"), (0.66, "Tier", "center"), (0.98, "Spending captured", "right")]
     for x, lab, ha in cols:
         lst.text(x, yy[0], lab, fontsize=7.6, color=GRAY2, ha=ha, va="center", weight="semibold")
     lst.add_artist(Line2D([0, 1], [1 - 1 / rows, 1 - 1 / rows], color=HAIR, lw=0.5))
@@ -315,12 +321,12 @@ def map_sites(L):
         lst.text(0.04, y, str(r["rank"]), fontsize=6.3 if r["rank"] < 10 else 5.2, color=NAVY, weight="bold", ha="center", va="center",
                  zorder=12)
         lst.text(0.13, y, r["place"], fontsize=7.6, color=INK, va="center")
-        lst.text(0.73, y, f"{r['pop_served']:,}", fontsize=7.6, color=INK, ha="right", va="center")
-        lst.text(0.98, y, f"{r['nocar_hh']:,}", fontsize=7.6, color=INK, ha="right", va="center")
-    fig.text(0.68, 0.165, "Each site counts only people that a higher-ranked site\ndoesn't already reach. "
-                          "Ranks follow need: a resident = 1,\nbelow poverty +1, household with no car +2. "
-                          f"Population-only\nscoring picks the same {ss['same_sites_if_population_only_weights']} "
-                          "locations.", fontsize=7.8, color=GRAY2, va="top", linespacing=1.35)
+        m = mk[r["rank"]]
+        lst.text(0.66, y, tiers[m["tier"] - 1], fontsize=7.6, color=INK, ha="center", va="center")
+        lst.text(0.98, y, money(m["spend_lo"], m["spend_hi"]) + " a year", fontsize=7.6, color=INK, ha="right", va="center")
+    fig.text(0.68, 0.165, "Estimates, uncalibrated Huff model, with all ten sites\nbuilt. Ranges overlap: sites in a "
+                          "tier can't be told\napart. The blue shading is distance to a store today\n(community reach, "
+                          "for context).", fontsize=7.8, color=GRAY2, va="top", linespacing=1.35)
     furniture(fig, ax, L, STORE_NOTE)
     return save(fig, "03_candidate_sites.png")
 

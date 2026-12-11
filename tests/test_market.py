@@ -26,16 +26,16 @@ def test_households_agree_across_tables():
 def test_draw_shares_sum_to_one():
     for s in MK["sites"]:
         for k in ("share_b15", "share_b2"):
-            assert abs(sum(s[k].values()) - 1) < 1e-9, (s["access_rank"], k)
+            assert abs(sum(s[k].values()) - 1) < 1e-9, (s["rank"], k)
             assert all(v >= 0 for v in s[k].values())
 
 
 def test_spending_is_a_range_everywhere():
     for s in MK["sites"]:
-        assert 0 < s["spend_lo"] < s["spend_hi"], s["access_rank"]
+        assert 0 < s["spend_lo"] < s["spend_hi"], s["rank"]
         assert re.fullmatch(r"\$[\d.]+–[\d.]+ (thousand|million|billion) a year", s["spend_text"]), s["spend_text"]
     # every dollar figure the market lens puts on the page is a range ("$a–b"), never a point value
-    market_html = "".join(re.findall(r'<div class="(?:kpis )?only-market">.*?</div></div>', PAGE, re.S))
+    market_html = "".join(re.findall(r'<div class="kpis">.*?</div></div>', PAGE, re.S))
     sites_js = json.loads(re.search(r"SITES = (\[.*?\]), HAS3D", PAGE, re.S).group(1))
     market_html += "".join(re.search(r'<section class="mkt">.*?</section>', s["card"], re.S).group(0)
                            for s in sites_js)
@@ -71,46 +71,53 @@ def test_crosswalk_keeps_the_2019_total():
     assert g["pop_2024"] == S["tracts"]["pop"]
 
 
-def test_ranks_and_agreement():
+def test_one_ranking():
+    """Max: the sites are chosen and ranked by spending captured; one rank everywhere (summary, CSVs, page)."""
     n = len(MK["sites"])
-    assert sorted(s["market_rank"] for s in MK["sites"]) == list(range(1, n + 1))
-    assert [s["access_rank"] for s in MK["sites"]] == list(range(1, n + 1))
-    mids = {s["market_rank"]: (s["spend_lo"] + s["spend_hi"]) for s in MK["sites"]}
-    df = pd.DataFrame(MK["sites"])
-    rho = df["access_rank"].rank().corr(df["market_rank"].rank())  # Spearman = Pearson on ranks (no scipy)
-    assert round(rho, 2) == MK["spearman_access_vs_market"]
-    assert MK["both_lenses"] == [s["access_rank"] for s in MK["sites"] if s["both"]]
-    assert mids  # ranked by the beta 1.5 midpoint; the range itself spans both betas
+    assert [s["rank"] for s in MK["sites"]] == list(range(1, n + 1))
+    for gone in ("access_rank", "market_rank", "both"):
+        assert all(gone not in s for s in MK["sites"]), gone
+    assert "both_lenses" not in MK and "spearman_access_vs_market" not in MK
+    cs = pd.read_csv(ROOT / "outputs" / "candidate_sites.csv")
+    assert list(cs["rank"]) == list(range(1, n + 1))
+    assert list(cs["score"]) == sorted(cs["score"], reverse=True)  # spending captured with all 10 built
+    ms = pd.read_csv(ROOT / "outputs" / "market_sites.csv")
+    assert list(ms["rank"]) == list(range(1, n + 1)) and "access_rank" not in ms and "market_rank" not in ms
+    for s in MK["sites"]:  # each range brackets the beta 1.5 midpoint the rank uses (nearest dollar)
+        sc = cs.loc[cs["rank"] == s["rank"], "score"].iloc[0]
+        assert s["spend_lo"] - 1 <= sc <= s["spend_hi"] + 1, s["rank"]
+    for word in ("Market M", "Access A", "Strong on both", "Community reach</button>", "data-lens=\"access\""):
+        assert word not in PAGE, word
 
 
 def test_market_numbers_quoted():
     """The README's market finding and the page quote the current analysis."""
-    top = sorted(MK["sites"], key=lambda s: s["market_rank"])[:2]
-    assert f"{MK['spearman_access_vs_market']:.2f}" in README
-    assert top[0]["spend_text"] in README
+    top = sorted(MK["sites"], key=lambda s: s["rank"])[0]
+    assert top["spend_text"] in README
     for s in MK["sites"]:
-        assert s["spend_text"] in PAGE, s["access_rank"]
-    both = [s for s in MK["sites"] if s["both"]]
-    assert f"{len(both)} of {len(MK['sites'])}" in PAGE
+        assert s["spend_text"] in PAGE, s["rank"]
+    import web_map
+    tot = web_map.plain_money(sum(s["spend_lo"] for s in MK["sites"]), sum(s["spend_hi"] for s in MK["sites"]))
+    assert f"<b>{tot}</b><span>captured by the {len(MK['sites'])} sites a year" in PAGE
 
 
 def test_tiers_follow_the_rule_and_reach_the_page():
     """Overlapping ranges are shown as tiers, not as a strict 1-10 order."""
-    order = sorted(MK["sites"], key=lambda s: s["market_rank"])
+    order = sorted(MK["sites"], key=lambda s: s["rank"])
     for t in {s["tier"] for s in order}:
         members = [s for s in order if s["tier"] == t]
         lead_mid = (members[0]["spend_lo"] + members[0]["spend_hi"]) / 2
         assert all(s["spend_hi"] >= lead_mid for s in members), t  # every member reaches its leader's midpoint
-        nxt = [s for s in order if s["market_rank"] == members[-1]["market_rank"] + 1]
+        nxt = [s for s in order if s["rank"] == members[-1]["rank"] + 1]
         assert not nxt or nxt[0]["tier"] == t + 1 and nxt[0]["spend_hi"] < lead_mid  # the next site falls short
     # tiers are contiguous in market order
-    tiers = [s["tier"] for s in sorted(MK["sites"], key=lambda s: s["market_rank"])]
+    tiers = [s["tier"] for s in sorted(MK["sites"], key=lambda s: s["rank"])]
     assert tiers == sorted(tiers)
     lst = re.search(r'<ol class="sites mkt">(.*?)</ol>', PAGE, re.S).group(1)
     assert lst.count('class="tier"') == len(set(tiers))
     assert "Sites in the same tier can't be told apart" in PAGE.replace("\\'", "'")
     assert "Tables 1203 and 1800" in PAGE
-    a = [s["access_rank"] for s in order if s["tier"] == 1]
+    a = [s["rank"] for s in order if s["tier"] == 1]
     assert "Tier A is " + ", ".join(f"#{x}" for x in a[:-1]) in README  # README names the current tiers
 
 
@@ -137,17 +144,20 @@ def test_cannibalization_recomputes_from_shift():
     for s in MK["sites"]:
         for op in ("Harps", "ALDI"):
             lo, hi = s["cannibalization"][op]["own"]
-            assert lo - 0.03 <= s["share_b15"][op] <= hi + 0.03, (s["access_rank"], op)
+            assert lo - 0.03 <= s["share_b15"][op] <= hi + 0.03, (s["rank"], op)
 
 
 def test_cannibalization_on_page_and_readme():
     sites_js = json.loads(re.search(r"SITES = (\[.*?\]), HAS3D", PAGE, re.S).group(1))
     for sj in sites_js:
-        m = next(x for x in MK["sites"] if x["access_rank"] == sj["rank"])
+        m = next(x for x in MK["sites"] if x["rank"] == sj["rank"])
         card = sj["card"]
         assert "Cannibalization, if an existing chain ran it" in card
         assert "not money a store would take in" in card and "Don't add these across sites" in card
         assert "likely understates" in card and "Neither is a bound" in card and "beyond the USDA grocery-access cutoff" in card
+        f = m["from_proposed"]
+        a, b = round(f[0] * 100), round(f[1] * 100)
+        assert f"so {f'{a}–{b}%' if a != b else f'{a}%'} of this site's spending captured comes from the other proposed sites" in card
         wh = m["cannibalization"]["Walmart Inc."]["warehouse"]
         w0, w1 = round(wh[0] * 100), round(wh[1] * 100)
         assert f"the rest, {f'{w0}–{w1}%' if w0 != w1 else f'{w0}%'}, comes from its membership warehouse clubs" in card
@@ -229,7 +239,7 @@ def test_tier_groups_in_the_market_list():
     """Max: sites grouped under a header per tier, A to D, each row tagged with its tier; letters stay in text."""
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
     heads = re.findall(r'<li class="tier" role="presentation" data-tier="(\d)"><b>Tier ([A-D])</b> &middot; (\d+) sites?'
-                       r'(?:<small class=tier-sub>Spending captured \$[\d.]+–[\d.]+M a year across the tier</small>)?</li>', lst)
+                       r'(?:<small class=tier-sub>Spending captured per site: within \$[\d.]+–[\d.]+M a year</small>)?</li>', lst)
     assert [int(t) for t, _, _ in heads] == sorted({s["tier"] for s in MK["sites"]})
     for t, letter, n in heads:
         ms = [s for s in MK["sites"] if s["tier"] == int(t)]

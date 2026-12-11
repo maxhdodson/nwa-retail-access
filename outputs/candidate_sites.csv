@@ -1,11 +1,11 @@
-rank,cand_id,score,bg_served,pop_served,nocar_hh,pov_pop,store_mi,near_store,place,lat,lon
-1,5409,13426.0,3,12718,137,434,1.77,Walmart Neighborhood Market,Bentonville,36.32832,-94.25366
-2,4847,12260.0,3,11976,26,232,1.18,Walmart Neighborhood Market,Rogers,36.27871,-94.18955
-3,3491,9735.0,4,8243,123,1246,1.55,ALDI,Springdale,36.14933,-94.12339
-4,3856,9474.0,5,7566,107,1694,1.71,Walmart Neighborhood Market,Springdale,36.18589,-94.10647
-5,3923,7535.0,4,6160,85,1205,0.87,Walmart Supercenter,Springdale,36.19204,-94.16927
-6,5010,7521.0,3,6720,60,681,1.1,Walmart Supercenter,Rogers,36.29401,-94.14517
-7,5665,7162.0,2,6168,111,772,1.16,10 Box,Rogers,36.35201,-94.14673
-8,5082,5956.0,2,5651,56,193,1.76,Walmart Neighborhood Market,Rogers,36.29998,-94.21701
-9,2990,5820.0,2,5669,45,61,1.4,Harps,Fayetteville,36.09682,-94.22031
-10,6966,5778.0,2,5606,0,172,2.03,Harps Food Store,Bella Vista,36.46688,-94.21269
+rank,cand_id,score,bg_served,pop_served,nocar_hh,pov_pop,store_mi,near_store,place,lat,lon,runs_selected
+1,5003,19923821,2,8864,25,240,1.24,Walmart Neighborhood Market,Rogers,36.29289,-94.20786,6
+2,5490,18750610,2,9241,64,401,1.71,Walmart Neighborhood Market,Bentonville,36.3354,-94.26282,6
+3,5411,18671334,1,3477,73,33,0.89,Walmart Neighborhood Market,Bentonville,36.32865,-94.23574,6
+4,5574,18659857,1,2042,0,158,0.79,Walmart Neighborhood Market,Bentonville,36.34315,-94.23615,6
+5,5893,18442504,0,0,0,0,1.01,Harps,Centerton,36.37131,-94.28178,6
+6,2860,18338224,1,1151,183,410,0.32,Harps,Fayetteville,36.08312,-94.17525,6
+7,2855,18127401,0,0,0,0,0.69,Walmart Neighborhood Market,Fayetteville,36.08231,-94.21991,6
+8,2727,17442125,0,0,0,0,0.49,Ozark Natural Foods,Fayetteville,36.06878,-94.16593,3
+9,3204,17317695,0,0,0,0,0.68,Target,Fayetteville,36.11954,-94.1673,3
+10,5814,17026904,0,0,0,0,0.7,Walmart Neighborhood Market,Bentonville,36.3644,-94.26365,3

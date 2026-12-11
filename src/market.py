@@ -1,5 +1,6 @@
-"""Market lens: the same 10 candidate sites, screened the way a retail
-site-selection team would, on public data and with every model figure
+"""Market screen: picks the 10 sites with the most spending captured
+(business_select, a greedy maximum-capture model) and screens them the way a
+retail site-selection team would, on public data and with every model figure
 labelled as a directional estimate.
 
  1. Trade areas by road: one Dijkstra from each site (and each existing store)
@@ -202,6 +203,75 @@ def money_range(lo: float, hi: float) -> str:
     return f"${f(a)}–{f(b)} {unit} a year"
 
 
+# --------------------------------------------------------------------------
+# Business site selection: the market analogue of the covering model
+# --------------------------------------------------------------------------
+
+PROPOSED = "Other proposed sites"  # the draw from the other nine sites, all built
+SELECT_BETA = 1.5  # the base decay; 2.0 is the robustness check
+
+
+def demand_frame(b: gpd.GeoDataFrame) -> pd.DataFrame:
+    """Block groups with households, their food-at-home spending (lo/hi) and population-weighted centroids."""
+    inc = income_frame()
+    bgi = inc[inc["sumlev"] == "1500000"].set_index("GEOID")
+    dem = b[["GEOID", "tract", "pop", "pw_x", "pw_y", "beyond"]].join(bgi, on="GEOID")
+    return dem[dem["hh_inc"] > 0].reset_index(drop=True)
+
+
+def bg_to_points_miles(net, dem: pd.DataFrame, x, y) -> np.ndarray:
+    """Drive miles from each block group (rows) to many points (columns): one Dijkstra per block group over the
+    drive network, cached in data/processed because the candidate grid has thousands of points."""
+    import hashlib
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    key = hashlib.sha1(np.round(np.r_[dem.pw_x.values, dem.pw_y.values, x, y], 1).tobytes()).hexdigest()[:16]
+    cache = A.PROC / f"bg_points_drive_{key}.npy"
+    if cache.exists():
+        return np.load(cache)
+    s_node, s_hop = net.snap(dem.pw_x.values, dem.pw_y.values)
+    d_node, d_hop = net.snap(x, y)
+    out = np.empty((len(dem), len(x)))
+    for k, (n, h) in enumerate(zip(s_node, s_hop)):
+        dist = nx.single_source_dijkstra_path_length(net.g, int(n), weight="weight")
+        out[k] = np.array([dist[int(m)] for m in d_node]) + d_hop + h
+    out = np.maximum(out / A.FT_PER_MI, MIN_MI)
+    np.save(cache, out)
+    return out
+
+
+def business_select(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, cand: gpd.GeoDataFrame, n: int = 10,
+                    beta: float = SELECT_BETA, level: str = "mid", spacing_mi: float = 0.0) -> dict:
+    """Greedy competitive location: pick the candidate that captures the most residents' food-at-home spending
+    (Huff over drive distance, existing stores as competitors), add it to the competitor set, repeat. A second
+    site next to a first one must share its spending, so overlap is never counted twice. Operator-neutral: the
+    picked sites compete with each other like any other store."""
+    import network
+    net = network.DriveNetwork()
+    dem = demand_frame(b)
+    spend = {"lo": dem["fah_lo"].values, "hi": dem["fah_hi"].values,
+             "mid": (dem["fah_lo"].values + dem["fah_hi"].values) / 2}[level]
+    d_store = bg_to_points_miles(net, dem, st.geometry.x.values, st.geometry.y.values)
+    d_cand = bg_to_points_miles(net, dem, cand.geometry.x.values, cand.geometry.y.values)
+    tot = (A.store_attract(st) * d_store ** -beta).sum(axis=1)
+    uc = d_cand ** -beta
+    picks, gains = [], []
+    for _ in range(n):
+        cap = (spend[:, None] * uc / (tot[:, None] + uc)).sum(axis=0)
+        cap[picks] = -1
+        if spacing_mi and picks:  # grid points this close to an earlier pick are the same site, not a new one
+            px, py = cand.geometry.x.values, cand.geometry.y.values
+            near = np.hypot(px[:, None] - px[picks], py[:, None] - py[picks]).min(axis=1) / A.FT_PER_MI
+            cap[near < spacing_mi] = -1
+        i = int(cap.argmax())
+        picks.append(i); gains.append(float(cap[i]))
+        tot = tot + uc[:, i]
+    base = (A.store_attract(st) * d_store ** -beta).sum(axis=1)
+    alone = [(spend * uc[:, i] / (base + uc[:, i])).sum() for i in picks]
+    allten = [(spend * uc[:, i] / tot).sum() for i in picks]  # tot now holds every store plus all 10 picks
+    return {"picks": picks, "marginal": gains, "standalone": [float(v) for v in alone],
+            "with_all": [float(v) for v in allten]}
+
+
 def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> tuple[dict, pd.DataFrame]:
     import network
     inc = income_frame()
@@ -241,20 +311,28 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
                "growth_3mi": float(dem.loc[ring1, "growth"].sum()),
                "growth_3mi_moe": float(np.sqrt((dem.loc[ring1, "growth_moe"] ** 2).sum())),
                "pop_3mi": int(dem.loc[ring1, "pop"].sum())}
-        spend = []
+        spend, alone = [], []
+        others = [j for j in range(len(ss)) if j != k]  # the other proposed sites, built too (Research ruling b)
+        cn_prop = []
         cn = {op: {"own": [], "comp": [], "others_usd": [], "warehouse": []} for op in SCENARIO_PARENTS}
         cn_beyond, cn_super = [], []
         for beta in BETAS:
             u = a * d_store ** -beta
+            uo = d_site[:, others] ** -beta  # the other proposed sites, attractiveness 1.0 each
             us = ds ** -beta  # new-site attractiveness 1.0
-            tot = u.sum(axis=1) + us
+            base = u.sum(axis=1) + uo.sum(axis=1)
+            tot = base + us
             p_new = us / tot
-            before = u / u.sum(axis=1, keepdims=True)
+            p_alone = us / (u.sum(axis=1) + us)
+            before = u / base[:, None]
             after = u / tot[:, None]
-            shift = before - after                       # bg x store
+            shift = before - after                       # bg x existing store
+            shift_o = (uo / base[:, None] - uo / tot[:, None]).sum(axis=1)  # bg: from the other proposed sites
             drawn = (hh[:, None] * shift).sum(axis=0)    # households, by store
             by_par = pd.Series(drawn).groupby(parent).sum()
-            share = (by_par / drawn.sum()).reindex(parents).fillna(0.0)
+            d_o = float((hh * shift_o).sum())
+            share = (by_par / (drawn.sum() + d_o)).reindex(parents).fillna(0.0)
+            share[PROPOSED] = d_o / (drawn.sum() + d_o)
             key = f"b{beta:g}".replace(".", "")
             row[f"exp_hh_{key}"] = float((hh * p_new).sum())
             row[f"agg_inc_reached_{key}"] = float((dem["agg_inc"].values * p_new).sum())
@@ -264,6 +342,7 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
                 v = float((p_new * fah[lvl]).sum())
                 row[f"spend_{lvl}_{key}"] = v
                 spend.append(v)
+                alone.append(float((p_alone * fah[lvl]).sum()))
                 usd = pd.Series((shift * fah[lvl][:, None]).sum(axis=0)).groupby(parent).sum()
                 row[f"shift_{lvl}_{key}"] = usd.reindex(parents).fillna(0).round(0).to_dict()
             row[f"spend_hi_moe_{key}"] = float(np.sqrt(((p_new * dem["fah_hi_moe"].values) ** 2).sum()))
@@ -273,7 +352,9 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
             for lvl in ("lo", "hi"):
                 cap = float((p_new * fah[lvl]).sum())
                 by_store = (shift * fah[lvl][:, None]).sum(axis=0)
-                assert abs(by_store.sum() - cap) < 1.0, "closed model: transfers must equal captured spending"
+                prop = float((shift_o * fah[lvl]).sum())
+                assert abs(by_store.sum() + prop - cap) < 1.0, "closed model: transfers must equal captured spending"
+                cn_prop.append(prop / cap)
                 cn_beyond.append(float((p_new * fah[lvl] * beyond).sum()) / cap)
                 for op in SCENARIO_PARENTS:
                     own = float(by_store[(parent == op) & ~warehouse].sum())
@@ -284,39 +365,34 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
                     cn[op]["warehouse"].append(wh / cap)
                 # sensitivity: a supercenter-size store (weight 2.0) for Walmart Inc.
                 us2 = SUPER_W * ds ** -beta
-                tot2 = u.sum(axis=1) + us2
+                tot2 = base + us2
                 shift2 = before - u / tot2[:, None]
                 by2 = (shift2 * fah[lvl][:, None]).sum(axis=0)
-                cn_super.append(float(by2[(parent == "Walmart Inc.") & ~warehouse].sum()) / float(by2.sum()))
+                cap2 = float((us2 / tot2 * fah[lvl]).sum())
+                cn_super.append(float(by2[(parent == "Walmart Inc.") & ~warehouse].sum()) / cap2)
         row["spend_lo"], row["spend_hi"] = min(spend), max(spend)
+        row["alone_lo"], row["alone_hi"] = min(alone), max(alone)
+        row["from_proposed"] = [min(cn_prop), max(cn_prop)]
         rng = lambda v: [min(v), max(v)]
         row["cannibalization"] = {op: {k: rng(v) for k, v in d.items()} for op, d in cn.items()}
         row["beyond_share"] = rng(cn_beyond)
         row["walmart_supercenter_own"] = rng(cn_super)
         row["spend_mid_b15"] = (row["spend_lo_b15"] + row["spend_hi_b15"]) / 2
-        top = max(row["share_b15"], key=row["share_b15"].get)
+        top = max((k for k in row["share_b15"] if k != PROPOSED), key=row["share_b15"].get)
         row["draw_top_parent"], row["draw_top_parent_share"] = top, row["share_b15"][top]
         rows.append(row)
 
     m = pd.DataFrame(rows)
-    comp = m.apply(lambda r: 1 - r["draw_top_parent_share"], axis=1)
-    order = sorted(range(len(m)), key=lambda i: (-m.loc[i, "spend_mid_b15"], -m.loc[i, "growth_reached_b15"],
-                                                 -comp[i]))
-    m["market_rank"] = 0
-    for pos, i in enumerate(order, 1):
-        m.loc[i, "market_rank"] = pos
-    m = m.rename(columns={"rank": "access_rank"})
-    rho = float(m[["access_rank", "market_rank"]].rank().corr(method="pearson").iloc[0, 1])
-    # "Strong on both": above the median on access (new residents) and market (spending midpoint)
-    pop_served = ss.set_index("rank")["pop_served"]
-    m["pop_served"] = m["access_rank"].map(pop_served).astype(int)
-    m["both"] = (m["pop_served"] > m["pop_served"].median()) & (m["spend_mid_b15"] > m["spend_mid_b15"].median())
+    # one ranking: the sites arrive ranked by spending captured with all 10 built (business_select), which is
+    # spend_mid_b15 here; check the two agree
+    assert list(m.sort_values("spend_mid_b15", ascending=False)["rank"]) == sorted(m["rank"]), "rank != spending order"
+    m["pop_served"] = m["rank"].map(ss.set_index("rank")["pop_served"]).astype(int)
 
     # Tiers (rule from the research lane): the ranges overlap, so a strict 1-10 order overstates precision.
     # Walk the sites in market order; a site joins the current tier while the high end of its range reaches
     # the tier leader's midpoint, otherwise it leads a new tier.
     m["tier"], tier, lead_mid = 0, 0, None
-    for i in m.sort_values("market_rank").index:
+    for i in m.sort_values("rank").index:
         if lead_mid is None or m.loc[i, "spend_hi"] < lead_mid:
             tier += 1
             lead_mid = (m.loc[i, "spend_lo"] + m.loc[i, "spend_hi"]) / 2
@@ -348,17 +424,18 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
                                  "membership warehouse clubs excluded from own-store transfer; closed model"),
         "spend_term": "spending captured",
         "spend_definition": "the part of area residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)",
-        "spearman_access_vs_market": round(rho, 2),
-        "both_lenses": [int(x) for x in m.loc[m["both"], "access_rank"]],
-        "tier_rule": ("in market order, a site joins the current tier while the high end of its spending range "
+        "tier_rule": ("in rank order, a site joins the current tier while the high end of its spending range "
                       "reaches the tier leader's midpoint; otherwise it leads a new tier"),
         "sites": [],
     }
-    for r in m.sort_values("access_rank").itertuples():
+    for r in m.sort_values("rank").itertuples():
         summary["sites"].append({
-            "access_rank": int(r.access_rank), "market_rank": int(r.market_rank), "place": r.place,
+            "rank": int(r.rank), "place": r.place,
             "spend_lo": round(r.spend_lo), "spend_hi": round(r.spend_hi),
             "spend_text": money_range(r.spend_lo, r.spend_hi),
+            "alone_lo": round(r.alone_lo), "alone_hi": round(r.alone_hi),
+            "from_proposed": [round(x, 4) for x in r.from_proposed],
+            "pop_served": int(r.pop_served),
             "spend_hi_moe_b15": round(r.spend_hi_moe_b15),
             "exp_hh": sorted([round(r.exp_hh_b2), round(r.exp_hh_b15)]),
             "hh_3mi": r.hh_3mi, "agg_inc_3mi": round(r.agg_inc_3mi),
@@ -370,7 +447,7 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
             "share_b15": dict(r.share_b15), "share_b2": dict(r.share_b2),
             "shift_usd": {p: [round(min(r.shift_lo_b15[p], r.shift_lo_b2[p])),
                               round(max(r.shift_hi_b15[p], r.shift_hi_b2[p]))] for p in parents},
-            "both": bool(r.both), "tier": int(r.tier),
+            "tier": int(r.tier),
             "cannibalization": {op: {k: ([round(v[0]), round(v[1])] if k == "others_usd" else
                                          [round(v[0], 4), round(v[1], 4)]) for k, v in d.items()}
                                 for op, d in r.cannibalization.items()},

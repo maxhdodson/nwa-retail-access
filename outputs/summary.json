@@ -89,6 +89,252 @@
   },
   "site_selection": {
     "candidates_evaluated": 7341,
+    "weights": null,
+    "sites": [
+      {
+        "rank": 1,
+        "cand_id": 5003,
+        "score": 19923821,
+        "bg_served": 2,
+        "pop_served": 8864,
+        "nocar_hh": 25,
+        "pov_pop": 240,
+        "store_mi": 1.24,
+        "near_store": "Walmart Neighborhood Market",
+        "place": "Rogers",
+        "lat": 36.29289,
+        "lon": -94.20786,
+        "runs_selected": 6
+      },
+      {
+        "rank": 2,
+        "cand_id": 5490,
+        "score": 18750610,
+        "bg_served": 2,
+        "pop_served": 9241,
+        "nocar_hh": 64,
+        "pov_pop": 401,
+        "store_mi": 1.71,
+        "near_store": "Walmart Neighborhood Market",
+        "place": "Bentonville",
+        "lat": 36.3354,
+        "lon": -94.26282,
+        "runs_selected": 6
+      },
+      {
+        "rank": 3,
+        "cand_id": 5411,
+        "score": 18671334,
+        "bg_served": 1,
+        "pop_served": 3477,
+        "nocar_hh": 73,
+        "pov_pop": 33,
+        "store_mi": 0.89,
+        "near_store": "Walmart Neighborhood Market",
+        "place": "Bentonville",
+        "lat": 36.32865,
+        "lon": -94.23574,
+        "runs_selected": 6
+      },
+      {
+        "rank": 4,
+        "cand_id": 5574,
+        "score": 18659857,
+        "bg_served": 1,
+        "pop_served": 2042,
+        "nocar_hh": 0,
+        "pov_pop": 158,
+        "store_mi": 0.79,
+        "near_store": "Walmart Neighborhood Market",
+        "place": "Bentonville",
+        "lat": 36.34315,
+        "lon": -94.23615,
+        "runs_selected": 6
+      },
+      {
+        "rank": 5,
+        "cand_id": 5893,
+        "score": 18442504,
+        "bg_served": 0,
+        "pop_served": 0,
+        "nocar_hh": 0,
+        "pov_pop": 0,
+        "store_mi": 1.01,
+        "near_store": "Harps",
+        "place": "Centerton",
+        "lat": 36.37131,
+        "lon": -94.28178,
+        "runs_selected": 6
+      },
+      {
+        "rank": 6,
+        "cand_id": 2860,
+        "score": 18338224,
+        "bg_served": 1,
+        "pop_served": 1151,
+        "nocar_hh": 183,
+        "pov_pop": 410,
+        "store_mi": 0.32,
+        "near_store": "Harps",
+        "place": "Fayetteville",
+        "lat": 36.08312,
+        "lon": -94.17525,
+        "runs_selected": 6
+      },
+      {
+        "rank": 7,
+        "cand_id": 2855,
+        "score": 18127401,
+        "bg_served": 0,
+        "pop_served": 0,
+        "nocar_hh": 0,
+        "pov_pop": 0,
+        "store_mi": 0.69,
+        "near_store": "Walmart Neighborhood Market",
+        "place": "Fayetteville",
+        "lat": 36.08231,
+        "lon": -94.21991,
+        "runs_selected": 6
+      },
+      {
+        "rank": 8,
+        "cand_id": 2727,
+        "score": 17442125,
+        "bg_served": 0,
+        "pop_served": 0,
+        "nocar_hh": 0,
+        "pov_pop": 0,
+        "store_mi": 0.49,
+        "near_store": "Ozark Natural Foods",
+        "place": "Fayetteville",
+        "lat": 36.06878,
+        "lon": -94.16593,
+        "runs_selected": 3
+      },
+      {
+        "rank": 9,
+        "cand_id": 3204,
+        "score": 17317695,
+        "bg_served": 0,
+        "pop_served": 0,
+        "nocar_hh": 0,
+        "pov_pop": 0,
+        "store_mi": 0.68,
+        "near_store": "Target",
+        "place": "Fayetteville",
+        "lat": 36.11954,
+        "lon": -94.1673,
+        "runs_selected": 3
+      },
+      {
+        "rank": 10,
+        "cand_id": 5814,
+        "score": 17026904,
+        "bg_served": 0,
+        "pop_served": 0,
+        "nocar_hh": 0,
+        "pov_pop": 0,
+        "store_mi": 0.7,
+        "near_store": "Walmart Neighborhood Market",
+        "place": "Bentonville",
+        "lat": 36.3644,
+        "lon": -94.26365,
+        "runs_selected": 3
+      }
+    ],
+    "top10_pop_served": 22733,
+    "top10_nocar_hh": 345,
+    "top10_pov_pop": 1084,
+    "same_sites_if_population_only_weights": null,
+    "method": "Greedy maximum-capture selection (Huff competitive location; ReVelle 1986): each pick is the candidate with the most spending captured given the existing stores and the sites picked before it, as independent new stores. Ranked by spending captured with all 10 built.",
+    "spacing_mi": 1.0,
+    "decay": 1.5,
+    "spending_level": "midpoint of the low and high estimates",
+    "robustness": {
+      "runs": {
+        "b1.5_lo": [
+          5574,
+          5490,
+          5003,
+          2860,
+          5893,
+          5411,
+          2855,
+          2727,
+          3204,
+          5814
+        ],
+        "b1.5_mid": [
+          5574,
+          5490,
+          5003,
+          2860,
+          5893,
+          5411,
+          2855,
+          2727,
+          3204,
+          5814
+        ],
+        "b1.5_hi": [
+          5574,
+          5490,
+          5003,
+          2860,
+          5893,
+          5411,
+          2855,
+          2727,
+          3204,
+          5814
+        ],
+        "b2_lo": [
+          5574,
+          5490,
+          5893,
+          5003,
+          2855,
+          2860,
+          5411,
+          3060,
+          3636,
+          3068
+        ],
+        "b2_mid": [
+          5574,
+          5490,
+          5893,
+          5003,
+          2855,
+          2860,
+          5411,
+          3060,
+          3636,
+          3068
+        ],
+        "b2_hi": [
+          5574,
+          5490,
+          5893,
+          5003,
+          2855,
+          2860,
+          5411,
+          3060,
+          3636,
+          3068
+        ]
+      },
+      "n_runs": 6,
+      "stable_sites": 7,
+      "within_half_mile_of_store": 2,
+      "set_pop_served": 22733,
+      "set_nocar_hh": 345,
+      "set_pov_pop": 1084
+    }
+  },
+  "access_first": {
+    "method": "Greedy heuristic for the maximal covering location problem (Church & ReVelle 1974), need-weighted",
     "weights": {
       "resident": 1.0,
       "resident_below_poverty": 1.0,
@@ -239,8 +485,7 @@
     "top10_pop_served": 76477,
     "top10_nocar_hh": 750,
     "top10_pov_pop": 6690,
-    "same_sites_if_population_only_weights": 10,
-    "method": "Greedy heuristic for the maximal covering location problem (Church & ReVelle 1974), need-weighted",
+    "same_sites_as_business": 0,
     "equity_comparison": {
       "same_locations": 10,
       "top5_same_locations": 4,
@@ -281,138 +526,138 @@
     "sites": [
       {
         "rank": 1,
-        "place": "Bentonville",
+        "place": "Rogers",
         "beta_1.5": {
-          "expected_shoppers": 9187,
-          "share_of_region": 0.0164,
+          "expected_shoppers": 8452,
+          "share_of_region": 0.0151,
           "top_sources": [
             {
+              "store": "Walmart Neighborhood Market",
+              "city": "Rogers",
+              "shoppers_drawn": 523
+            },
+            {
               "store": "Walmart Supercenter",
-              "city": "Bentonville",
-              "shoppers_drawn": 585
+              "city": "Rogers",
+              "shoppers_drawn": 412
             },
             {
-              "store": "Walmart Neighborhood Market",
-              "city": "Bentonville",
-              "shoppers_drawn": 569
-            },
-            {
-              "store": "Walmart Neighborhood Market",
-              "city": "Bentonville",
-              "shoppers_drawn": 559
+              "store": "The Fresh Market",
+              "city": "Rogers",
+              "shoppers_drawn": 309
             }
           ]
         },
         "beta_2.0": {
-          "expected_shoppers": 11152,
-          "share_of_region": 0.0199,
+          "expected_shoppers": 9502,
+          "share_of_region": 0.017,
           "top_sources": [
             {
               "store": "Walmart Neighborhood Market",
-              "city": "Bentonville",
-              "shoppers_drawn": 1270
-            },
-            {
-              "store": "Walmart Neighborhood Market",
-              "city": "Bentonville",
-              "shoppers_drawn": 1108
+              "city": "Rogers",
+              "shoppers_drawn": 1229
             },
             {
               "store": "Walmart Supercenter",
-              "city": "Bentonville",
-              "shoppers_drawn": 876
+              "city": "Rogers",
+              "shoppers_drawn": 581
+            },
+            {
+              "store": "The Fresh Market",
+              "city": "Rogers",
+              "shoppers_drawn": 553
             }
           ]
         }
       },
       {
         "rank": 2,
-        "place": "Rogers",
+        "place": "Bentonville",
         "beta_1.5": {
-          "expected_shoppers": 7374,
-          "share_of_region": 0.0132,
+          "expected_shoppers": 10217,
+          "share_of_region": 0.0182,
           "top_sources": [
             {
-              "store": "Walmart Supercenter",
-              "city": "Rogers",
-              "shoppers_drawn": 446
-            },
-            {
               "store": "Walmart Neighborhood Market",
-              "city": "Rogers",
-              "shoppers_drawn": 357
+              "city": "Bentonville",
+              "shoppers_drawn": 699
             },
             {
               "store": "Walmart Supercenter",
-              "city": "Rogers",
-              "shoppers_drawn": 244
+              "city": "Bentonville",
+              "shoppers_drawn": 680
+            },
+            {
+              "store": "Harps",
+              "city": "Centerton",
+              "shoppers_drawn": 606
             }
           ]
         },
         "beta_2.0": {
-          "expected_shoppers": 8289,
-          "share_of_region": 0.0148,
+          "expected_shoppers": 11864,
+          "share_of_region": 0.0212,
           "top_sources": [
             {
               "store": "Walmart Neighborhood Market",
-              "city": "Rogers",
-              "shoppers_drawn": 846
+              "city": "Bentonville",
+              "shoppers_drawn": 1325
             },
             {
-              "store": "Walmart Supercenter",
-              "city": "Rogers",
-              "shoppers_drawn": 739
+              "store": "Walmart Neighborhood Market",
+              "city": "Bentonville",
+              "shoppers_drawn": 1118
             },
             {
-              "store": "The Fresh Market",
-              "city": "Rogers",
-              "shoppers_drawn": 415
+              "store": "Harps",
+              "city": "Centerton",
+              "shoppers_drawn": 1101
             }
           ]
         }
       },
       {
         "rank": 3,
-        "place": "Springdale",
+        "place": "Bentonville",
         "beta_1.5": {
-          "expected_shoppers": 8076,
-          "share_of_region": 0.0144,
+          "expected_shoppers": 9327,
+          "share_of_region": 0.0166,
           "top_sources": [
             {
+              "store": "Walmart Neighborhood Market",
+              "city": "Bentonville",
+              "shoppers_drawn": 851
+            },
+            {
               "store": "Walmart Supercenter",
-              "city": "Springdale",
-              "shoppers_drawn": 689
+              "city": "Bentonville",
+              "shoppers_drawn": 570
             },
             {
               "store": "Walmart Neighborhood Market",
-              "city": "Springdale",
-              "shoppers_drawn": 431
-            },
-            {
-              "store": "Walmart Supercenter",
-              "city": "Fayetteville",
-              "shoppers_drawn": 408
+              "city": "Bentonville",
+              "shoppers_drawn": 462
             }
           ]
         },
         "beta_2.0": {
-          "expected_shoppers": 8601,
-          "share_of_region": 0.0153,
+          "expected_shoppers": 10789,
+          "share_of_region": 0.0193,
           "top_sources": [
             {
-              "store": "Walmart Supercenter",
-              "city": "Springdale",
-              "shoppers_drawn": 1096
+              "store": "Walmart Neighborhood Market",
+              "city": "Bentonville",
+              "shoppers_drawn": 2069
             },
             {
               "store": "Walmart Neighborhood Market",
-              "city": "Springdale",
-              "shoppers_drawn": 819
+              "city": "Bentonville",
+              "shoppers_drawn": 764
             },
             {
-              "store": "ALDI",
-              "city": "Springdale",
-              "shoppers_drawn": 702
+              "store": "Walmart Supercenter",
+              "city": "Bentonville",
+              "shoppers_drawn": 757
             }
           ]
         }
@@ -442,8 +687,8 @@
         "primary_source_date": "2025-09-28",
         "second_source_url": "https://www.arkansasonline.com/news/2026/sep/17/centerton-planning-commission-approves-two-year/",
         "verification": "verified (sources opened)",
-        "nearest_site": 1,
-        "nearest_site_mi": 2.71
+        "nearest_site": 5,
+        "nearest_site_mi": 0.9
       },
       {
         "id": "P2",
@@ -466,8 +711,8 @@
         "primary_source_date": "2025-09-10",
         "second_source_url": null,
         "verification": "verified announcement (one source); no approval found",
-        "nearest_site": 10,
-        "nearest_site_mi": 4.35
+        "nearest_site": 4,
+        "nearest_site_mi": 8.68
       },
       {
         "id": "P3",
@@ -490,8 +735,8 @@
         "primary_source_date": "2026-03-16",
         "second_source_url": "https://laprensalibrear.com/news/2026/mar/25/comision-aprueba-construccion-de-primer-walmart/",
         "verification": "verified (sources opened)",
-        "nearest_site": 2,
-        "nearest_site_mi": 1.89
+        "nearest_site": 1,
+        "nearest_site_mi": 3.27
       },
       {
         "id": "P4",
@@ -514,8 +759,8 @@
         "primary_source_date": "2026-09-04",
         "second_source_url": "https://www.arkansasonline.com/news/2026/aug/20/cave-springs-planning-commission-to-weigh-walmart/",
         "verification": "verified (sources opened)",
-        "nearest_site": 8,
-        "nearest_site_mi": 1.55
+        "nearest_site": 1,
+        "nearest_site_mi": 1.46
       },
       {
         "id": "P5",
@@ -538,8 +783,8 @@
         "primary_source_date": "2026-01-12",
         "second_source_url": null,
         "verification": "headline verified; details (site, size, vote) from a research pass, behind a paywall for QA; council vote UNVERIFIED",
-        "nearest_site": 3,
-        "nearest_site_mi": 1.41
+        "nearest_site": 9,
+        "nearest_site_mi": 2.84
       },
       {
         "id": "P6",
@@ -562,8 +807,8 @@
         "primary_source_date": "2025-10-23",
         "second_source_url": null,
         "verification": "verified purchase; no store plan",
-        "nearest_site": 1,
-        "nearest_site_mi": 4.52
+        "nearest_site": 5,
+        "nearest_site_mi": 1.18
       },
       {
         "id": "P7",
@@ -586,8 +831,8 @@
         "primary_source_date": "2026-01-21",
         "second_source_url": "https://talkbusiness.net/2026/02/whole-foods-market-opens-in-pinnacle-area/",
         "verification": "verified (sources opened)",
-        "nearest_site": 8,
-        "nearest_site_mi": 2.32
+        "nearest_site": 1,
+        "nearest_site_mi": 2.19
       },
       {
         "id": "P8",
@@ -610,8 +855,8 @@
         "primary_source_date": "2023-06-07",
         "second_source_url": null,
         "verification": "approval verified; opening date UNVERIFIED",
-        "nearest_site": 5,
-        "nearest_site_mi": 0.9
+        "nearest_site": 9,
+        "nearest_site_mi": 5.19
       }
     ],
     "not_located": [
@@ -626,25 +871,19 @@
     ],
     "near_mi": 2.0,
     "store_projects_located": 5,
-    "store_projects_near": 3,
-    "approved_near": 3,
+    "store_projects_near": 2,
+    "approved_near": 2,
     "near": [
       {
-        "id": "P5",
-        "site": 3,
-        "mi": 1.41,
+        "id": "P1",
+        "site": 5,
+        "mi": 0.9,
         "status": "approved"
       },
       {
         "id": "P4",
-        "site": 8,
-        "mi": 1.55,
-        "status": "approved"
-      },
-      {
-        "id": "P3",
-        "site": 2,
-        "mi": 1.89,
+        "site": 1,
+        "mi": 1.46,
         "status": "approved"
       }
     ],
@@ -823,7 +1062,75 @@
           "lat": 36.46688,
           "lon": -94.21269
         }
-      ]
+      ],
+      "business": {
+        "sites_kept": 9,
+        "dropped": [
+          10
+        ],
+        "top10_after": [
+          {
+            "rank": 1,
+            "place": "Rogers",
+            "lat": 36.29289,
+            "lon": -94.20786
+          },
+          {
+            "rank": 2,
+            "place": "Bentonville",
+            "lat": 36.3354,
+            "lon": -94.26282
+          },
+          {
+            "rank": 3,
+            "place": "Bentonville",
+            "lat": 36.34315,
+            "lon": -94.23615
+          },
+          {
+            "rank": 4,
+            "place": "Bentonville",
+            "lat": 36.32865,
+            "lon": -94.23574
+          },
+          {
+            "rank": 5,
+            "place": "Centerton",
+            "lat": 36.37131,
+            "lon": -94.28178
+          },
+          {
+            "rank": 6,
+            "place": "Fayetteville",
+            "lat": 36.08312,
+            "lon": -94.17525
+          },
+          {
+            "rank": 7,
+            "place": "Fayetteville",
+            "lat": 36.08231,
+            "lon": -94.21991
+          },
+          {
+            "rank": 8,
+            "place": "Fayetteville",
+            "lat": 36.06878,
+            "lon": -94.16593
+          },
+          {
+            "rank": 9,
+            "place": "Fayetteville",
+            "lat": 36.11954,
+            "lon": -94.1673
+          },
+          {
+            "rank": 10,
+            "place": "Fayetteville",
+            "lat": 36.10551,
+            "lon": -94.1401
+          }
+        ]
+      }
     }
   },
   "market": {
@@ -909,132 +1216,292 @@
     "cannibalization_note": "new store as the operator's supermarket-size format (Huff attractiveness 1.0); membership warehouse clubs excluded from own-store transfer; closed model",
     "spend_term": "spending captured",
     "spend_definition": "the part of area residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)",
-    "spearman_access_vs_market": 0.37,
-    "both_lenses": [
-      1,
-      3,
-      6
-    ],
-    "tier_rule": "in market order, a site joins the current tier while the high end of its spending range reaches the tier leader's midpoint; otherwise it leads a new tier",
+    "tier_rule": "in rank order, a site joins the current tier while the high end of its spending range reaches the tier leader's midpoint; otherwise it leads a new tier",
     "sites": [
       {
-        "access_rank": 1,
-        "market_rank": 1,
+        "rank": 1,
+        "place": "Rogers",
+        "spend_lo": 17874059,
+        "spend_hi": 25316498,
+        "spend_text": "$18\u201325 million a year",
+        "alone_lo": 19860186,
+        "alone_hi": 27685229,
+        "from_proposed": [
+          0.0933,
+          0.1071
+        ],
+        "pop_served": 8864,
+        "spend_hi_moe_b15": 1763890,
+        "exp_hh": [
+          2920,
+          3240
+        ],
+        "hh_3mi": 7176,
+        "agg_inc_3mi": 1328585700,
+        "agg_inc_3mi_moe": 130202028,
+        "hh_3to5mi": 8702,
+        "pop_3mi": 19937,
+        "growth_3mi": 7583,
+        "growth_3mi_moe": 998,
+        "growth_reached": [
+          1639,
+          2145
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.453,
+        "share_b15": {
+          "ALDI": 0.05855218475614112,
+          "Grocery Outlet": 0.0014220433562522029,
+          "Harps": 0.13150591736115877,
+          "Natural Grocers": 0.006624492675957634,
+          "Target": 0.01913726689233386,
+          "The Fresh Market": 0.033905356287098065,
+          "Walmart Inc.": 0.4525307170361953,
+          "Whole Foods (Amazon)": 0.03289122545737906,
+          "Unbranded in OSM": 0.15693346331374788,
+          "Other proposed sites": 0.10649733286373618
+        },
+        "share_b2": {
+          "ALDI": 0.05032252635359139,
+          "Grocery Outlet": 0.0006403063652334063,
+          "Harps": 0.10813501077430515,
+          "Natural Grocers": 0.0043039794656111715,
+          "Target": 0.026807557126128357,
+          "The Fresh Market": 0.05601708675152328,
+          "Walmart Inc.": 0.4664123733206449,
+          "Whole Foods (Amazon)": 0.04219178763700609,
+          "Unbranded in OSM": 0.15178794420699548,
+          "Other proposed sites": 0.09338142799896076
+        },
+        "shift_usd": {
+          "ALDI": [
+            1012938,
+            1264183
+          ],
+          "Grocery Outlet": [
+            12457,
+            30265
+          ],
+          "Harps": [
+            2128526,
+            2793911
+          ],
+          "Natural Grocers": [
+            83384,
+            138225
+          ],
+          "Target": [
+            355608,
+            700222
+          ],
+          "The Fresh Market": [
+            650424,
+            1497463
+          ],
+          "Walmart Inc.": [
+            8120849,
+            11883165
+          ],
+          "Whole Foods (Amazon)": [
+            609644,
+            1104585
+          ],
+          "Unbranded in OSM": [
+            2785587,
+            3788116
+          ]
+        },
+        "tier": 1,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4128,
+              0.4345
+            ],
+            "comp": [
+              0.5306,
+              0.5457
+            ],
+            "others_usd": [
+              9753210,
+              13433334
+            ],
+            "warehouse": [
+              0.0349,
+              0.0415
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1034,
+              0.1271
+            ],
+            "comp": [
+              0.8729,
+              0.8966
+            ],
+            "others_usd": [
+              15601397,
+              22699782
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0492,
+              0.0575
+            ],
+            "comp": [
+              0.9425,
+              0.9508
+            ],
+            "others_usd": [
+              16845730,
+              24071237
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.6708,
+          0.7863
+        ],
+        "walmart_supercenter_own": [
+          0.4089,
+          0.4258
+        ]
+      },
+      {
+        "rank": 2,
         "place": "Bentonville",
-        "spend_lo": 15379588,
-        "spend_hi": 21354625,
-        "spend_text": "$15\u201321 million a year",
-        "spend_hi_moe_b15": 985828,
-        "exp_hh": [
-          2626,
-          2867
+        "spend_lo": 16821548,
+        "spend_hi": 24323158,
+        "spend_text": "$17\u201324 million a year",
+        "alone_lo": 20923640,
+        "alone_hi": 31430845,
+        "from_proposed": [
+          0.2125,
+          0.2887
         ],
-        "hh_3mi": 8763,
-        "agg_inc_3mi": 1310111100,
-        "agg_inc_3mi_moe": 153448449,
-        "hh_3to5mi": 11434,
-        "pop_3mi": 23963,
-        "growth_3mi": 8799,
-        "growth_3mi_moe": 1329,
+        "pop_served": 9241,
+        "spend_hi_moe_b15": 1820359,
+        "exp_hh": [
+          2799,
+          3177
+        ],
+        "hh_3mi": 11148,
+        "agg_inc_3mi": 1616944600,
+        "agg_inc_3mi_moe": 177299515,
+        "hh_3to5mi": 10588,
+        "pop_3mi": 29717,
+        "growth_3mi": 11211,
+        "growth_3mi_moe": 1401,
         "growth_reached": [
-          1605,
-          2175
+          1937,
+          2656
         ],
         "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.522,
+        "draw_top_parent_share": 0.412,
         "share_b15": {
-          "ALDI": 0.07633443105155886,
-          "Grocery Outlet": 0.0016004779274618303,
-          "Harps": 0.17691804230935163,
-          "Natural Grocers": 0.006447659449795867,
-          "Target": 0.011119298622440108,
-          "The Fresh Market": 0.01642955468837188,
-          "Walmart Inc.": 0.5215435038896314,
-          "Whole Foods (Amazon)": 0.02486750471127899,
-          "Unbranded in OSM": 0.16473952735010933
+          "ALDI": 0.06071104144439838,
+          "Grocery Outlet": 0.0012899892270596767,
+          "Harps": 0.140718024986363,
+          "Natural Grocers": 0.004966959748128275,
+          "Target": 0.008577561219918019,
+          "The Fresh Market": 0.012736238544614448,
+          "Walmart Inc.": 0.41151953835500565,
+          "Whole Foods (Amazon)": 0.01945668751538657,
+          "Unbranded in OSM": 0.13447660889944738,
+          "Other proposed sites": 0.20554735005967853
         },
         "share_b2": {
-          "ALDI": 0.0795911446064237,
-          "Grocery Outlet": 0.0007072639840517367,
-          "Harps": 0.16886207507125425,
-          "Natural Grocers": 0.003741210002149995,
-          "Target": 0.009622692584115845,
-          "The Fresh Market": 0.016815187508943143,
-          "Walmart Inc.": 0.5413085081068167,
-          "Whole Foods (Amazon)": 0.023935805454207357,
-          "Unbranded in OSM": 0.1554161126820373
+          "ALDI": 0.05660457513926033,
+          "Grocery Outlet": 0.0005377667319080583,
+          "Harps": 0.12462897929668207,
+          "Natural Grocers": 0.0027193071833708895,
+          "Target": 0.006708884457505804,
+          "The Fresh Market": 0.011475726985286391,
+          "Walmart Inc.": 0.38196647895428476,
+          "Whole Foods (Amazon)": 0.01683792174931879,
+          "Unbranded in OSM": 0.11729923592127295,
+          "Other proposed sites": 0.2812211235811098
         },
         "shift_usd": {
           "ALDI": [
-            1174469,
-            1701208
+            1013586,
+            1368576
           ],
           "Grocery Outlet": [
-            11767,
-            29565
+            10056,
+            25820
           ],
           "Harps": [
-            2671288,
-            3512990
+            2303202,
+            2915682
           ],
           "Natural Grocers": [
-            61788,
-            116722
+            50516,
+            97494
           ],
           "Target": [
-            168747,
-            211651
+            132067,
+            176641
           ],
           "The Fresh Market": [
-            260864,
-            370117
+            217985,
+            283000
           ],
           "Walmart Inc.": [
-            8062207,
-            11633796
+            6898997,
+            9265662
           ],
           "Whole Foods (Amazon)": [
-            386923,
-            519223
+            327975,
+            411063
           ],
           "Unbranded in OSM": [
-            2532678,
-            3319416
+            2241186,
+            2821250
           ]
         },
-        "both": true,
         "tier": 1,
         "cannibalization": {
           "Walmart Inc.": {
             "own": [
-              0.4795,
-              0.508
+              0.3541,
+              0.3749
             ],
             "comp": [
-              0.4552,
-              0.4758
+              0.5899,
+              0.6191
             ],
             "others_usd": [
-              7317381,
-              9720829
+              9922551,
+              15057496
             ],
             "warehouse": [
-              0.0367,
-              0.0447
+              0.0269,
+              0.0353
             ]
           },
           "Harps": {
             "own": [
-              0.1645,
-              0.1737
+              0.1199,
+              0.1369
             ],
             "comp": [
-              0.8263,
-              0.8355
+              0.8631,
+              0.8801
             ],
             "others_usd": [
-              12708301,
-              17841635
+              14518346,
+              21407476
             ],
             "warehouse": [
               0.0,
@@ -1043,16 +1510,16 @@
           },
           "ALDI": {
             "own": [
-              0.0764,
-              0.0797
+              0.0563,
+              0.0603
             ],
             "comp": [
-              0.9203,
-              0.9236
+              0.9397,
+              0.9437
             ],
             "others_usd": [
-              14205119,
-              19653417
+              15807963,
+              22954582
             ],
             "warehouse": [
               0.0,
@@ -1061,284 +1528,139 @@
           }
         },
         "beyond_share": [
-          0.4495,
-          0.5543
+          0.5666,
+          0.6891
         ],
         "walmart_supercenter_own": [
-          0.4784,
-          0.5049
+          0.3542,
+          0.3754
         ]
       },
       {
-        "access_rank": 2,
-        "market_rank": 8,
-        "place": "Rogers",
-        "spend_lo": 12625095,
-        "spend_hi": 15608952,
-        "spend_text": "$13\u201316 million a year",
-        "spend_hi_moe_b15": 755108,
-        "exp_hh": [
-          2070,
-          2167
+        "rank": 3,
+        "place": "Bentonville",
+        "spend_lo": 16750428,
+        "spend_hi": 22521585,
+        "spend_text": "$17\u201323 million a year",
+        "alone_lo": 20900374,
+        "alone_hi": 30452182,
+        "from_proposed": [
+          0.2094,
+          0.282
         ],
-        "hh_3mi": 3190,
-        "agg_inc_3mi": 570294700,
-        "agg_inc_3mi_moe": 93782123,
-        "hh_3to5mi": 9873,
-        "pop_3mi": 8835,
-        "growth_3mi": 3714,
-        "growth_3mi_moe": 541,
+        "pop_served": 3477,
+        "spend_hi_moe_b15": 1524284,
+        "exp_hh": [
+          2857,
+          3055
+        ],
+        "hh_3mi": 9567,
+        "agg_inc_3mi": 1420353900,
+        "agg_inc_3mi_moe": 155871601,
+        "hh_3to5mi": 14536,
+        "pop_3mi": 26252,
+        "growth_3mi": 8839,
+        "growth_3mi_moe": 1381,
         "growth_reached": [
-          1006,
-          1210
+          1706,
+          2122
         ],
         "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.497,
+        "draw_top_parent_share": 0.424,
         "share_b15": {
-          "ALDI": 0.06809017198862133,
-          "Grocery Outlet": 0.0017756663479236185,
-          "Harps": 0.16668076766606968,
-          "Natural Grocers": 0.009267101479125977,
-          "Target": 0.022039238631791126,
-          "The Fresh Market": 0.027264864637938327,
-          "Walmart Inc.": 0.4971456410353224,
-          "Whole Foods (Amazon)": 0.030746301918068132,
-          "Unbranded in OSM": 0.17699024629513943
+          "ALDI": 0.06081712249919168,
+          "Grocery Outlet": 0.0011973101299481276,
+          "Harps": 0.12357885225472456,
+          "Natural Grocers": 0.004911198690982975,
+          "Target": 0.009174991997907892,
+          "The Fresh Market": 0.014060173901442373,
+          "Walmart Inc.": 0.4241820094492511,
+          "Whole Foods (Amazon)": 0.021477059092314715,
+          "Unbranded in OSM": 0.1391639698902967,
+          "Other proposed sites": 0.20143731209393964
         },
         "share_b2": {
-          "ALDI": 0.05873044916303109,
-          "Grocery Outlet": 0.0008724680272450889,
-          "Harps": 0.14951701515815907,
-          "Natural Grocers": 0.006481104410938064,
-          "Target": 0.036202310457200244,
-          "The Fresh Market": 0.04446067816708406,
-          "Walmart Inc.": 0.4947902433223235,
-          "Whole Foods (Amazon)": 0.03545606919128933,
-          "Unbranded in OSM": 0.17348966210272965
+          "ALDI": 0.053755453117952955,
+          "Grocery Outlet": 0.00047459450482556346,
+          "Harps": 0.09373257393349643,
+          "Natural Grocers": 0.0026201061269099874,
+          "Target": 0.007225471787160554,
+          "The Fresh Market": 0.012640064742082712,
+          "Walmart Inc.": 0.4177532102329794,
+          "Whole Foods (Amazon)": 0.0191254702220043,
+          "Unbranded in OSM": 0.11955651380829144,
+          "Other proposed sites": 0.27311654152429676
         },
         "shift_usd": {
           "ALDI": [
-            723706,
-            1039733
+            971556,
+            1239497
           ],
           "Grocery Outlet": [
-            10387,
-            26835
+            8158,
+            23786
           ],
           "Harps": [
-            1821846,
-            2520573
+            1638047,
+            2465710
           ],
           "Natural Grocers": [
-            76698,
-            136994
+            44935,
+            96024
           ],
           "Target": [
-            295202,
-            605864
+            131540,
+            188342
           ],
           "The Fresh Market": [
-            374536,
-            755677
+            234122,
+            294393
           ],
           "Walmart Inc.": [
-            6302477,
-            7771456
+            7080259,
+            9383473
           ],
           "Whole Foods (Amazon)": [
-            400558,
-            576858
+            350213,
+            443251
           ],
           "Unbranded in OSM": [
-            2165888,
-            2732839
+            2141559,
+            2824799
           ]
         },
-        "both": false,
-        "tier": 2,
-        "cannibalization": {
-          "Walmart Inc.": {
-            "own": [
-              0.4512,
-              0.4581
-            ],
-            "comp": [
-              0.5008,
-              0.5021
-            ],
-            "others_usd": [
-              6322618,
-              7837496
-            ],
-            "warehouse": [
-              0.0397,
-              0.048
-            ]
-          },
-          "Harps": {
-            "own": [
-              0.1435,
-              0.1624
-            ],
-            "comp": [
-              0.8376,
-              0.8565
-            ],
-            "others_usd": [
-              10574776,
-              13369254
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          },
-          "ALDI": {
-            "own": [
-              0.057,
-              0.067
-            ],
-            "comp": [
-              0.933,
-              0.943
-            ],
-            "others_usd": [
-              11779341,
-              14719260
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "beyond_share": [
-          0.5168,
-          0.6495
-        ],
-        "walmart_supercenter_own": [
-          0.4507,
-          0.4556
-        ]
-      },
-      {
-        "access_rank": 3,
-        "market_rank": 3,
-        "place": "Springdale",
-        "spend_lo": 15335050,
-        "spend_hi": 20091185,
-        "spend_text": "$15\u201320 million a year",
-        "spend_hi_moe_b15": 880417,
-        "exp_hh": [
-          2957,
-          3154
-        ],
-        "hh_3mi": 11763,
-        "agg_inc_3mi": 999271800,
-        "agg_inc_3mi_moe": 97705852,
-        "hh_3to5mi": 18482,
-        "pop_3mi": 33867,
-        "growth_3mi": 1384,
-        "growth_3mi_moe": 1907,
-        "growth_reached": [
-          652,
-          687
-        ],
-        "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.508,
-        "share_b15": {
-          "ALDI": 0.0870443367668756,
-          "Grocery Outlet": 0.0021286244604744532,
-          "Harps": 0.17993395068526313,
-          "Natural Grocers": 0.02883169337614711,
-          "Target": 0.015140403250326914,
-          "The Fresh Market": 0.007744192705621808,
-          "Walmart Inc.": 0.5081971917612756,
-          "Whole Foods (Amazon)": 0.03180815904311474,
-          "Unbranded in OSM": 0.1391714479509007
-        },
-        "share_b2": {
-          "ALDI": 0.1046389237452744,
-          "Grocery Outlet": 0.0011227907379548,
-          "Harps": 0.15751972368223077,
-          "Natural Grocers": 0.038097242251797295,
-          "Target": 0.01503916011255133,
-          "The Fresh Market": 0.005152275227173952,
-          "Walmart Inc.": 0.5131934053794666,
-          "Whole Foods (Amazon)": 0.03263620593674247,
-          "Unbranded in OSM": 0.13260027292680843
-        },
-        "shift_usd": {
-          "ALDI": [
-            1323065,
-            2076593
-          ],
-          "Grocery Outlet": [
-            18583,
-            40536
-          ],
-          "Harps": [
-            2577323,
-            3381837
-          ],
-          "Natural Grocers": [
-            437725,
-            760608
-          ],
-          "Target": [
-            233450,
-            303850
-          ],
-          "The Fresh Market": [
-            88953,
-            152710
-          ],
-          "Walmart Inc.": [
-            7807597,
-            10337885
-          ],
-          "Whole Foods (Amazon)": [
-            493996,
-            666424
-          ],
-          "Unbranded in OSM": [
-            2131124,
-            2645178
-          ]
-        },
-        "both": true,
         "tier": 1,
         "cannibalization": {
           "Walmart Inc.": {
             "own": [
-              0.4508,
-              0.4626
+              0.388,
+              0.3919
             ],
             "comp": [
-              0.4855,
-              0.4909
+              0.5773,
+              0.5834
             ],
             "others_usd": [
-              7527453,
-              9753300
+              9670169,
+              13138111
             ],
             "warehouse": [
-              0.052,
-              0.0583
+              0.0248,
+              0.0346
             ]
           },
           "Harps": {
             "own": [
-              0.1577,
-              0.1794
+              0.0894,
+              0.1197
             ],
             "comp": [
-              0.8206,
-              0.8423
+              0.8803,
+              0.9106
             ],
             "others_usd": [
-              12584149,
-              16922737
+              14744735,
+              20507842
             ],
             "warehouse": [
               0.0,
@@ -1347,16 +1669,16 @@
           },
           "ALDI": {
             "own": [
-              0.0863,
-              0.1034
+              0.053,
+              0.0602
             ],
             "comp": [
-              0.8966,
-              0.9137
+              0.9398,
+              0.947
             ],
             "others_usd": [
-              14011985,
-              18014592
+              15742178,
+              21327197
             ],
             "warehouse": [
               0.0,
@@ -1365,284 +1687,139 @@
           }
         },
         "beyond_share": [
-          0.4004,
-          0.4865
+          0.4207,
+          0.4572
         ],
         "walmart_supercenter_own": [
-          0.4499,
-          0.4605
+          0.3852,
+          0.3868
         ]
       },
       {
-        "access_rank": 4,
-        "market_rank": 7,
-        "place": "Springdale",
-        "spend_lo": 12679236,
-        "spend_hi": 15782962,
-        "spend_text": "$13\u201316 million a year",
-        "spend_hi_moe_b15": 622873,
-        "exp_hh": [
-          2502,
-          2508
+        "rank": 4,
+        "place": "Bentonville",
+        "spend_lo": 16740132,
+        "spend_hi": 23237309,
+        "spend_text": "$17\u201323 million a year",
+        "alone_lo": 21257734,
+        "alone_hi": 32336790,
+        "from_proposed": [
+          0.2047,
+          0.2662
         ],
-        "hh_3mi": 8797,
-        "agg_inc_3mi": 762933200,
-        "agg_inc_3mi_moe": 170833873,
-        "hh_3to5mi": 15474,
-        "pop_3mi": 27225,
-        "growth_3mi": 1486,
-        "growth_3mi_moe": 1696,
+        "pop_served": 2042,
+        "spend_hi_moe_b15": 1500480,
+        "exp_hh": [
+          2917,
+          3259
+        ],
+        "hh_3mi": 12565,
+        "agg_inc_3mi": 1834347800,
+        "agg_inc_3mi_moe": 175064995,
+        "hh_3to5mi": 14389,
+        "pop_3mi": 34503,
+        "growth_3mi": 11733,
+        "growth_3mi_moe": 1527,
         "growth_reached": [
-          -21,
-          313
+          1533,
+          1919
         ],
         "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.507,
+        "draw_top_parent_share": 0.425,
         "share_b15": {
-          "ALDI": 0.08239534205282227,
-          "Grocery Outlet": 0.0023487196340590223,
-          "Harps": 0.18596650372314164,
-          "Natural Grocers": 0.019599595123013687,
-          "Target": 0.013250955715357197,
-          "The Fresh Market": 0.009649152932722713,
-          "Walmart Inc.": 0.5067709506898868,
-          "Whole Foods (Amazon)": 0.02685595303595578,
-          "Unbranded in OSM": 0.15316282709304102
+          "ALDI": 0.06755913926372205,
+          "Grocery Outlet": 0.001198062077497874,
+          "Harps": 0.12940673629912658,
+          "Natural Grocers": 0.004701400019905496,
+          "Target": 0.008375728432998527,
+          "The Fresh Market": 0.012550506868308735,
+          "Walmart Inc.": 0.424967353209291,
+          "Whole Foods (Amazon)": 0.019146247834364725,
+          "Unbranded in OSM": 0.13496162169708606,
+          "Other proposed sites": 0.1971332042976988
         },
         "share_b2": {
-          "ALDI": 0.08693475230753361,
-          "Grocery Outlet": 0.0014310232772844198,
-          "Harps": 0.17868117347715268,
-          "Natural Grocers": 0.0204214928052848,
-          "Target": 0.011723969260288786,
-          "The Fresh Market": 0.0076079253709817555,
-          "Walmart Inc.": 0.517617341658126,
-          "Whole Foods (Amazon)": 0.023951680923941863,
-          "Unbranded in OSM": 0.15163064091940612
+          "ALDI": 0.07302550381407197,
+          "Grocery Outlet": 0.0004749208402824071,
+          "Harps": 0.10566394148297202,
+          "Natural Grocers": 0.002448433998805084,
+          "Target": 0.006261324741408396,
+          "The Fresh Market": 0.010691676347964587,
+          "Walmart Inc.": 0.41071749635602844,
+          "Whole Foods (Amazon)": 0.01586501057545028,
+          "Unbranded in OSM": 0.11610602585558516,
+          "Other proposed sites": 0.2587456659874317
         },
         "shift_usd": {
           "ALDI": [
-            1045774,
-            1333889
+            1124693,
+            1690510
           ],
           "Grocery Outlet": [
-            18417,
-            37351
+            8608,
+            23994
           ],
           "Harps": [
-            2252599,
-            2918820
+            1944141,
+            2604106
           ],
           "Natural Grocers": [
-            249122,
-            318458
+            44299,
+            92908
           ],
           "Target": [
-            152210,
-            212177
+            117894,
+            171619
           ],
           "The Fresh Market": [
-            102754,
-            160001
+            203163,
+            260650
           ],
           "Walmart Inc.": [
-            6523625,
-            8107010
+            7080971,
+            9499415
           ],
           "Whole Foods (Amazon)": [
-            312414,
-            431508
+            297529,
+            392034
           ],
           "Unbranded in OSM": [
-            1902250,
-            2411359
+            2152046,
+            2734948
           ]
         },
-        "both": false,
-        "tier": 2,
-        "cannibalization": {
-          "Walmart Inc.": {
-            "own": [
-              0.4522,
-              0.4702
-            ],
-            "comp": [
-              0.4799,
-              0.4919
-            ],
-            "others_usd": [
-              6084718,
-              7763104
-            ],
-            "warehouse": [
-              0.0499,
-              0.0559
-            ]
-          },
-          "Harps": {
-            "own": [
-              0.1777,
-              0.1849
-            ],
-            "comp": [
-              0.8151,
-              0.8223
-            ],
-            "others_usd": [
-              10426637,
-              12864142
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          },
-          "ALDI": {
-            "own": [
-              0.0815,
-              0.0856
-            ],
-            "comp": [
-              0.9144,
-              0.9185
-            ],
-            "others_usd": [
-              11594205,
-              14497333
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "beyond_share": [
-          0.3483,
-          0.3994
-        ],
-        "walmart_supercenter_own": [
-          0.4514,
-          0.4672
-        ]
-      },
-      {
-        "access_rank": 5,
-        "market_rank": 4,
-        "place": "Springdale",
-        "spend_lo": 15091488,
-        "spend_hi": 18897351,
-        "spend_text": "$15\u201319 million a year",
-        "spend_hi_moe_b15": 754513,
-        "exp_hh": [
-          2886,
-          2949
-        ],
-        "hh_3mi": 11770,
-        "agg_inc_3mi": 1141338000,
-        "agg_inc_3mi_moe": 107610626,
-        "hh_3to5mi": 12541,
-        "pop_3mi": 34625,
-        "growth_3mi": 2921,
-        "growth_3mi_moe": 1612,
-        "growth_reached": [
-          267,
-          465
-        ],
-        "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.513,
-        "share_b15": {
-          "ALDI": 0.10320282369335947,
-          "Grocery Outlet": 0.00183962807149848,
-          "Harps": 0.18567129235683352,
-          "Natural Grocers": 0.01604027863038563,
-          "Target": 0.012663300918287898,
-          "The Fresh Market": 0.009943045256183338,
-          "Walmart Inc.": 0.5133476725213001,
-          "Whole Foods (Amazon)": 0.02385917432247227,
-          "Unbranded in OSM": 0.1334327842296793
-        },
-        "share_b2": {
-          "ALDI": 0.1346345995914149,
-          "Grocery Outlet": 0.0008904629140565563,
-          "Harps": 0.1839828856548961,
-          "Natural Grocers": 0.014182260581501701,
-          "Target": 0.010578894275644611,
-          "The Fresh Market": 0.00784640836827542,
-          "Walmart Inc.": 0.5158268807490785,
-          "Whole Foods (Amazon)": 0.018934232267090997,
-          "Unbranded in OSM": 0.11312337559804124
-        },
-        "shift_usd": {
-          "ALDI": [
-            1540658,
-            2518168
-          ],
-          "Grocery Outlet": [
-            13851,
-            34402
-          ],
-          "Harps": [
-            2780336,
-            3445434
-          ],
-          "Natural Grocers": [
-            216515,
-            293304
-          ],
-          "Target": [
-            167663,
-            239087
-          ],
-          "The Fresh Market": [
-            131495,
-            195974
-          ],
-          "Walmart Inc.": [
-            7763576,
-            9775814
-          ],
-          "Whole Foods (Amazon)": [
-            300116,
-            450707
-          ],
-          "Unbranded in OSM": [
-            1739131,
-            2483100
-          ]
-        },
-        "both": false,
         "tier": 1,
         "cannibalization": {
           "Walmart Inc.": {
             "own": [
-              0.4488,
-              0.4501
+              0.3813,
+              0.3874
             ],
             "comp": [
-              0.4827,
-              0.4856
+              0.577,
+              0.5912
             ],
             "others_usd": [
-              7327912,
-              9121538
+              9659161,
+              13737895
             ],
             "warehouse": [
-              0.0656,
-              0.0672
+              0.0275,
+              0.0356
             ]
           },
           "Harps": {
             "own": [
-              0.1823,
-              0.1842
+              0.1029,
+              0.1265
             ],
             "comp": [
-              0.8158,
-              0.8177
+              0.8735,
+              0.8971
             ],
             "others_usd": [
-              12311152,
-              15451917
+              14621864,
+              20847267
             ],
             "warehouse": [
               0.0,
@@ -1651,16 +1828,16 @@
           },
           "ALDI": {
             "own": [
-              0.1021,
-              0.1333
+              0.0672,
+              0.0727
             ],
             "comp": [
-              0.8667,
-              0.8979
+              0.9273,
+              0.9328
             ],
             "others_usd": [
-              13323384,
-              16658795
+              15615439,
+              21546799
             ],
             "warehouse": [
               0.0,
@@ -1669,740 +1846,139 @@
           }
         },
         "beyond_share": [
-          0.3356,
-          0.3704
+          0.2021,
+          0.253
         ],
         "walmart_supercenter_own": [
-          0.4471,
-          0.4478
+          0.3784,
+          0.3866
         ]
       },
       {
-        "access_rank": 6,
-        "market_rank": 5,
-        "place": "Rogers",
-        "spend_lo": 13340828,
-        "spend_hi": 16997200,
-        "spend_text": "$13\u201317 million a year",
-        "spend_hi_moe_b15": 585803,
-        "exp_hh": [
-          2413,
-          2523
+        "rank": 5,
+        "place": "Centerton",
+        "spend_lo": 16545140,
+        "spend_hi": 24383037,
+        "spend_text": "$17\u201324 million a year",
+        "alone_lo": 19918997,
+        "alone_hi": 29814657,
+        "from_proposed": [
+          0.1858,
+          0.2237
         ],
-        "hh_3mi": 10200,
-        "agg_inc_3mi": 982692700,
-        "agg_inc_3mi_moe": 89596507,
-        "hh_3to5mi": 18108,
-        "pop_3mi": 29010,
-        "growth_3mi": 3466,
-        "growth_3mi_moe": 1408,
+        "pop_served": 0,
+        "spend_hi_moe_b15": 1703558,
+        "exp_hh": [
+          2830,
+          3330
+        ],
+        "hh_3mi": 9568,
+        "agg_inc_3mi": 1520342800,
+        "agg_inc_3mi_moe": 220203496,
+        "hh_3to5mi": 7588,
+        "pop_3mi": 27541,
+        "growth_3mi": 8983,
+        "growth_3mi_moe": 1251,
         "growth_reached": [
-          797,
-          813
+          1290,
+          1629
         ],
         "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.489,
+        "draw_top_parent_share": 0.404,
         "share_b15": {
-          "ALDI": 0.06810789554966695,
-          "Grocery Outlet": 0.0016688317996227464,
-          "Harps": 0.15527282240598483,
-          "Natural Grocers": 0.008628953190959219,
-          "Target": 0.017896723062257536,
-          "The Fresh Market": 0.022355540316699715,
-          "Walmart Inc.": 0.4894964871345929,
-          "Whole Foods (Amazon)": 0.028051098896047885,
-          "Unbranded in OSM": 0.20852164764416817
+          "ALDI": 0.05589428106352517,
+          "Grocery Outlet": 0.0012930569652382564,
+          "Harps": 0.2041721093219843,
+          "Natural Grocers": 0.00450607914861059,
+          "Target": 0.00703255876400128,
+          "The Fresh Market": 0.009947674259555596,
+          "Walmart Inc.": 0.40376036679775223,
+          "Whole Foods (Amazon)": 0.015458256661055016,
+          "Unbranded in OSM": 0.11641248362270298,
+          "Other proposed sites": 0.1815231333955745
         },
         "share_b2": {
-          "ALDI": 0.059626460918712175,
-          "Grocery Outlet": 0.0008077648243120932,
-          "Harps": 0.13468784334662443,
-          "Natural Grocers": 0.005860848348337329,
-          "Target": 0.0230989048713321,
-          "The Fresh Market": 0.028525582609409527,
-          "Walmart Inc.": 0.4899171299516889,
-          "Whole Foods (Amazon)": 0.027753023963161344,
-          "Unbranded in OSM": 0.22972244116642224
+          "ALDI": 0.04649304591357054,
+          "Grocery Outlet": 0.0005152338780831908,
+          "Harps": 0.2753850522262529,
+          "Natural Grocers": 0.0022757312560160196,
+          "Target": 0.004552219560782555,
+          "The Fresh Market": 0.007207838829140669,
+          "Walmart Inc.": 0.34721715955012344,
+          "Whole Foods (Amazon)": 0.010572277954309562,
+          "Unbranded in OSM": 0.08616253343095094,
+          "Other proposed sites": 0.21961890740077014
         },
         "shift_usd": {
           "ALDI": [
-            787957,
-            1149254
+            914968,
+            1127686
           ],
           "Grocery Outlet": [
-            10637,
-            28234
+            9824,
+            25659
           ],
           "Harps": [
-            1785588,
-            2619970
+            3370663,
+            6710009
           ],
           "Natural Grocers": [
-            76571,
-            143424
+            43152,
+            88045
           ],
           "Target": [
-            253317,
-            390758
+            89220,
+            141658
           ],
           "The Fresh Market": [
-            321690,
-            490186
+            142767,
+            203094
           ],
           "Walmart Inc.": [
-            6581749,
-            8362522
+            6657862,
+            8430695
           ],
           "Whole Foods (Amazon)": [
-            378594,
-            483963
+            207225,
+            311581
           ],
           "Unbranded in OSM": [
-            2849415,
-            3691931
+            1674222,
+            2333667
           ]
         },
-        "both": true,
-        "tier": 2,
-        "cannibalization": {
-          "Walmart Inc.": {
-            "own": [
-              0.4472,
-              0.4583
-            ],
-            "comp": [
-              0.5066,
-              0.508
-            ],
-            "others_usd": [
-              6759078,
-              8634678
-            ],
-            "warehouse": [
-              0.035,
-              0.0448
-            ]
-          },
-          "Harps": {
-            "own": [
-              0.1338,
-              0.1541
-            ],
-            "comp": [
-              0.8459,
-              0.8662
-            ],
-            "others_usd": [
-              11555240,
-              14377229
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          },
-          "ALDI": {
-            "own": [
-              0.0591,
-              0.0676
-            ],
-            "comp": [
-              0.9324,
-              0.9409
-            ],
-            "others_usd": [
-              12552871,
-              15847945
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "beyond_share": [
-          0.4164,
-          0.4912
-        ],
-        "walmart_supercenter_own": [
-          0.4466,
-          0.4544
-        ]
-      },
-      {
-        "access_rank": 7,
-        "market_rank": 9,
-        "place": "Rogers",
-        "spend_lo": 10726556,
-        "spend_hi": 14903738,
-        "spend_text": "$11\u201315 million a year",
-        "spend_hi_moe_b15": 405462,
-        "exp_hh": [
-          1991,
-          2245
-        ],
-        "hh_3mi": 10655,
-        "agg_inc_3mi": 898434600,
-        "agg_inc_3mi_moe": 80225026,
-        "hh_3to5mi": 11631,
-        "pop_3mi": 27537,
-        "growth_3mi": 636,
-        "growth_3mi_moe": 1312,
-        "growth_reached": [
-          420,
-          556
-        ],
-        "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.498,
-        "share_b15": {
-          "ALDI": 0.07309890729783088,
-          "Grocery Outlet": 0.0016373223277234862,
-          "Harps": 0.15826450584814325,
-          "Natural Grocers": 0.007067022090435962,
-          "Target": 0.011744617372592685,
-          "The Fresh Market": 0.015886525925434495,
-          "Walmart Inc.": 0.4982709008063426,
-          "Whole Foods (Amazon)": 0.02433244026206704,
-          "Unbranded in OSM": 0.20969775806942953
-        },
-        "share_b2": {
-          "ALDI": 0.07223517751807099,
-          "Grocery Outlet": 0.0008378730496142848,
-          "Harps": 0.14584379773095477,
-          "Natural Grocers": 0.004508908852193839,
-          "Target": 0.01044673391906406,
-          "The Fresh Market": 0.015333971711447679,
-          "Walmart Inc.": 0.49529369459480943,
-          "Whole Foods (Amazon)": 0.021986171547925596,
-          "Unbranded in OSM": 0.2335136710759193
-        },
-        "shift_usd": {
-          "ALDI": [
-            760184,
-            1078251
-          ],
-          "Grocery Outlet": [
-            9043,
-            24517
-          ],
-          "Harps": [
-            1576396,
-            2363016
-          ],
-          "Natural Grocers": [
-            48356,
-            104233
-          ],
-          "Target": [
-            116031,
-            178453
-          ],
-          "The Fresh Market": [
-            172218,
-            244508
-          ],
-          "Walmart Inc.": [
-            5364217,
-            7475156
-          ],
-          "Whole Foods (Amazon)": [
-            240782,
-            367164
-          ],
-          "Unbranded in OSM": [
-            2439330,
-            3068440
-          ]
-        },
-        "both": false,
-        "tier": 3,
-        "cannibalization": {
-          "Walmart Inc.": {
-            "own": [
-              0.4485,
-              0.4509
-            ],
-            "comp": [
-              0.4984,
-              0.4999
-            ],
-            "others_usd": [
-              5362339,
-              7428582
-            ],
-            "warehouse": [
-              0.0506,
-              0.0515
-            ]
-          },
-          "Harps": {
-            "own": [
-              0.147,
-              0.1586
-            ],
-            "comp": [
-              0.8414,
-              0.853
-            ],
-            "others_usd": [
-              9150160,
-              12540722
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          },
-          "ALDI": {
-            "own": [
-              0.0709,
-              0.0723
-            ],
-            "comp": [
-              0.9277,
-              0.9291
-            ],
-            "others_usd": [
-              9966372,
-              13825487
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "beyond_share": [
-          0.3485,
-          0.3822
-        ],
-        "walmart_supercenter_own": [
-          0.4494,
-          0.4512
-        ]
-      },
-      {
-        "access_rank": 8,
-        "market_rank": 6,
-        "place": "Rogers",
-        "spend_lo": 13487306,
-        "spend_hi": 16968402,
-        "spend_text": "$13\u201317 million a year",
-        "spend_hi_moe_b15": 625905,
-        "exp_hh": [
-          2280,
-          2321
-        ],
-        "hh_3mi": 5120,
-        "agg_inc_3mi": 970108500,
-        "agg_inc_3mi_moe": 116997179,
-        "hh_3to5mi": 9607,
-        "pop_3mi": 13209,
-        "growth_3mi": 3699,
-        "growth_3mi_moe": 889,
-        "growth_reached": [
-          1072,
-          1263
-        ],
-        "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.506,
-        "share_b15": {
-          "ALDI": 0.07007287744119076,
-          "Grocery Outlet": 0.0016989974202207719,
-          "Harps": 0.16393381500147286,
-          "Natural Grocers": 0.008016224183829112,
-          "Target": 0.016845215196529244,
-          "The Fresh Market": 0.02603866852211741,
-          "Walmart Inc.": 0.505955483878994,
-          "Whole Foods (Amazon)": 0.03154627117031896,
-          "Unbranded in OSM": 0.1758924471853269
-        },
-        "share_b2": {
-          "ALDI": 0.06330151098981869,
-          "Grocery Outlet": 0.0008098996485196939,
-          "Harps": 0.1421730311077369,
-          "Natural Grocers": 0.005312563464671157,
-          "Target": 0.022282872245426428,
-          "The Fresh Market": 0.04289651298261605,
-          "Walmart Inc.": 0.5092072297546666,
-          "Whole Foods (Amazon)": 0.03985808278037558,
-          "Unbranded in OSM": 0.17415829702616872
-        },
-        "shift_usd": {
-          "ALDI": [
-            858546,
-            1150864
-          ],
-          "Grocery Outlet": [
-            10617,
-            27527
-          ],
-          "Harps": [
-            1889326,
-            2655202
-          ],
-          "Natural Grocers": [
-            69345,
-            127307
-          ],
-          "Target": [
-            235183,
-            394810
-          ],
-          "The Fresh Market": [
-            376808,
-            782607
-          ],
-          "Walmart Inc.": [
-            6855728,
-            8698473
-          ],
-          "Whole Foods (Amazon)": [
-            437590,
-            700887
-          ],
-          "Unbranded in OSM": [
-            2360067,
-            2915211
-          ]
-        },
-        "both": false,
-        "tier": 2,
-        "cannibalization": {
-          "Walmart Inc.": {
-            "own": [
-              0.4606,
-              0.4721
-            ],
-            "comp": [
-              0.4874,
-              0.4917
-            ],
-            "others_usd": [
-              6631578,
-              8269929
-            ],
-            "warehouse": [
-              0.0406,
-              0.0477
-            ]
-          },
-          "Harps": {
-            "own": [
-              0.1369,
-              0.1601
-            ],
-            "comp": [
-              0.8399,
-              0.8631
-            ],
-            "others_usd": [
-              11327475,
-              14645748
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          },
-          "ALDI": {
-            "own": [
-              0.0622,
-              0.0694
-            ],
-            "comp": [
-              0.9306,
-              0.9378
-            ],
-            "others_usd": [
-              12551154,
-              15912943
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "beyond_share": [
-          0.4964,
-          0.6222
-        ],
-        "walmart_supercenter_own": [
-          0.4602,
-          0.4706
-        ]
-      },
-      {
-        "access_rank": 9,
-        "market_rank": 2,
-        "place": "Fayetteville",
-        "spend_lo": 15372465,
-        "spend_hi": 21285886,
-        "spend_text": "$15\u201321 million a year",
-        "spend_hi_moe_b15": 994110,
-        "exp_hh": [
-          2874,
-          3150
-        ],
-        "hh_3mi": 10178,
-        "agg_inc_3mi": 980508600,
-        "agg_inc_3mi_moe": 114000359,
-        "hh_3to5mi": 12000,
-        "pop_3mi": 22828,
-        "growth_3mi": 5393,
-        "growth_3mi_moe": 1052,
-        "growth_reached": [
-          291,
-          581
-        ],
-        "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.507,
-        "share_b15": {
-          "ALDI": 0.07135653925901647,
-          "Grocery Outlet": 0.002094087611825099,
-          "Harps": 0.2398271978307721,
-          "Natural Grocers": 0.019804644453385593,
-          "Target": 0.015134772993774758,
-          "The Fresh Market": 0.006474784408541422,
-          "Walmart Inc.": 0.5072196138492483,
-          "Whole Foods (Amazon)": 0.02772236297615568,
-          "Unbranded in OSM": 0.11036599661728058
-        },
-        "share_b2": {
-          "ALDI": 0.0664902435352502,
-          "Grocery Outlet": 0.001047455851613715,
-          "Harps": 0.27371958619569053,
-          "Natural Grocers": 0.02002953785616258,
-          "Target": 0.01601015722570676,
-          "The Fresh Market": 0.004018502260786537,
-          "Walmart Inc.": 0.5101923749221846,
-          "Whole Foods (Amazon)": 0.026037910514747225,
-          "Unbranded in OSM": 0.08245423163785773
-        },
-        "shift_usd": {
-          "ALDI": [
-            1100693,
-            1421275
-          ],
-          "Grocery Outlet": [
-            18094,
-            39859
-          ],
-          "Harps": [
-            3632305,
-            5713978
-          ],
-          "Natural Grocers": [
-            305306,
-            432533
-          ],
-          "Target": [
-            235900,
-            348390
-          ],
-          "The Fresh Market": [
-            72688,
-            127890
-          ],
-          "Walmart Inc.": [
-            7837657,
-            10955803
-          ],
-          "Whole Foods (Amazon)": [
-            431391,
-            564133
-          ],
-          "Unbranded in OSM": [
-            1413888,
-            2081005
-          ]
-        },
-        "both": false,
         "tier": 1,
         "cannibalization": {
           "Walmart Inc.": {
             "own": [
-              0.4205,
-              0.4334
+              0.3217,
+              0.3686
             ],
             "comp": [
-              0.4853,
-              0.4901
+              0.5976,
+              0.6542
             ],
             "others_usd": [
-              7534808,
-              10330084
+              9887278,
+              15952341
             ],
             "warehouse": [
-              0.0765,
-              0.0942
-            ]
-          },
-          "Harps": {
-            "own": [
-              0.2363,
-              0.2684
-            ],
-            "comp": [
-              0.7316,
-              0.7637
-            ],
-            "others_usd": [
-              11740160,
-              15571908
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          },
-          "ALDI": {
-            "own": [
-              0.0668,
-              0.0716
-            ],
-            "comp": [
-              0.9284,
-              0.9332
-            ],
-            "others_usd": [
-              14271772,
-              19864611
-            ],
-            "warehouse": [
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "beyond_share": [
-          0.327,
-          0.3962
-        ],
-        "walmart_supercenter_own": [
-          0.4231,
-          0.4341
-        ]
-      },
-      {
-        "access_rank": 10,
-        "market_rank": 10,
-        "place": "Bella Vista",
-        "spend_lo": 9349474,
-        "spend_hi": 12473050,
-        "spend_text": "$9.3\u201312 million a year",
-        "spend_hi_moe_b15": 593305,
-        "exp_hh": [
-          1658,
-          1769
-        ],
-        "hh_3mi": 2545,
-        "agg_inc_3mi": 339035200,
-        "agg_inc_3mi_moe": 59843012,
-        "hh_3to5mi": 3456,
-        "pop_3mi": 6973,
-        "growth_3mi": 700,
-        "growth_3mi_moe": 602,
-        "growth_reached": [
-          488,
-          504
-        ],
-        "draw_top_parent": "Walmart Inc.",
-        "draw_top_parent_share": 0.505,
-        "share_b15": {
-          "ALDI": 0.0606774713044343,
-          "Grocery Outlet": 0.0019585033072013172,
-          "Harps": 0.20524517485273566,
-          "Natural Grocers": 0.0065078415667990655,
-          "Target": 0.009233108151571042,
-          "The Fresh Market": 0.012384257306770487,
-          "Walmart Inc.": 0.5052071351375026,
-          "Whole Foods (Amazon)": 0.019760050966725312,
-          "Unbranded in OSM": 0.1790264574062603
-        },
-        "share_b2": {
-          "ALDI": 0.049454398105278755,
-          "Grocery Outlet": 0.0009743677201182544,
-          "Harps": 0.2279290028125153,
-          "Natural Grocers": 0.0037248684821112603,
-          "Target": 0.006729572344682495,
-          "The Fresh Market": 0.010318583888675181,
-          "Walmart Inc.": 0.4920018874130106,
-          "Whole Foods (Amazon)": 0.01510532960690164,
-          "Unbranded in OSM": 0.19376198962670652
-        },
-        "shift_usd": {
-          "ALDI": [
-            501280,
-            695528
-          ],
-          "Grocery Outlet": [
-            9723,
-            22266
-          ],
-          "Harps": [
-            1904143,
-            2825061
-          ],
-          "Natural Grocers": [
-            36940,
-            72873
-          ],
-          "Target": [
-            68568,
-            106413
-          ],
-          "The Fresh Market": [
-            106418,
-            145187
-          ],
-          "Walmart Inc.": [
-            4735089,
-            6148571
-          ],
-          "Whole Foods (Amazon)": [
-            153876,
-            227836
-          ],
-          "Unbranded in OSM": [
-            1677097,
-            2421513
-          ]
-        },
-        "both": false,
-        "tier": 4,
-        "cannibalization": {
-          "Walmart Inc.": {
-            "own": [
-              0.4586,
-              0.4635
-            ],
-            "comp": [
-              0.4935,
-              0.5071
-            ],
-            "others_usd": [
-              4614385,
-              6324479
-            ],
-            "warehouse": [
-              0.0343,
-              0.0429
+              0.024,
+              0.0338
             ]
           },
           "Harps": {
             "own": [
               0.2037,
-              0.2265
+              0.2752
             ],
             "comp": [
-              0.7735,
+              0.7248,
               0.7963
             ],
             "others_usd": [
-              7445331,
-              9647989
+              13174477,
+              17673027
             ],
             "warehouse": [
               0.0,
@@ -2411,16 +1987,16 @@
           },
           "ALDI": {
             "own": [
-              0.0494,
-              0.0605
+              0.0461,
+              0.0554
             ],
             "comp": [
-              0.9395,
-              0.9506
+              0.9446,
+              0.9539
             ],
             "others_usd": [
-              8783708,
-              11856798
+              15627842,
+              23258215
             ],
             "warehouse": [
               0.0,
@@ -2429,12 +2005,807 @@
           }
         },
         "beyond_share": [
-          0.563,
-          0.7029
+          0.103,
+          0.1552
         ],
         "walmart_supercenter_own": [
-          0.4587,
-          0.4634
+          0.3319,
+          0.3722
+        ]
+      },
+      {
+        "rank": 6,
+        "place": "Fayetteville",
+        "spend_lo": 16451588,
+        "spend_hi": 21880931,
+        "spend_text": "$16\u201322 million a year",
+        "alone_lo": 18899823,
+        "alone_hi": 25378838,
+        "from_proposed": [
+          0.1309,
+          0.1399
+        ],
+        "pop_served": 1151,
+        "spend_hi_moe_b15": 900498,
+        "exp_hh": [
+          3488,
+          3899
+        ],
+        "hh_3mi": 20466,
+        "agg_inc_3mi": 1480796200,
+        "agg_inc_3mi_moe": 149605118,
+        "hh_3to5mi": 17406,
+        "pop_3mi": 50772,
+        "growth_3mi": 7491,
+        "growth_3mi_moe": 1592,
+        "growth_reached": [
+          965,
+          1076
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.398,
+        "share_b15": {
+          "ALDI": 0.05280536414603627,
+          "Grocery Outlet": 0.001636485844053925,
+          "Harps": 0.24698515410770233,
+          "Natural Grocers": 0.01864469242361834,
+          "Target": 0.01262868569590888,
+          "The Fresh Market": 0.0043391390807893705,
+          "Walmart Inc.": 0.3980743511947122,
+          "Whole Foods (Amazon)": 0.027599215556477822,
+          "Unbranded in OSM": 0.10449897424753295,
+          "Other proposed sites": 0.132787937703168
+        },
+        "share_b2": {
+          "ALDI": 0.04111104184805425,
+          "Grocery Outlet": 0.0007418941630266488,
+          "Harps": 0.32704212160061125,
+          "Natural Grocers": 0.017186123591019186,
+          "Target": 0.01137223625903512,
+          "The Fresh Market": 0.0022235526471211667,
+          "Walmart Inc.": 0.3428395004748748,
+          "Whole Foods (Amazon)": 0.026734515096250282,
+          "Unbranded in OSM": 0.08965088972665478,
+          "Other proposed sites": 0.14109812459335253
+        },
+        "shift_usd": {
+          "ALDI": [
+            769581,
+            1095908
+          ],
+          "Grocery Outlet": [
+            14514,
+            34849
+          ],
+          "Harps": [
+            3912124,
+            6784208
+          ],
+          "Natural Grocers": [
+            311420,
+            392853
+          ],
+          "Target": [
+            207238,
+            258160
+          ],
+          "The Fresh Market": [
+            45346,
+            96113
+          ],
+          "Walmart Inc.": [
+            6297506,
+            8177325
+          ],
+          "Whole Foods (Amazon)": [
+            465076,
+            612923
+          ],
+          "Unbranded in OSM": [
+            1637711,
+            2151165
+          ]
+        },
+        "tier": 1,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.2942,
+              0.3447
+            ],
+            "comp": [
+              0.5957,
+              0.6462
+            ],
+            "others_usd": [
+              9799874,
+              14139054
+            ],
+            "warehouse": [
+              0.0596,
+              0.0597
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.2378,
+              0.3101
+            ],
+            "comp": [
+              0.6899,
+              0.7622
+            ],
+            "others_usd": [
+              12280188,
+              15415466
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0432,
+              0.0542
+            ],
+            "comp": [
+              0.9458,
+              0.9568
+            ],
+            "others_usd": [
+              15560139,
+              20934841
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.1977,
+          0.2038
+        ],
+        "walmart_supercenter_own": [
+          0.309,
+          0.3507
+        ]
+      },
+      {
+        "rank": 7,
+        "place": "Fayetteville",
+        "spend_lo": 16262455,
+        "spend_hi": 23491539,
+        "spend_text": "$16\u201323 million a year",
+        "alone_lo": 18212383,
+        "alone_hi": 25893775,
+        "from_proposed": [
+          0.1051,
+          0.1116
+        ],
+        "pop_served": 0,
+        "spend_hi_moe_b15": 1340558,
+        "exp_hh": [
+          3164,
+          3688
+        ],
+        "hh_3mi": 12480,
+        "agg_inc_3mi": 1187167300,
+        "agg_inc_3mi_moe": 120285159,
+        "hh_3to5mi": 14194,
+        "pop_3mi": 27865,
+        "growth_3mi": 6784,
+        "growth_3mi_moe": 1104,
+        "growth_reached": [
+          1309,
+          1596
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.451,
+        "share_b15": {
+          "ALDI": 0.06334569688091547,
+          "Grocery Outlet": 0.0017809134337325718,
+          "Harps": 0.22747776469516584,
+          "Natural Grocers": 0.015971460058472196,
+          "Target": 0.0116078910630048,
+          "The Fresh Market": 0.004885590353202801,
+          "Walmart Inc.": 0.4506110287727557,
+          "Whole Foods (Amazon)": 0.021896647137305637,
+          "Unbranded in OSM": 0.08944924534920248,
+          "Other proposed sites": 0.11297376225624235
+        },
+        "share_b2": {
+          "ALDI": 0.058586842544834525,
+          "Grocery Outlet": 0.0008252363314139432,
+          "Harps": 0.2771631730651054,
+          "Natural Grocers": 0.01404455680667098,
+          "Target": 0.010158843885253874,
+          "The Fresh Market": 0.002684317540785847,
+          "Walmart Inc.": 0.45015860327577023,
+          "Whole Foods (Amazon)": 0.01799943558564228,
+          "Unbranded in OSM": 0.06243562337823284,
+          "Other proposed sites": 0.10594336758629004
+        },
+        "shift_usd": {
+          "ALDI": [
+            1037985,
+            1396032
+          ],
+          "Grocery Outlet": [
+            16144,
+            36274
+          ],
+          "Harps": [
+            3652044,
+            6385000
+          ],
+          "Natural Grocers": [
+            262220,
+            338316
+          ],
+          "Target": [
+            192228,
+            246779
+          ],
+          "The Fresh Market": [
+            54212,
+            102287
+          ],
+          "Walmart Inc.": [
+            7357092,
+            10648199
+          ],
+          "Whole Foods (Amazon)": [
+            355138,
+            446386
+          ],
+          "Unbranded in OSM": [
+            1208217,
+            1806624
+          ]
+        },
+        "tier": 1,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.3902,
+              0.3911
+            ],
+            "comp": [
+              0.5467,
+              0.5476
+            ],
+            "others_usd": [
+              8905363,
+              12843340
+            ],
+            "warehouse": [
+              0.0613,
+              0.063
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.2246,
+              0.2718
+            ],
+            "comp": [
+              0.7282,
+              0.7754
+            ],
+            "others_usd": [
+              12610411,
+              17106539
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0594,
+              0.0638
+            ],
+            "comp": [
+              0.9362,
+              0.9406
+            ],
+            "others_usd": [
+              15224470,
+              22095507
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.1688,
+          0.183
+        ],
+        "walmart_supercenter_own": [
+          0.3914,
+          0.3918
+        ]
+      },
+      {
+        "rank": 8,
+        "place": "Fayetteville",
+        "spend_lo": 15647680,
+        "spend_hi": 19825554,
+        "spend_text": "$16\u201320 million a year",
+        "alone_lo": 17887428,
+        "alone_hi": 22940064,
+        "from_proposed": [
+          0.1221,
+          0.1248
+        ],
+        "pop_served": 0,
+        "spend_hi_moe_b15": 801503,
+        "exp_hh": [
+          3304,
+          3483
+        ],
+        "hh_3mi": 18008,
+        "agg_inc_3mi": 1171591300,
+        "agg_inc_3mi_moe": 131015780,
+        "hh_3to5mi": 18878,
+        "pop_3mi": 46332,
+        "growth_3mi": 4556,
+        "growth_3mi_moe": 1500,
+        "growth_reached": [
+          810,
+          858
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.417,
+        "share_b15": {
+          "ALDI": 0.05421969464030043,
+          "Grocery Outlet": 0.0017134858328063357,
+          "Harps": 0.19592113549373905,
+          "Natural Grocers": 0.01722249609743033,
+          "Target": 0.011186111353108246,
+          "The Fresh Market": 0.004250993234263522,
+          "Walmart Inc.": 0.4173982222926542,
+          "Whole Foods (Amazon)": 0.02520547706155231,
+          "Unbranded in OSM": 0.14886863958758423,
+          "Other proposed sites": 0.12401374440656125
+        },
+        "share_b2": {
+          "ALDI": 0.044191555449795576,
+          "Grocery Outlet": 0.0008368958394236262,
+          "Harps": 0.1987519647394573,
+          "Natural Grocers": 0.014836730447481968,
+          "Target": 0.008871785850005027,
+          "The Fresh Market": 0.00220921971889383,
+          "Walmart Inc.": 0.3944689093174072,
+          "Whole Foods (Amazon)": 0.022188879426407942,
+          "Unbranded in OSM": 0.18676041140167873,
+          "Other proposed sites": 0.12688364780944864
+        },
+        "shift_usd": {
+          "ALDI": [
+            738796,
+            1062700
+          ],
+          "Grocery Outlet": [
+            14851,
+            34800
+          ],
+          "Harps": [
+            3056633,
+            3958073
+          ],
+          "Natural Grocers": [
+            256672,
+            341125
+          ],
+          "Target": [
+            151938,
+            221440
+          ],
+          "The Fresh Market": [
+            40741,
+            89589
+          ],
+          "Walmart Inc.": [
+            6390955,
+            8067812
+          ],
+          "Whole Foods (Amazon)": [
+            387676,
+            504968
+          ],
+          "Unbranded in OSM": [
+            2283728,
+            3580732
+          ]
+        },
+        "tier": 2,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.3555,
+              0.3699
+            ],
+            "comp": [
+              0.5806,
+              0.6037
+            ],
+            "others_usd": [
+              9085047,
+              11968795
+            ],
+            "warehouse": [
+              0.0408,
+              0.0495
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1953,
+              0.1996
+            ],
+            "comp": [
+              0.8004,
+              0.8047
+            ],
+            "others_usd": [
+              12591046,
+              15867481
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0458,
+              0.0552
+            ],
+            "comp": [
+              0.9448,
+              0.9542
+            ],
+            "others_usd": [
+              14783243,
+              18917311
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.19,
+          0.1957
+        ],
+        "walmart_supercenter_own": [
+          0.3595,
+          0.3716
+        ]
+      },
+      {
+        "rank": 9,
+        "place": "Fayetteville",
+        "spend_lo": 15536051,
+        "spend_hi": 19703176,
+        "spend_text": "$16\u201320 million a year",
+        "alone_lo": 17231813,
+        "alone_hi": 21577374,
+        "from_proposed": [
+          0.0904,
+          0.1008
+        ],
+        "pop_served": 0,
+        "spend_hi_moe_b15": 1505768,
+        "exp_hh": [
+          3091,
+          3221
+        ],
+        "hh_3mi": 7841,
+        "agg_inc_3mi": 825012100,
+        "agg_inc_3mi_moe": 122986795,
+        "hh_3to5mi": 26412,
+        "pop_3mi": 17615,
+        "growth_3mi": 1084,
+        "growth_3mi_moe": 1029,
+        "growth_reached": [
+          78,
+          315
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.455,
+        "share_b15": {
+          "ALDI": 0.05937502407930733,
+          "Grocery Outlet": 0.0016907392445572715,
+          "Harps": 0.17342319618084498,
+          "Natural Grocers": 0.03224434790344066,
+          "Target": 0.03302469857492432,
+          "The Fresh Market": 0.005459874322280628,
+          "Walmart Inc.": 0.4547375004102339,
+          "Whole Foods (Amazon)": 0.04066049249575901,
+          "Unbranded in OSM": 0.09857997534396169,
+          "Other proposed sites": 0.10080415144469011
+        },
+        "share_b2": {
+          "ALDI": 0.05102113050493556,
+          "Grocery Outlet": 0.0008119500988432751,
+          "Harps": 0.1625058272869825,
+          "Natural Grocers": 0.04394166866946526,
+          "Target": 0.0634488393227861,
+          "The Fresh Market": 0.003243517337129357,
+          "Walmart Inc.": 0.4564636540272949,
+          "Whole Foods (Amazon)": 0.05377536370991268,
+          "Unbranded in OSM": 0.07498121684367803,
+          "Other proposed sites": 0.08980683219897237
+        },
+        "shift_usd": {
+          "ALDI": [
+            832016,
+            1142277
+          ],
+          "Grocery Outlet": [
+            13514,
+            33057
+          ],
+          "Harps": [
+            2632953,
+            3318174
+          ],
+          "Natural Grocers": [
+            489294,
+            846639
+          ],
+          "Target": [
+            489620,
+            1179668
+          ],
+          "The Fresh Market": [
+            55975,
+            110058
+          ],
+          "Walmart Inc.": [
+            7065818,
+            8992815
+          ],
+          "Whole Foods (Amazon)": [
+            627821,
+            1050193
+          ],
+          "Unbranded in OSM": [
+            1227062,
+            1908991
+          ]
+        },
+        "tier": 2,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.3603,
+              0.3779
+            ],
+            "comp": [
+              0.5436,
+              0.5452
+            ],
+            "others_usd": [
+              8470234,
+              10710361
+            ],
+            "warehouse": [
+              0.0769,
+              0.0961
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1643,
+              0.1737
+            ],
+            "comp": [
+              0.8263,
+              0.8357
+            ],
+            "others_usd": [
+              12836936,
+              16466338
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0519,
+              0.0598
+            ],
+            "comp": [
+              0.9402,
+              0.9481
+            ],
+            "others_usd": [
+              14606885,
+              18680332
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.1713,
+          0.1961
+        ],
+        "walmart_supercenter_own": [
+          0.3662,
+          0.3801
+        ]
+      },
+      {
+        "rank": 10,
+        "place": "Bentonville",
+        "spend_lo": 15275177,
+        "spend_hi": 19612581,
+        "spend_text": "$15\u201320 million a year",
+        "alone_lo": 19085342,
+        "alone_hi": 26722474,
+        "from_proposed": [
+          0.1964,
+          0.233
+        ],
+        "pop_served": 0,
+        "spend_hi_moe_b15": 1358875,
+        "exp_hh": [
+          2672,
+          2769
+        ],
+        "hh_3mi": 10726,
+        "agg_inc_3mi": 1497034600,
+        "agg_inc_3mi_moe": 156891556,
+        "hh_3to5mi": 14723,
+        "pop_3mi": 30136,
+        "growth_3mi": 8679,
+        "growth_3mi_moe": 1306,
+        "growth_reached": [
+          1824,
+          2262
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.445,
+        "share_b15": {
+          "ALDI": 0.060085645754262174,
+          "Grocery Outlet": 0.001201673353388391,
+          "Harps": 0.1516175778335799,
+          "Natural Grocers": 0.0044061499547252145,
+          "Target": 0.0069858704406640095,
+          "The Fresh Market": 0.009930239113022434,
+          "Walmart Inc.": 0.444605080138017,
+          "Whole Foods (Amazon)": 0.015417360113817852,
+          "Unbranded in OSM": 0.1152586549689827,
+          "Other proposed sites": 0.19049174832954044
+        },
+        "share_b2": {
+          "ALDI": 0.05368799518720439,
+          "Grocery Outlet": 0.00048238091898939665,
+          "Harps": 0.14612974454176908,
+          "Natural Grocers": 0.002263608118355592,
+          "Target": 0.004511664219583789,
+          "The Fresh Market": 0.007041908490286994,
+          "Walmart Inc.": 0.4624006272291349,
+          "Whole Foods (Amazon)": 0.010418677455422024,
+          "Unbranded in OSM": 0.08554025745733974,
+          "Other proposed sites": 0.22752313638191404
+        },
+        "shift_usd": {
+          "ALDI": [
+            850845,
+            1120561
+          ],
+          "Grocery Outlet": [
+            7390,
+            21982
+          ],
+          "Harps": [
+            2277301,
+            2806950
+          ],
+          "Natural Grocers": [
+            34608,
+            79588
+          ],
+          "Target": [
+            71405,
+            130142
+          ],
+          "The Fresh Market": [
+            112506,
+            187341
+          ],
+          "Walmart Inc.": [
+            6779995,
+            9068989
+          ],
+          "Whole Foods (Amazon)": [
+            164172,
+            286903
+          ],
+          "Unbranded in OSM": [
+            1334623,
+            2129403
+          ]
+        },
+        "tier": 2,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4107,
+              0.4391
+            ],
+            "comp": [
+              0.5376,
+              0.5561
+            ],
+            "others_usd": [
+              8495182,
+              10543592
+            ],
+            "warehouse": [
+              0.0233,
+              0.0331
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1431,
+              0.1491
+            ],
+            "comp": [
+              0.8509,
+              0.8569
+            ],
+            "others_usd": [
+              12997876,
+              16805631
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0533,
+              0.0597
+            ],
+            "comp": [
+              0.9403,
+              0.9467
+            ],
+            "others_usd": [
+              14363675,
+              18566590
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.1479,
+          0.1927
+        ],
+        "walmart_supercenter_own": [
+          0.4049,
+          0.4199
         ]
       }
     ]
@@ -2442,15 +2813,31 @@
   "parcels": {
     "sites_searched": [
       1,
+      2,
       3,
+      4,
       5,
       6,
-      9
+      7
     ],
     "by_site": {
       "1": {
-        "parcels_commercial_or_agricultural_within_1mi": 104,
-        "commercially_usable": 32,
+        "parcels_commercial_or_agricultural_within_1mi": 69,
+        "commercially_usable": 4,
+        "busiest_road_within_1mi": {
+          "aadt": 9348,
+          "road": "a city street"
+        },
+        "with_aadt_20000_within_500ft": 0,
+        "size_fits": 0,
+        "candidates": 0,
+        "lower_traffic_candidates": 4,
+        "shortlisted": 0,
+        "lower_traffic_shown": 4
+      },
+      "2": {
+        "parcels_commercial_or_agricultural_within_1mi": 131,
+        "commercially_usable": 33,
         "busiest_road_within_1mi": {
           "aadt": 11895,
           "road": "AR 12"
@@ -2463,58 +2850,70 @@
         "lower_traffic_shown": 5
       },
       "3": {
-        "parcels_commercial_or_agricultural_within_1mi": 98,
-        "commercially_usable": 56,
+        "parcels_commercial_or_agricultural_within_1mi": 106,
+        "commercially_usable": 51,
         "busiest_road_within_1mi": {
-          "aadt": 24620,
-          "road": "AR 265"
+          "aadt": 23565,
+          "road": "AR 112"
         },
-        "with_aadt_20000_within_500ft": 39,
-        "size_fits": 27,
+        "with_aadt_20000_within_500ft": 23,
+        "size_fits": 19,
+        "candidates": 9,
+        "shortlisted": 9,
+        "lower_traffic_shown": 0
+      },
+      "4": {
+        "parcels_commercial_or_agricultural_within_1mi": 133,
+        "commercially_usable": 55,
+        "busiest_road_within_1mi": {
+          "aadt": 23565,
+          "road": "AR 102"
+        },
+        "with_aadt_20000_within_500ft": 28,
+        "size_fits": 22,
         "candidates": 15,
         "shortlisted": 10,
         "lower_traffic_shown": 0
       },
       "5": {
-        "parcels_commercial_or_agricultural_within_1mi": 342,
-        "commercially_usable": 271,
+        "parcels_commercial_or_agricultural_within_1mi": 145,
+        "commercially_usable": 111,
         "busiest_road_within_1mi": {
-          "aadt": 35265,
-          "road": "Elm Springs Rd"
+          "aadt": 11895,
+          "road": "AR 102"
         },
-        "with_aadt_20000_within_500ft": 102,
-        "size_fits": 65,
-        "candidates": 21,
-        "shortlisted": 10,
-        "lower_traffic_shown": 0
+        "with_aadt_20000_within_500ft": 0,
+        "size_fits": 0,
+        "candidates": 0,
+        "lower_traffic_candidates": 23,
+        "shortlisted": 0,
+        "lower_traffic_shown": 5
       },
       "6": {
-        "parcels_commercial_or_agricultural_within_1mi": 185,
-        "commercially_usable": 101,
+        "parcels_commercial_or_agricultural_within_1mi": 322,
+        "commercially_usable": 53,
         "busiest_road_within_1mi": {
-          "aadt": 12943,
-          "road": "US 71"
+          "aadt": 23862,
+          "road": "AR 16"
         },
-        "with_aadt_20000_within_500ft": 0,
-        "size_fits": 0,
-        "candidates": 0,
-        "lower_traffic_candidates": 41,
-        "shortlisted": 0,
-        "lower_traffic_shown": 5
+        "with_aadt_20000_within_500ft": 3,
+        "size_fits": 1,
+        "candidates": 1,
+        "shortlisted": 1,
+        "lower_traffic_shown": 0
       },
-      "9": {
-        "parcels_commercial_or_agricultural_within_1mi": 129,
-        "commercially_usable": 13,
+      "7": {
+        "parcels_commercial_or_agricultural_within_1mi": 171,
+        "commercially_usable": 60,
         "busiest_road_within_1mi": {
-          "aadt": 18455,
-          "road": "W Mount Comfort Rd"
+          "aadt": 44697,
+          "road": "AR 16"
         },
-        "with_aadt_20000_within_500ft": 0,
-        "size_fits": 0,
-        "candidates": 0,
-        "lower_traffic_candidates": 6,
-        "shortlisted": 0,
-        "lower_traffic_shown": 5
+        "with_aadt_20000_within_500ft": 46,
+        "size_fits": 31,
+        "candidates": 14,
+        "shortlisted": 10,
+        "lower_traffic_shown": 0
       }
     },
     "assessed_to_appraised_median": 0.2,

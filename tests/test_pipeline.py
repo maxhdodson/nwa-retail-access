@@ -49,8 +49,8 @@ def test_near_count_counts_store_projects_only():
     stores = [x for x in PP["projects"] if x["status"] in ("approved", "announced")]
     assert PP["store_projects_located"] == len(stores) == 5
     near = [x for x in stores if x["nearest_site_mi"] <= 2]
-    assert PP["store_projects_near"] == len(near) == 3 and PP["approved_near"] == 3
-    assert [(n["site"], round(n["mi"], 1)) for n in PP["near"]] == [(3, 1.4), (8, 1.6), (2, 1.9)]
+    assert PP["store_projects_near"] == len(near) == 2 and PP["approved_near"] == 2
+    assert [(n["site"], round(n["mi"], 1)) for n in PP["near"]] == [(5, 0.9), (1, 1.5)]
     assert [n["id"] for n in PP["not_located"]] == ["P9"]
 
 
@@ -75,17 +75,17 @@ def test_page_layer_markers_and_wording():
     assert "9 rows (7 store projects" in PAGE
     assert "Grocery pipeline (since 2024)" in PAGE and "pdot s-land-only" in PAGE
     sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
-    assert "3 of 5" in sec and "small sample" in sec and "not proof" in sec and "validat" not in sec.lower()
+    assert "2 of 5" in sec and "small sample" in sec and "not proof" in sec and "validat" not in sec.lower()
 
 
 def test_site_cards_name_the_nearby_project():
     sites = json.loads(re.search(r"SITES = (\[.*?\]), HAS3D", PAGE).group(1).replace("<\\/", "</"))
     noted = {s["rank"] for s in sites if "pipe-note" in s["card"]}
-    assert noted == {3, 8, 2}
+    assert noted == {5, 1}
 
 
 def test_readme_section_and_unplaced_project():
-    assert "**Where grocers are already building.**" in README and "**3 of 5**" in README
+    assert "**Where grocers are already building.**" in README and "**2 of 5**" in README
     assert "couldn't be placed on a map" in README and "grocery_pipeline.csv" in README
     assert "validated" not in README.split("**Where grocers are already building.**")[1].split("\n")[0]
 
@@ -93,18 +93,20 @@ def test_readme_section_and_unplaced_project():
 def test_sensitivity_run_is_reported_and_consistent():
     sv = PP["sensitivity"]
     assert sv["added"] == sorted(P.loc[(P["status"] == "approved") & P["lat"].notna(), "id"])
-    assert sv["pop_beyond_before"] == S["tracts"]["pop_beyond_cutoff"] and sv["top10_pop_before"] == S["site_selection"]["top10_pop_served"]
+    # community reach side: the access-first comparison set
+    assert sv["pop_beyond_before"] == S["tracts"]["pop_beyond_cutoff"] and sv["top10_pop_before"] == S["access_first"]["top10_pop_served"]
     assert sv["sites_kept"] + sv["sites_new"] == len(sv["top10_after"]) == 10
     assert sum(p["pop_now_within"] for p in sv["per_site"]) == sv["top10_pop_before"] - sum(p["pop_still_beyond"] for p in sv["per_site"])
+    assert sv["pop_nearer_within"] + sv["pop_nearer_still_beyond"] == sv["pop_nearer_store"]  # QA pass 43
+    # business side: the same selection rerun with the approved projects open
+    bz = sv["business"]
+    assert bz["sites_kept"] + len(bz["dropped"]) == len(bz["top10_after"]) == 10
     sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
     assert "projects with planning approval as open stores" in sec and "approved projects" not in sec
-    assert f"So {sv['pop_beyond_after']:,} residents stay beyond it" in sec and f"{sv['top10_pop_after']:,} residents they reach" in sec
-    assert sv["pop_nearer_within"] + sv["pop_nearer_still_beyond"] == sv["pop_nearer_store"]  # QA pass 43
-    assert f"{sv['pop_nearer_within']:,} who already have one within the cutoff" in sec
-    assert f"{sv['pop_nearer_still_beyond']:,} who come nearer but stay beyond it" in sec
+    assert f"keeps {bz['sites_kept']} of the 10 sites" in sec
+    assert f"from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}" in sec
     rd = README.split("**Sensitivity run:**")[1].split("\n")[0]
-    assert f"{sv['pop_nearer_store']:,} residents" in rd and f"{sv['pop_nearer_still_beyond']:,} in" in rd
-    assert "who are already within the cutoff" not in rd
+    assert f"keeps {bz['sites_kept']} of the 10 sites" in rd
 
 
 def test_sensitivity_recomputes_independently():

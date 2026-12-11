@@ -110,23 +110,23 @@ def tract_popup(r) -> str:
 
 
 def site_card(r) -> str:
-    """Details card for a candidate site: the same card in the 2D map and the 3D view."""
-    near = r["near_store"]
-    near = "No name in OSM" if not near or near == "(unnamed)" else html.escape(near)
-    facts = [("New residents reached", f"{int(r['pop_served']):,}"),
-             ("Households with no car", f"{int(r['nocar_hh']):,}"),
-             ("Residents below poverty", f"{int(r['pov_pop']):,}"),
-             ("Nearest store today", f"{near}, {r['store_mi']:.1f} mi")]
-    rows = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
-    return (f'<h3><span class="chip">{int(r["rank"])}</span>Site #{int(r["rank"])}: {html.escape(r["place"])}</h3>'
-            f'<dl class="facts">{rows}</dl>'
-            "<p class='muted'>Counts only people a higher-ranked site doesn't already reach. "
-            "<span class='only2d-ui'>The dashed ring is the 1-mile reach.</span>"
-            "<span class='only3d-ui'>The solid navy circle is the 1-mile reach.</span></p>")
+    """Details card header for a candidate site: the same card in the 2D map and the 3D view."""
+    return f'<h3><span class="chip">{int(r["rank"])}</span>Site #{int(r["rank"])}: {html.escape(r["place"])}</h3>'
+
+
+def reach_line(r) -> str:
+    """Community reach, secondary (Max): one line per card, counted for this site alone."""
+    n = int(r["pop_served"])
+    what = (f"also brings {n:,} residents who now live beyond the USDA grocery-access cutoff within it"
+            f"{f', {int(r.nocar_hh):,} households without a car among them' if int(r['nocar_hh']) else ''}"
+            if n else "brings no one who lives beyond the USDA grocery-access cutoff today within it")
+    return (f"<p class='reach'><b>Community reach:</b> {what}.</p>"
+            "<p class='fine'><span class='only2d-ui'>The dashed ring is the 1-mile cutoff in town.</span>"
+            "<span class='only3d-ui'>The solid navy circle is the 1-mile cutoff in town.</span></p>")
 
 
 # --------------------------------------------------------------------------
-# Market lens (src/market.py): the same sites, scored on estimated demand.
+# Market screen (src/market.py): the sites, scored on estimated demand.
 # Every modelled figure is a directional estimate; dollar figures are ranges.
 # --------------------------------------------------------------------------
 
@@ -155,7 +155,7 @@ def plain_money(lo: float, hi: float) -> str:
 
 def market_card(m: dict, n: int) -> str:
     shares = sorted(m["share_b15"].items(), key=lambda kv: -kv[1])
-    bar = lambda k, v: (f'<div><span class="who">{html.escape(k)}{"" if k == "Unbranded in OSM" else " stores"}</span>'
+    bar = lambda k, v: (f'<div><span class="who">{html.escape(k)}{"" if k in ("Unbranded in OSM", "Other proposed sites") else " stores"}</span>'
                         f'<span class="bar"><i style="width:{v * 100:.0f}%"></i></span><b>{v:.0%}</b></div>')
     shown = [kv for kv in shares if kv[1] >= 0.0005]
     bars = "".join(bar(k, v) for k, v in shown[:3])
@@ -167,11 +167,14 @@ def market_card(m: dict, n: int) -> str:
     wh = cn[OWN_LEAD]["warehouse"]
     inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
     inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
-    facts = [("Rank", f"Market M{m['market_rank']} &middot; Access A{m['access_rank']} &middot; {TIERS[m['tier']]}"),
+    runs = m.get("runs_selected")
+    facts = [("Rank", f"#{m['rank']} of {n} &middot; {TIERS[m['tier']]}"),
              ("Spending captured", m["spend_text"]),
              ("Households expected to shop here", num_range(*m["exp_hh"])),
              ("Within 3 drive miles", f"{m['hh_3mi']:,} households, {plain_money(inc_lo, inc_hi)} income a year"),
-             ("Population growth reached", f"{signed_range(*m['growth_reached'])} residents")]
+             ("Population growth reached", f"{signed_range(*m['growth_reached'])} residents"),
+             ("Nearest full grocery store today", f"{m['near_store']}, {m['store_mi']:.1f} mi"),
+             *([("Model runs that pick it", f"{runs[0]} of {runs[1]}")] if runs else [])]
     rows = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
     return (f'<section class="mkt"><h4>Market potential <span class="est">Estimate (directional)</span></h4>'
             f'<dl class="facts">{rows}</dl>'
@@ -191,7 +194,9 @@ def market_card(m: dict, n: int) -> str:
             "the area and from other channels, which it can't see, so against a real store's total the own-store "
             "share is likely too high. Within what it moves between stores, Huff splits the draw in proportion to "
             "existing shopping, so it likely understates the part a chain's new store takes from its own stores. "
-            f"Neither is a bound.</p></details><p class='fine'>Context, not additive: {pct_range(m['beyond_share'])} of the "
+            f"Neither is a bound. All {n} proposed sites are counted as built, so {pct_range(m['from_proposed'])} "
+            "of this site's spending captured comes from the other proposed sites; it is in the Other operators "
+            f"column.</p></details><p class='fine'>Context, not additive: {pct_range(m['beyond_share'])} of the "
             "spending captured comes from residents who live beyond the USDA grocery-access cutoff today.</p>"
             "</section>")
 
@@ -396,28 +401,19 @@ def pipeline_section(pp: dict, places: dict) -> str:
     far_t = "; ".join(f"{html.escape(x['city'])}, {x['nearest_site_mi']:.1f} mi from #{x['nearest_site']} "
                       f"({lower1(pipe_status(x))})" for x in sorted(far, key=lambda x: x["nearest_site_mi"]))
     sv = pp.get("sensitivity")
-    sens = "" if not sv else (  # reconciled with the "near" claim above (Master; Design M8.2: "planning approval")
-        f"""
-      <p><b>Counting the {len(sv['added'])} projects with planning approval as open stores changes none of the
-         results.</b> The {pp['store_projects_near']} near our sites are {pp['near'][0]['mi']:.1f} to
-         {pp['near'][-1]['mi']:.1f} miles away, but none of the {len(sv['added'])} brings any neighborhood that is
-         beyond the cutoff today within a mile of a store. So {sv['pop_beyond_after']:,} residents stay beyond it,
-         {sv['low_access_tracts_after']} tracts stay low access, and the top 10 sites and the
-         {sv['top10_pop_after']:,} residents they reach are unchanged. The new stores would bring a nearer store to
-         {sv['pop_nearer_store']:,} people: {sv['pop_nearer_within']:,} who already have one within the cutoff, and
-         {sv['pop_nearer_still_beyond']:,} who come nearer but stay beyond it.</p>"""
-        if sv["pop_beyond_after"] == sv["pop_beyond_before"] and sv["sites_kept"] == 10 and not sv["sites_new"] else
-        f"""
-      <p><b>Counting the {len(sv['added'])} projects with planning approval as open stores</b> moves residents
-         beyond the cutoff from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}, and
-         {sv['sites_kept']} of the top 10 sites stay.</p>""")
+    bz = (sv or {}).get("business")
+    sens = "" if not (sv and bz) else f"""
+      <p><b>Counting the {len(sv['added'])} projects with planning approval as open stores</b>, the model keeps
+         {bz['sites_kept']} of the {len(bz['top10_after'])} sites{
+         '' if not bz['dropped'] else ' (' + ', '.join(f'#{d}' for d in bz['dropped']) + ' is replaced)'}.
+         Residents beyond the USDA cutoff go from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}.</p>"""
     return f"""
       <h3>Where grocers are already building</h3>
       <p>Since 2024, {pp['store_projects_located']} new grocery store projects with a known location have been
          announced or approved in the two counties. <b>{pp['store_projects_near']} of {pp['store_projects_located']}</b>
-         are within {pp['near_mi']:g} miles of one of our candidate sites, and all {pp['approved_near']} have planning approval: {near}. The others are farther out: {far_t}.
-         Five projects is a small sample, and our sites were chosen to reach people far from today's stores, so a
-         project near one is consistent with the method, not proof of it. Turn on <b>Grocery pipeline</b> in the map's
+         are within {pp['near_mi']:g} miles of one of our candidate sites ({pp['approved_near']} with planning approval): {near}. The others are farther out: {far_t}.
+         A few projects are a small sample, so a project near one of our sites is consistent with the method, not
+         proof of it. Turn on <b>Grocery pipeline</b> in the map's
          layers to see them all.</p>{sens}
       <p class="src">Projects from city planning decisions and local news, compiled from public documents only;
          links and dates for each are in
@@ -438,54 +434,12 @@ def short_money(lo: float, hi: float) -> str:
 
 
 def market_item(m: dict, pc: dict | None = None) -> str:
-    both = '<em class="both">Strong on both</em>' if m["both"] else ""
-    return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
-            f'{" data-both" if m["both"] else ""}><span class="chip">{m["access_rank"]}</span>'
-            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>{short_money(m["spend_lo"], m["spend_hi"])} '
+    return (f'<li><button type="button" data-rank="{m["rank"]}" aria-current="false">'
+            f'<span class="chip">{m["rank"]}</span>'
+        f'<span class="txt"><b>{html.escape(m["place"])}</b><small>{short_money(m["spend_lo"], m["spend_hi"])} '
             f'a year &middot; {pct_range(m["cannibalization"][OWN_LEAD]["own"])} own-store &middot; '
-            f'{signed_range(*m["growth_reached"])} residents &middot; {parcel_line(pc, m["access_rank"])}'
+            f'{signed_range(*m["growth_reached"])} residents &middot; {parcel_line(pc, m["rank"])}'
             '</small></span><span class="chev" aria-hidden="true"></span></button></li>')
-
-
-def market_scatter(mk: dict, sites) -> str:
-    """2x2 view: access (new residents reached) against market potential (spending, with its range)."""
-    pts = [(m, int(sites.loc[sites["rank"] == m["access_rank"], "pop_served"].iloc[0])) for m in mk["sites"]]
-    W, H, l, r, t, b = 328, 236, 34, 12, 16, 40
-    # zoomed to the data (a scatter needs no zero baseline); even-thousand and even-million ticks
-    xmin = int((min(p for _, p in pts) - 500) // 2000 * 2000)
-    xmax = int(-(-(max(p for _, p in pts) + 500) // 2000) * 2000)
-    ylo = int(min(m["spend_lo"] for m, _ in pts) // 2e6 * 2)
-    yhi = int(-(-max(m["spend_hi"] for m, _ in pts) // 2e6) * 2)
-    X = lambda v: l + (W - l - r) * (v - xmin) / (xmax - xmin)
-    Y = lambda v: t + (H - t - b) * (1 - (v / 1e6 - ylo) / (yhi - ylo))
-    mid = lambda m: (m["spend_lo"] + m["spend_hi"]) / 2
-    import statistics
-    mx, my = statistics.median(p for _, p in pts), statistics.median(mid(m) for m, _ in pts)
-    g = []
-    for v in range(xmin, xmax + 1, 2000):
-        g.append(f'<text x="{X(v):.1f}" y="{H - b + 14}" text-anchor="middle">{v:,}</text>')
-    for v in range(ylo, yhi + 1, 4 if yhi - ylo > 10 else 2):
-        g.append(f'<line x1="{l}" x2="{W - r}" y1="{Y(v * 1e6):.1f}" y2="{Y(v * 1e6):.1f}" class="grid"/>'
-                 f'<text x="{l - 6}" y="{Y(v * 1e6) + 3.5:.1f}" text-anchor="end">{v}</text>')
-    g.append(f'<line x1="{X(mx):.1f}" x2="{X(mx):.1f}" y1="{t}" y2="{H - b}" class="med"/>'
-             f'<line x1="{l}" x2="{W - r}" y1="{Y(my):.1f}" y2="{Y(my):.1f}" class="med"/>'
-             f'<text x="{W - r}" y="{t - 4}" text-anchor="end" class="q">Strong on both</text>')
-    for m, p in sorted(pts, key=lambda q: -q[0]["access_rank"]):
-        x, y = X(p), Y(mid(m))
-        lab = (f'Site #{m["access_rank"]}, {html.escape(m["place"])}: {p:,} new residents reached, '
-               f'spending captured {m["spend_text"]} (estimate)')
-        g.append(f'<g class="pt{" both" if m["both"] else ""}" data-rank="{m["access_rank"]}" tabindex="0" '
-                 f'role="button" aria-label="{lab}"><title>{lab}</title>'
-                 f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{Y(m["spend_lo"]):.1f}" y2="{Y(m["spend_hi"]):.1f}" class="wh"/>'
-                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="9"/><text x="{x:.1f}" y="{y + 3.5:.1f}" '
-                 f'text-anchor="middle">{m["access_rank"]}</text></g>')
-    return (f'<figure class="scatter"><svg viewBox="0 0 {W} {H}" role="group" aria-label="Access against market '
-            f'potential for the 10 sites">{"".join(g)}'
-            f'<text x="{(l + W - r) / 2:.0f}" y="{H - 6}" text-anchor="middle" class="ax">New residents reached '
-            f'(people) &#8594;</text><text transform="translate(10 {(t + H - b) / 2:.0f}) rotate(-90)" '
-            f'text-anchor="middle" class="ax">Spending captured, million $ a year</text></svg>'
-            '<figcaption>Each dot carries its site number. Bars show the estimate range; dashed lines are the '
-            'medians.</figcaption></figure>')
 
 
 TITLE = "Where should the next grocery store go in Northwest Arkansas?"
@@ -493,27 +447,26 @@ SUBTITLE = "Market potential, competition, buildable land, and who each site wou
 
 
 def business_lead(s: dict) -> str:
-    """Page lead, business-first: the market ranking and the land, then community reach below."""
+    """Page lead: the one ranking (spending captured), the land, then community reach as a short note."""
     mk, pc = s.get("market"), s.get("parcels")
     if not mk:
         return ""
-    ms = sorted(mk["sites"], key=lambda m: m["market_rank"])
-    a = [m for m in ms if m["tier"] == 1]
+    ms = sorted(mk["sites"], key=lambda m: m["rank"])
+    tot = plain_money(sum(m["spend_lo"] for m in ms), sum(m["spend_hi"] for m in ms))
     rows = "".join(
-        f"<tr><td>{TIERS[m['tier']]}</td><td>#{m['access_rank']} {html.escape(m['place'])}"
-        f"{' <em class=both>Strong on both</em>' if m['both'] else ''}</td>"
-        f"<td>{plain_money(m['spend_lo'], m['spend_hi'])}</td><td>{signed_range(*m['growth_reached'])}</td>"
-        f"<td>{parcel_line(pc, m['access_rank'])}</td></tr>" for m in ms)
+        f"<tr><td>#{m['rank']}</td><td>{html.escape(m['place'])}</td><td>{TIERS[m['tier']]}</td>"
+        f"<td>{m['spend_text']}</td><td>{signed_range(*m['growth_reached'])}</td>"
+        f"<td>{parcel_line(pc, m['rank'])}</td></tr>" for m in ms)
     return f"""
-      <p>Ten candidate sites for a new full grocery store in Benton and Washington counties, screened two ways.
-         <b>Market potential</b> estimates the <b>spending captured</b> at each site (the part of area residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)), how fast its
-         area is growing and whose shoppers it would draw; near the leaders, a parcel screen shortlists commercially
-         zoned land on busy roads. <b>Community reach</b> counts the people beyond the USDA grocery-access cutoff
-         each site would bring within a mile of a store: underserved demand, and the case behind public incentives
-         for a new store. {len(a)} sites lead on market potential, and {len(mk['both_lenses'])} are strong on
-         both.</p>
-      <h3 id="market-potential">Market potential</h3>
-      <table><thead><tr><th>Tier</th><th>Site</th><th>Spending captured a year
+      <p>The {len(ms)} sites in Benton and Washington counties with the most <b>spending captured</b> in the model:
+         the part of area residents' food-at-home spending that a Huff store-choice model assigns to a new store, a
+         year (estimate; residents' spending, not money a store would take in). The model picks them one at a time
+         from {s['site_selection']['candidates_evaluated']:,} points on a half-mile grid, each as an independent new
+         store competing with today's stores and with the sites picked before it, so two sites never count the same
+         spending twice. Each site is shown with all {len(ms)} built: together they capture an estimated {tot}.
+         Near the Tier A sites, a parcel screen shortlists commercially zoned land on busy roads.</p>
+      <h3 id="market-potential">The {len(ms)} sites</h3>
+      <table><thead><tr><th>Rank</th><th>Site</th><th>Tier</th><th>Spending captured
         (estimate)</th><th>Population growth reached</th><th>Land nearby</th></tr></thead><tbody>{rows}</tbody></table>
       <p class="src">Estimates: Huff model over OSM drive distance, uncalibrated, at two distance-decay values and two
          spending levels (BLS Consumer Expenditure Survey 2025 by income). Spending is residents' food-at-home
@@ -535,19 +488,18 @@ def parcel_line(pc: dict | None, rank: int) -> str:
 
 
 def shortlist(mk: dict, pc: dict | None) -> str:
-    """Overview lead: the sites the parcel screen searched (Tier A plus strong on both), in market order."""
+    """Overview lead: the sites the parcel screen searched (Tier A), in rank order."""
     searched = {int(k) for k in (pc or {}).get("by_site", {})}
-    ms = sorted((m for m in mk["sites"] if m["access_rank"] in searched), key=lambda m: m["market_rank"])
+    ms = sorted((m for m in mk["sites"] if m["rank"] in searched), key=lambda m: m["rank"])
     if not ms:
         return ""
     rows = "".join(
-        f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"><span class="chip">'
-        f'{m["access_rank"]}</span><span class="txt"><b>{html.escape(m["place"])}'
-        f'{"<em class=both>Strong on both</em>" if m["both"] else ""}</b><small>{TIERS[m["tier"]]} &middot; '
-        f'{plain_money(m["spend_lo"], m["spend_hi"])} a year (est.) &middot; {parcel_line(pc, m["access_rank"])}</small></span>'
+        f'<li><button type="button" data-rank="{m["rank"]}" aria-current="false"><span class="chip">'
+        f'{m["rank"]}</span><span class="txt"><b>{html.escape(m["place"])}</b><small>{TIERS[m["tier"]]} &middot; '
+        f'{plain_money(m["spend_lo"], m["spend_hi"])} a year (est.) &middot; {parcel_line(pc, m["rank"])}</small></span>'
         '<span class="chev" aria-hidden="true"></span></button></li>' for m in ms)
     return (f'<h4 class="short-h">Shortlist: {len(ms)} sites with land searched</h4><ol class="sites short">{rows}</ol>'
-            "<p class='muted'>Tier A plus any site strong on both lenses. Candidate parcels are commercially zoned, "
+            "<p class='muted'>The Tier A sites. Candidate parcels are commercially zoned, "
             "2.5+ acres, near a road carrying 20,000+ vehicles a day; open a site for its list.</p>")
 
 
@@ -556,39 +508,48 @@ def market_parts(s: dict, sites) -> dict | None:
     if not mk:
         return None
     n = len(mk["sites"])
+    extra = sites.set_index("rank")
+    for m in mk["sites"]:  # nearest store and robustness come from the site table
+        r = extra.loc[m["rank"]]
+        near = r["near_store"]
+        m["near_store"] = "a store with no name in OSM" if not near or near == "(unnamed)" else html.escape(near)
+        m["store_mi"] = float(r["store_mi"])
+        if "runs_selected" in extra.columns:
+            m["runs_selected"] = (int(r["runs_selected"]), s["site_selection"]["robustness"]["n_runs"])
     cg = mk["growth"]["county_estimates_v2025"]["Both counties"]
     reg = mk["region_food_at_home"]
-    both = [m for m in mk["sites"] if m["both"]]
-    names = ", ".join(f"#{m['access_rank']} {html.escape(m['place'])}" for m in both)
-    kpis = (f'<div class="kpis only-market"><div><b>{plain_money(reg["lo"], reg["hi"])}</b><span>residents\' '
+    tot = plain_money(sum(m["spend_lo"] for m in mk["sites"]), sum(m["spend_hi"] for m in mk["sites"]))
+    rb = s["site_selection"]["robustness"]
+    kpis = (f'<div class="kpis"><div><b>{tot}</b><span>captured by the {n} sites a year</span>'
+            f'<em>Estimate</em></div><div><b>{plain_money(reg["lo"], reg["hi"])}</b><span>residents\' '
             f'food-at-home spending a year</span><em>Estimate</em></div><div><b>+{cg["growth_pct"]:.0%}</b><span>people '
-            f'since 2020 (Census, to July 2025)</span></div><div><b>{len(both)} of {n}</b><span>sites strong on '
-            'both lenses</span></div></div>')
+            f'since 2020 (Census, to July 2025)</span></div></div>')
     intro = (f"<p class='lede'>{SUBTITLE}.</p>"
-             "<p>Ten candidate sites, screened the way a retailer's site-selection team would: <b>spending captured</b>, "
-             "how fast each area is growing, whose shoppers it would draw, and commercially zoned land on a busy road "
-             "nearby. Spending captured is the part of area residents' food-at-home spending a Huff store-choice model "
-             "assigns to a new store, a year: an estimate, not money a store would take in. Every figure is a "
-             "directional estimate.</p>"
-             + shortlist(mk, s.get("parcels")) + market_scatter(mk, sites) +
-             f"<p>The two lenses agree only loosely (rank correlation {mk['spearman_access_vs_market']:.2f} across "
-             f"{n} sites). Need is greatest where people are far from stores; spending is greatest where many "
-             f"households live close together. Strong on both: {names}.</p>"
+             f"<p>The {n} sites with the most <b>spending captured</b>: the part of area residents' food-at-home "
+             "spending a Huff store-choice model assigns to a new store, a year (an estimate, not money a store would "
+             "take in). Each is screened the way a retailer's site-selection team would: how fast its area is "
+             "growing, whose shoppers it would draw, and commercially zoned land on a busy road nearby. Each site "
+             f"is shown with all {n} built, so the figures add up. "
+             f"{rb['stable_sites']} of the {n} are picked in all {rb['n_runs']} versions of the model.</p>"
+             + shortlist(mk, s.get("parcels")) +
+             f"<p class='muted'>Community reach, for context: together the {n} sites would bring "
+             f"{s['site_selection']['top10_pop_served']:,} residents who now live beyond the USDA grocery-access "
+             "cutoff within it. Each site's card gives its own count.</p>"
              "<p class='muted'>Spending is residents' estimated food-at-home spending from BLS averages by income, "
              "not money a store would take in. This screens demand only; it says nothing about costs or whether a "
              "store would be profitable.</p>" + MARKET_SOURCES)
     items = ""
-    for tier in sorted({m["tier"] for m in mk["sites"]}):  # ranges overlap: tiers, market order within each
-        ms = sorted((m for m in mk["sites"] if m["tier"] == tier), key=lambda m: m["market_rank"])
+    for tier in sorted({m["tier"] for m in mk["sites"]}):  # ranges overlap: tiers, rank order within each
+        ms = sorted((m for m in mk["sites"] if m["tier"] == tier), key=lambda m: m["rank"])
         if ms:
             span = short_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))
             # Max: each tier is a visual group (header + a subtle navy accent stepping lighter A -> D); the letter
             # stays in text, so color is never the only cue. One site: its row already shows the range (Design N6.6)
             items += (f'<li class="tier" role="presentation" data-tier="{tier}"><b>{TIERS[tier]}</b> &middot; '
-                      f'{len(ms)} site{"s" + f"<small class=tier-sub>Spending captured {span} a year across the tier</small>" if len(ms) > 1 else ""}</li>'
+                      f'{len(ms)} site{"s" + f"<small class=tier-sub>Spending captured per site: within {span} a year</small>" if len(ms) > 1 else ""}</li>'
                       + "".join(market_item(m, s.get("parcels")).replace("<li>", f'<li data-tier="{tier}">', 1)
                                 for m in ms))
-    by_rank = {m["access_rank"]: m for m in mk["sites"]}
+    by_rank = {m["rank"]: m for m in mk["sites"]}
     return {"kpis": kpis, "intro": intro, "items": items, "by_rank": by_rank, "n": n}
 
 
@@ -624,7 +585,7 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
     src = [
         ("American Community Survey 2020&ndash;2024, 5-year", "U.S. Census Bureau",
          "https://www.census.gov/programs-surveys/acs", "population, poverty, income, households without a car, with "
-         "margins of error" + ("; households by income bracket for the market lens" if mk else ""), PD),
+         "margins of error" + ("; households by income bracket for spending captured" if mk else ""), PD),
         ("TIGER/Line 2024 + 2020 urban areas", "U.S. Census Bureau",
          "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
          f"{t['units']} tracts, {s['block_groups']['units']} block groups, places, roads, water; urban vs. rural", PD),
@@ -644,7 +605,7 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
         src += [
             ("Consumer Expenditure Survey 2025, Tables 1203 and 1800", "U.S. Bureau of Labor Statistics",
              "https://www.bls.gov/cex/tables.htm", "food-at-home spending by income (high end of each range) and "
-             "the South-region mean (low end): residents' spending in the market lens", PD),
+             "the South-region mean (low end): residents' spending for spending captured", PD),
             ("American Community Survey 2015&ndash;2019, 5-year, with the 2020&ndash;2010 tract relationship file",
              "U.S. Census Bureau", "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
              "tract population before 2020, moved onto 2020 tracts: growth reached by each site", PD),
@@ -682,20 +643,19 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
                        f' <span class="muted">&middot; {lic}</span></li>' for n, who, u, use, lic in src)
     steps = [
         ("Question", "Where should the next full grocery store go in Benton and Washington counties: which sites "
-                     "have the most market potential, competition and buildable land, and which also reach the "
-                     "most residents who live far from a store today?"),
+                     "capture the most residents' grocery spending, against today's competition, with buildable "
+                     "land nearby?"),
         ("Data", "Keyless public downloads only, cached with their URLs and dates in a manifest."),
         ("Distance", f"From each tract's and block group's population-weighted center to the nearest store: straight line, "
                      f"like the USDA{road}."),
-        ("USDA rules", "Low access (500 people or a third of the tract beyond 1 mi in town, 10 mi rural), "
+        ("USDA rules", "For community reach: low access (500 people or a third of the tract beyond 1 mi in town, 10 mi rural), "
                        "low income and the vehicle flag, with survey margins of error."),
-        ("Site selection", f"A need-weighted greedy maximal covering model over {ss['candidates_evaluated']:,} "
-                           "grid points picks 10 sites; an uncalibrated Huff gravity model checks the top three."),
-        *([("Market lens", "The same sites re-ranked by spending captured (BLS "
-                            "averages by income times ACS households, split across stores by an uncalibrated Huff "
-                            "model over drive distance), growth and whose shoppers they would draw. Every figure is "
-                            "a directional estimate.")] if mk else []),
-        *([("Parcel screen", "Around the market leaders: commercially zoned land of 2.5+ acres (alone or as an "
+        ("Site selection", f"A greedy maximum-capture model over {ss['candidates_evaluated']:,} grid points picks "
+                           "the 10 sites with the most spending captured (BLS averages by income times ACS "
+                           "households, split across stores by an uncalibrated Huff model over drive distance), "
+                           "each competing with today's stores and the sites picked before it. Every figure is a "
+                           "directional estimate."),
+        *([("Parcel screen", "Around the Tier A sites: commercially zoned land of 2.5+ acres (alone or as an "
                               "assemblage) within 500 ft of a 20,000-vehicle road, ranked by traffic band, then "
                               "parcels to combine. Owner fields are never downloaded; appraised value is not a price.")]
           if pc else []),
@@ -838,10 +798,13 @@ def main() -> Path:
         for n in pp["near"]:
             site_js[n["site"] - 1]["card"] += pipe_line(by_id[n["id"]])
     if mp:
+        rows_by = sites.set_index("rank")
         for j in site_js:
             mr = mp["by_rank"][j["rank"]]  # (m is the folium map)
-            j.update({"m": mr["market_rank"], "spend": mr["spend_text"], "both": mr["both"],
-                      "card": j["card"] + market_card(mr, mp["n"])})
+            # card: header, market screen, community reach (one line), then nearby store projects and parcels
+            head, _, pipes = j["card"].partition("</h3>")
+            j.update({"spend": mr["spend_text"],
+                      "card": head + "</h3>" + market_card(mr, mp["n"]) + reach_line(rows_by.loc[j["rank"]]) + pipes})
         for rank, (pcard, pins) in parcel_parts(s).items():
             j = site_js[rank - 1]
             j["card"] += pcard
@@ -863,25 +826,11 @@ def main() -> Path:
 
     legend_rows = "".join(f'<div><span class="sw" style="background:{c}"></span>{l}</div>'
                           for c, l in zip(BLUES, LABELS))
-    rows = "".join(f"<tr><td><span class=\"chip\">{r['rank']}</span></td><td>{html.escape(r['place'])}</td><td>{int(r['pop_served']):,}</td>"
-                   f"<td>{int(r['nocar_hh']):,}</td><td>{int(r['pov_pop']):,}</td><td>{r['store_mi']:.1f}</td></tr>"
-                   for _, r in sites.iterrows())
-    site_items = "".join(web_shell.site_item(r) for _, r in sites.iterrows())
     has3d = scene_is_real()
     figs = "".join(f'<a href="img/{n.replace(".png", ".jpg")}"><img src="img/{n.replace(".png", ".jpg")}" '
                    f'alt="{alt}" loading="lazy"></a>' for n, alt in FIGS)
     osm_date = json.loads((RAW / "MANIFEST.json").read_text())["osm/overpass_grocery_nwa.json"]["downloaded"]
     how = how_built(s, osm_date, test_count())
-    kpis = (f'<div class="kpis"><div><b>{t["pop_beyond_cutoff"]:,}</b><span>residents ({t["pop_beyond_cutoff_share"]:.1%}) '
-            f'beyond the USDA cutoff</span>{kpi_road}</div><div><b>{t["low_access_units"]} of {t["units"]}</b><span>tracts '
-            f'low access</span></div><div><b>{ss["top10_pop_served"]:,}</b><span>reachable by 10 new stores</span></div></div>')
-    intro = ("<p><b>Community reach</b> ranks the same sites by how many people living beyond the USDA grocery-access "
-             "cutoff each would bring within a mile of a store. For a retailer that is underserved demand close to "
-             "home, and the case behind public incentives and community support for a new grocery store.</p>"
-             "<p>Benton and Washington counties. The USDA cutoff is 1 mile in town, 10 miles in the country, measured "
-             "in a straight line from where people live.</p><p>Darker blue is farther from a full grocery store; navy "
-             "outlines mark USDA low-access tracts. Yellow pins are the 10 best spots for a new store. Hover or tap any "
-             "area or pin for details.</p>")
     legend = (f'<div class="ramp2d"><b>Miles to nearest grocery store</b>{legend_rows}</div><div class="extra3d"></div>'
               f'<div class="only2d-ui" style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {NAVY}"></span>Low-access tract (USDA)</div>'
               f'<div class="only2d-ui"><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>'
@@ -892,14 +841,9 @@ def main() -> Path:
                  'class="pdot s-land-only"></i>Land purchase, no announced plan</span><span><i class="pdot s-opened">'
                  '</i>Opened</span></div>' if s.get("pipeline") else "")
               + '<div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>')
-    if mp:
-        kpis = kpis.replace('<div class="kpis">', '<div class="kpis only-access">') + mp["kpis"]
-        intro = f'<div class="only-access">{intro}</div><div class="only-market">{mp["intro"]}</div>'
-    shell = web_shell.panel_html(kpis=kpis, intro=intro, site_items=site_items, legend=legend, switch=has3d,
-                                 title=TITLE if mp else "Grocery access in Northwest Arkansas",
-                                 n_sites=len(sites),
-                                 market_items=mp["items"] if mp else "",
-                                 footer=f"Together the {len(sites)} sites reach {ss['top10_pop_served']:,} residents")
+    assert mp, "the page needs the market screen (outputs/summary.json market)"
+    shell = web_shell.panel_html(kpis=mp["kpis"], intro=mp["intro"], legend=legend, switch=has3d, title=TITLE,
+                                 n_sites=len(sites), market_items=mp["items"])
     page = f"""
     <style>
       :root{{--navy:{NAVY};--blue:{BLUE};--blue-press:#0062B4;--sun:{SUN};--ink:{INK};--gray2:{GRAY2};
@@ -1023,24 +967,16 @@ def main() -> Path:
       <h2>What the map shows</h2>
       {business_lead(s)}
       <h3 id="community-reach">Community reach</h3>
-      <p>Straight-line distance from where people live (each tract's population-weighted centroid) to the nearest of
-         {s['stores']['full_grocery_stores']} full grocery stores mapped in OpenStreetMap. Half of residents live within
-         {t['median_dist_mi_pop_weighted']:.1f} miles of one. <b>{t['low_access_units']} of {t['units']}</b> tracts are
-         low access by the USDA rule (at least 500 people, or a third of the tract, beyond 1 mile in town or 10 miles in
-         the country). <b>{t['lila_units']}</b> are also low income ({t['lila_pop']:,} residents), and
-         <b>{t['veh_flag_units']}</b> have an estimated 100 or more households without a car living more than half a
-         mile from a store ({t['veh_flag_units'] - t['veh_flag_units_uncertain']} clear,
-         {t['veh_flag_units_uncertain']} uncertain within the survey margin of error).</p>
+      <p>For context, not for ranking: straight-line distance from where people live (each tract's population-weighted
+         centroid) to the nearest of {s['stores']['full_grocery_stores']} full grocery stores mapped in OpenStreetMap.
+         Half of residents live within {t['median_dist_mi_pop_weighted']:.1f} miles of one. <b>{t['pop_beyond_cutoff']:,}</b>
+         residents ({t['pop_beyond_cutoff_share']:.1%}) live beyond the USDA cutoff (1 mile in town, 10 in the
+         country), and <b>{t['low_access_units']} of {t['units']}</b> tracts are low access by the USDA rule
+         ({t['lila_units']} also low income, with {t['lila_pop']:,} residents). The {len(sites)} sites would bring {ss['top10_pop_served']:,} of those
+         residents within the cutoff; a selection made for access instead would reach
+         {s['access_first']['top10_pop_served']:,} (<a href="{REPO}#community-reach">README</a>). Turn on
+         <b>Block groups beyond the cutoff</b> in the map's layers to see where they live.</p>
       {drive_p}
-      <h4>Top 10 sites by community reach</h4>
-      <table><thead><tr><th>Rank</th><th>Area</th><th>New residents reached</th><th>No-car households</th>
-        <th>Below poverty</th><th>Nearest store today (mi)</th></tr></thead><tbody>{rows}</tbody></table>
-      <p>Together the ten sites would bring <b>{ss['top10_pop_served']:,}</b> residents who now live beyond the
-         cutoff within a mile of a store, including {ss['top10_nocar_hh']:,} households without a car.</p>
-      <p class="src">Method: a need-weighted greedy heuristic for the maximal covering location problem (Church &amp;
-         ReVelle 1974). Each site counts only people that a higher-ranked site doesn't already reach. Ranks follow need:
-         a resident counts 1, a resident below poverty 1 more, a household without a car 2 more. Population-only
-         scoring picks the same {ss['same_sites_if_population_only_weights']} locations.</p>
       {pipeline_section(s.get("pipeline"), {})}
       <h3>Print maps</h3>
       <div class="figs">{figs}</div>
