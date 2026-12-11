@@ -124,3 +124,5 @@
 }
 @media (prefers-reduced-motion:reduce){.n3d *{transition:none!important;animation:none!important}}
 .n3d [data-k=hint],.n3d [data-k=perfout]{animation:none}
+/* chips above every stem, so another site's stem never crosses a number (Design M13.6) */
+.n3d .city{z-index:1}.n3d .stem{z-index:2}.n3d .pin{z-index:3}.n3d .pin[aria-pressed=true]{z-index:4}

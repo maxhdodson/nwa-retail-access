@@ -311,12 +311,9 @@ export async function mount(container, opts = {}) {
   // ---------------- labels (HTML: crisp, no font tiles)
   const labelHost = $('labels');
   const cityEls = doc.cities.map((c) => { const e = document.createElement('div'); e.className = 'city'; e.textContent = c.name; labelHost.appendChild(e); return { e, c }; });
-  // lens: pins always show the site number (= access rank). In 'market' the tip and label add both ranks,
-  // "Site 9 · Market M2 · Access A9", matching the page's rows and card (Design M6.1, N6.5).
+  // pins show the site number, which is its rank by spending captured; tips and labels add its tier
   let lens = 'market', lensRanks = null;   // one ranking now: market by default; setLens is optional (lead, 2026-12-11)
   const siteLine = (c) => {
-    const m = lens === 'market' && lensRanks ? lensRanks[c.rank] : null;
-    if (m != null && m !== c.rank) return `Site ${c.rank} · Market M${m} · Access A${c.rank}`;   // an older page with two rankings
     return c.market && c.market.tier ? `Site ${c.rank} · Tier ${'ABCDEFG'[c.market.tier - 1]}` : `Proposed site ${c.rank}`;
   };
   function pinText(b, c) {
@@ -364,8 +361,10 @@ export async function mount(container, opts = {}) {
   // The chip is placed along the stem's screen direction, at least MIN px past the ring, so it never covers the ring.
   function placeLabels(w, h) {
     const vp = cam.vp, lit = [], small = w < 640, MIN = small ? 16 : 20, CHIP = small ? 11 : 13;
-    const k = scene.ringK, ex = cam.eye;
-    for (const { e, st, c, i } of candEls) {
+    const k = scene.ringK, ex = cam.eye, GAP = 28, placed = [], stems = [];
+    // the selected site keeps its chip at the foot of its stem; the others give way, in site order
+    const order = S.ringSel >= 0 ? [candEls[S.ringSel], ...candEls.filter((q) => q.i !== S.ringSel)] : candEls;
+    for (const { e, st, c, i } of order) {
       const o = S.cand[i];
       const z0 = scene.surfaceAt(c.tract || 0, c.x, c.y);
       const p0 = project(vp, c.x, c.y, z0, w, h), pt = project(vp, c.x, c.y, z0 + STEM, w, h);
@@ -378,8 +377,11 @@ export async function mount(container, opts = {}) {
       let dx = pt[0] - p0[0], dy = pt[1] - p0[1], L = Math.hypot(dx, dy);
       if (L < 2 || dy > 0) { dx = 0; dy = -1; L = 0; } else { dx /= L; dy /= L; }   // looking straight down: the stem points up the screen
       const edge = Math.max(0, (pf[0] - p0[0]) * dx + (pf[1] - p0[1]) * dy) + 1;
-      const top = Math.max(L, edge + MIN);
+      let top = Math.max(L, edge + MIN);
+      const clash = (t) => placed.some((q) => Math.hypot(q[0] - (p0[0] + dx * (t + CHIP)), q[1] - (p0[1] + dy * (t + CHIP))) < GAP);
+      for (let n = 0; n < 40 && clash(top); n++) top += 4;   // climb the stem, up to 160 px
       const sx = p0[0] + dx * edge, sy = p0[1] + dy * edge, cx = p0[0] + dx * (top + CHIP), cy = p0[1] + dy * (top + CHIP);
+      placed.push([cx, cy]); stems.push([sx, sy, cx, cy]);
       const a = Math.min(1, o * 1.5);
       e.style.opacity = a; e.tabIndex = 0; e.style.pointerEvents = ''; lit.push([cx, cy]);
       e.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) translate(-50%,-50%)`;
@@ -398,7 +400,9 @@ export async function mount(container, opts = {}) {
       if (!p) { e.style.opacity = 0; continue; }
       const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6;
       const x = clamp(p[0], hw, w - hw), y = p[1] - 15;
-      if (lit.some((q) => Math.abs(q[0] - x) < hw + 12 && Math.abs(q[1] - y) < 24)) { e.style.opacity = 0; continue; }   // a lit pin covers it
+      // a lit pin, or a site's stem, crosses it
+      const ly = p[1] - 0.9 * 22, cross = (q) => { const t = (ly - q[1]) / ((q[3] - q[1]) || 1e-6); return t >= 0 && t <= 1 && Math.abs(q[0] + (q[2] - q[0]) * t - x) < hw; };
+      if (lit.some((q) => Math.abs(q[0] - x) < hw + 12 && Math.abs(q[1] - y) < 24) || stems.some(cross)) { e.style.opacity = 0; continue; }
       e.style.opacity = S.rise > 0.5 ? 0.8 : 1;
       e.style.transform = `translate(${x.toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-140%)`;
     }
@@ -448,11 +452,10 @@ export async function mount(container, opts = {}) {
   const lensNote = () => (lens !== 'market' ? 'Heights and colors show community reach.'
     : M.metric3_label ? 'Heights show residents’ food-at-home spending; colors show community reach.'
       : 'In 3D, colors and heights show community reach. Market figures are in each site’s tip and card.');
-  const oneRank = cands.length && cands.every((c) => c.market && c.market.rank === c.rank);
   const needNote = () => lens === 'market' && !M.metric3_label;   // only without the market height
   const legendHTML = () => (needNote() ? `<div class="n3d-lensrow">${lensNote()}</div>` : '') + `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
-    `<div><i class="n3d-ring"></i>${oneRank ? 'Proposed site, numbered by spending captured (1 = most)' : `Proposed site, numbered by its access rank${lens === 'market' ? ' (hover for its market rank)' : ''}`}</div>` +
-    (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>${+cands[0].radius_mi} mile around the site</div>` : '') +
+    `<div><i class="n3d-ring"></i>Proposed site, numbered by spending captured (1 = most)</div>` +
+    (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>${+cands[0].radius_mi} mile (USDA cutoff in town)</div>` : '') +
     (ARCS ? `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` : '') +
     `<div><i class="n3d-road"></i>Interstates and US and state highways</div>` +
     `<div><i class="n3d-county"></i>County line</div>` +
@@ -525,7 +528,7 @@ export async function mount(container, opts = {}) {
   const tierGroups = [...new Set(mkt.map((c) => c.market.tier))].sort().map((t) => mkt.filter((c) => c.market.tier === t));
   const runsN = 6;   // the robustness runs: decay 1.5/2.0 x low, mid and high spending (summary.market.tier_rule)
   const tierText = tierGroups.every((g) => g.every((c) => c.market.runs === g[0].market.runs) && g[0].market.runs != null)
-    ? tierGroups.map((g, k) => `Tier ${TIER[g[0].market.tier - 1]} (${k ? '' : 'sites '}${nums(g)})${k ? '' : ' was picked'} in ${g[0].market.runs === runsN ? 'all ' + runsN : g[0].market.runs + ' of ' + runsN}${k ? '' : ' model runs'}`).join('; ')
+    ? tierGroups.map((g) => `Tier ${TIER[g[0].market.tier - 1]}: sites ${nums(g)}, ${g[0].market.runs === runsN ? 'picked in every version of the model' : 'in ' + g[0].market.runs + ' of ' + runsN}`).join('; ')
     : '';
   // two significant figures, like the page: $163.9M -> $160 million
   const sig2 = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
@@ -544,14 +547,14 @@ export async function mount(container, opts = {}) {
       body: `Benton and Washington counties in Northwest Arkansas, on Ozark terrain.${gr ? ` The two counties grew ${pct0(gr.growth_pct)} from 2020 to July 2025: ${fmt.int(gr.growth)} more people (Census estimates; ${grC.join(', ')}).` : ''}${MK && MK.region_spend && MK.region_spend[0] ? ` Residents spend an estimated ${range(MK.region_spend[0], MK.region_spend[1])} a year on groceries for home.` : ''}`,
       enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 9 },
     { title: 'The 10 sites',
-      body: mkt.length ? `The ${mkt.length} sites with the most spending captured in the model (estimate) light up in rank order. Each is estimated within ${range(Math.min(...mkt.map((c) => c.market.spend_lo)), Math.max(...mkt.map((c) => c.market.spend_hi)))} a year${MK && MK.total ? `; all ${mkt.length} together, ${range2(MK.total[0], MK.total[1])}` : ''}.${tierText ? ' ' + tierText + '.' : ''}` : 'Market estimates appear here once the analysis has run.',
+      body: mkt.length ? `The ${mkt.length} sites with the most spending captured in the model light up in rank order.${tierText ? ' ' + tierText + '.' : ''} Each captures ${range(Math.min(...mkt.map((c) => c.market.spend_lo)), Math.max(...mkt.map((c) => c.market.spend_hi)))} a year (estimate)${MK && MK.total ? `; all ${mkt.length} together, ${range2(MK.total[0], MK.total[1])}` : ''}.` : 'Market estimates appear here once the analysis has run.',
       enter() { if (M.metric3_label) applyMetric(3); tween('drape', 0.5); tween('sonar', 0); tween('rise', M.metric3_label ? 1 : 0); tween('stores', 0); tween('roads', 0.6); tween('arcs', 0); setCands(0); candQueue = mkt.map((c, k) => ({ at: now + 1.0 + k * 1.2, i: cands.indexOf(c) })); flyTo(fitSites(tourInset)); },
       dur: 3 + mkt.length * 1.2 },
     { title: 'Competition',
       body: `Black dots: the ${H.full_grocery_stores ? H.full_grocery_stores + ' ' : ''}full grocery stores in and near the two counties. Most of a new store's spending captured would come from their shoppers${drawP ? `: ${pr(drawLo, drawHi)} from ${drawP} stores` : ''}.${own.length ? ` If ${drawP} built a site, ${pr(ownLo, ownHi)} would come from its own stores (model estimate).` : ''}`,
       enter() { flyTo(tv(V.dist)); tween('drape', 0.5); tween('sonar', 0); tween('stores', 1); tween('rise', 0); setCands(1); tween('arcs', 0); tween('roads', 0.6); }, dur: 11 },
     { title: 'The sites',
-      body: top.length ? `Each site lights up in turn, numbered by spending captured.${H.top10_pop_served ? ` Community reach: together they would move ${fmt.int(H.top10_pop_served)} residents who now live beyond the USDA cutoff inside it.` : ''} Tap a numbered site for details.` : 'Proposed sites appear here once the analysis has ranked them.',
+      body: top.length ? `Each site lights up in turn, numbered by spending captured.${H.top10_pop_served ? ` Community reach: together they would bring ${fmt.int(H.top10_pop_served)} residents now beyond the USDA cutoff to within it.` : ''} Tap a numbered site for details.` : 'Proposed sites appear here once the analysis has ranked them.',
       enter() { applyMetric(M.metric3_label ? 3 : 1); tween('drape', 1); tween('sonar', 0); tween('rise', 0); tween('stores', 1); tween('arcs', 0); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); flyTo(fitSites(tourInset)); },
       dur: 3 + cands.length * 1.6 },
     { title: 'Your turn',

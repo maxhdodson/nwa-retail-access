@@ -245,7 +245,7 @@ def load_real(path):
             sh = [v for v in sh if v is not None]
             own = ((x.get("cannibalization") or {}).get(p) or {}).get("own")
             c["market"] = {"rank": x.get("rank", x.get("market_rank")), "tier": x["tier"], "place": x.get("place"), "spend_text": x["spend_text"],
-                           "spend_lo": x["spend_lo"], "spend_hi": x["spend_hi"], "both": bool(x.get("both")),
+                           "spend_lo": x["spend_lo"], "spend_hi": x["spend_hi"], **({"both": bool(x["both"])} if "both" in x else {}),
                            "own": own, "from_proposed": x.get("from_proposed"), "reach_pop": x.get("pop_served"), "runs": x.get("runs_selected"),
                            "draw_parent": p, "draw_share": [round(min(sh), 3), round(max(sh), 3)] if sh else None}
         cands.append(c)
