@@ -478,6 +478,7 @@ export async function mount(container, opts = {}) {
   const keyHome = () => (small() ? $('more') : $('keyc'));
   keyBtns.forEach((b) => { b.onclick = () => (panels.key.hidden ? openKey() : (closeKey(), keyHome().focus({ preventScroll: true }))); });
   $('keyx').onclick = () => { closeKey(); keyHome().focus({ preventScroll: true }); };
+  on(panels.key, 'keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeKey(); keyHome().focus({ preventScroll: true }); } });
   $('more').onclick = () => { const o = !root.classList.contains('menu-open'); closePanels(o ? 'tools' : undefined); root.classList.toggle('menu-open', o); $('more').setAttribute('aria-expanded', String(o)); };
   on(panels.tools, 'click', (e) => { const b = e.target.closest('button'); if (b && small()) closePanels(b === $('keyb') ? 'key' : undefined); });
   $('reset').onclick = () => { stopAuto(); userSelect(null); flyTo(home); };
