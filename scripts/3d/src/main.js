@@ -74,9 +74,10 @@ const TEMPLATE = `
   <button class="c t" data-k="metric" type="button" aria-pressed="false">Height: no-car households</button>
   <button class="c t" data-k="extrude" type="button" aria-pressed="false">Extrude tracts</button>
   <button class="c t" data-k="reset" type="button">Reset view</button>
-  <button class="c t" data-k="keyb" type="button" aria-expanded="false" aria-label="Key" title="Key"><i class="n3d-keyico" aria-hidden="true"></i><span>Key</span></button>
+  <button class="c t" data-k="keyb" type="button" aria-expanded="false"><span>Key</span><i class="n3d-keyico" aria-hidden="true"></i></button>
 </div>
 <button class="c" data-k="more" type="button" aria-expanded="false" aria-label="3D view options">⋯</button>
+<button class="c" data-k="keyc" type="button" aria-expanded="false"><i class="n3d-keyico" aria-hidden="true"></i>Key</button>
 <div data-k="hint" class="p" role="status" hidden></div>
 <section data-k="story" class="p" hidden aria-live="polite" aria-label="Tour">
   <div class="n3d-row"><span data-k="stepnum"></span><div data-k="dots"></div><button class="x" data-k="storyx" type="button" aria-label="Close the tour">×</button></div>
@@ -468,12 +469,15 @@ export async function mount(container, opts = {}) {
   function openKey() {
     closePanels('key');
     $('keybody').innerHTML = keyHTML();
-    panels.key.hidden = false; $('keyb').setAttribute('aria-expanded', 'true');
+    panels.key.hidden = false; keyBtns.forEach((b) => b.setAttribute('aria-expanded', 'true'));
     $('keyx').focus({ preventScroll: true });
   }
-  function closeKey() { panels.key.hidden = true; $('keyb').setAttribute('aria-expanded', 'false'); }
-  $('keyb').onclick = () => (panels.key.hidden ? openKey() : (closeKey(), $('keyb').focus({ preventScroll: true })));
-  $('keyx').onclick = () => { closeKey(); ($('keyb').offsetParent ? $('keyb') : $('more')).focus({ preventScroll: true }); };
+  // Key: a chip in the canvas's bottom-left corner on desktop (opens upward); an item in the ⋯ list on phones
+  const keyBtns = [$('keyc'), $('keyb')];
+  function closeKey() { panels.key.hidden = true; keyBtns.forEach((b) => b.setAttribute('aria-expanded', 'false')); }
+  const keyHome = () => (small() ? $('more') : $('keyc'));
+  keyBtns.forEach((b) => { b.onclick = () => (panels.key.hidden ? openKey() : (closeKey(), keyHome().focus({ preventScroll: true }))); });
+  $('keyx').onclick = () => { closeKey(); keyHome().focus({ preventScroll: true }); };
   $('more').onclick = () => { const o = !root.classList.contains('menu-open'); closePanels(o ? 'tools' : undefined); root.classList.toggle('menu-open', o); $('more').setAttribute('aria-expanded', String(o)); };
   on(panels.tools, 'click', (e) => { const b = e.target.closest('button'); if (b && small()) closePanels(b === $('keyb') ? 'key' : undefined); });
   $('reset').onclick = () => { stopAuto(); userSelect(null); flyTo(home); };
@@ -757,6 +761,7 @@ export async function mount(container, opts = {}) {
   function fitTools() {
     const W = container.clientWidth, t = $('tools');
     root.classList.remove('n3d-low');
+    root.classList.toggle('n3d-wide', W >= 1000);   // the page's side panel covers the left 392 px
     if (!small() && t.offsetWidth > W / 2 - 16 - 76) root.classList.add('n3d-low');
   }
   const ro = new ResizeObserver(() => { fitTools(); kick(); });
