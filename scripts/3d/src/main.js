@@ -320,7 +320,7 @@ export async function mount(container, opts = {}) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'pin';
     pinText(b, c);
-    b.onclick = () => { stopAuto(); userSelect({ type: 'site', rank: c.rank }); flyTo(candView(c)); };
+    b.onclick = () => { stopAuto(); userSelect({ type: 'site', rank: c.rank }); flyTo(candView(c)); if (camAnim) frameAfterFly = true; else frameSel(); };
     b.onpointerenter = () => setHoverSite(i); b.onpointerleave = () => setHoverSite(-1);
     b.onfocus = () => setHoverSite(i); b.onblur = () => setHoverSite(-1);
     const st = document.createElement('i'); st.className = 'stem'; st.setAttribute('aria-hidden', 'true');
@@ -548,7 +548,7 @@ export async function mount(container, opts = {}) {
   let intro = false;
   function stopAuto() {
     if (intro) { intro = false; S.fade = 1; }
-    playing = false; camAnim = null;
+    playing = false; camAnim = null; frameAfterFly = false;
     for (const q of candQueue) if (!q.done) { q.done = true; tween('cand' + q.i, 1, 0.3); }
     syncArcs();
     if (meter && meter.start && !meter.done) meter.interrupted = true;
@@ -587,8 +587,7 @@ export async function mount(container, opts = {}) {
     if (sel.type === 'site') { const i = byRank.get(+sel.rank); if (i == null) return; const c = cands[i]; x = c.x; y = c.y; z = scene.surfaceAt(c.tract || 0, x, y); }
     else { const q = pipe.find((q) => q.x.id === sel.id); if (!q) return; x = q.px; y = q.py; z = scene.groundZ(x, y); }
     const W = canvas.clientWidth, Hc = canvas.clientHeight;
-    const peek = parseFloat(getComputedStyle(container).getPropertyValue('--peek')) || 0;
-    const top = 120, bottom = Hc - peek - 40;   // the ring with its chip (~60 px above it) stays clear of both
+    const top = 120, bottom = freeBottom() - 40;   // the ring with its chip (~60 px above it) stays clear of both
     cam.update(W / Math.max(1, Hc));
     const p = project(cam.vp, x, y, z, W, Hc);
     if (p && p[1] >= top && p[1] <= bottom && p[0] > 20 && p[0] < W - 20) return;
@@ -596,6 +595,16 @@ export async function mount(container, opts = {}) {
     keepUnder([x, y, z], W / 2, (top + bottom) / 2);
     kick();
   }
+  // lowest point of the canvas not covered by the page (its bottom sheet can be raised past --peek): probe up the middle
+  function freeBottom() {
+    const r = canvas.getBoundingClientRect(), x = r.left + r.width / 2;
+    for (let y = Math.min(r.bottom, innerHeight) - 2; y > r.top + 40; y -= 8) {
+      const e = document.elementFromPoint(x, y);
+      if (e && root.contains(e)) return y - r.top;
+    }
+    return r.height - (parseFloat(getComputedStyle(container).getPropertyValue('--peek')) || 0);
+  }
+  let frameAfterFly = false;
   function keepUnder(a, cx, cy) {
     cam.update(canvas.clientWidth / Math.max(1, canvas.clientHeight));
     const p = groundAt(cx, cy, a[2]);
@@ -820,7 +829,7 @@ export async function mount(container, opts = {}) {
     } else if (camAnim) {
       const p = clamp((now - camAnim.t0) / camAnim.dur, 0, 1);
       cam.set(camAnim.f(p));
-      if (p >= 1) camAnim = null; busy = true;
+      if (p >= 1) { camAnim = null; if (frameAfterFly) { frameAfterFly = false; frameSel(); } } busy = true;
     } else if (!drag && (Math.abs(cam.vel.yaw) > 1e-4 || Math.abs(cam.vel.pitch) > 1e-4)) {   // short inertia after a flick
       cam.yaw += cam.vel.yaw; cam.pitch = clamp(cam.pitch + cam.vel.pitch, 0.1, 1.535);
       cam.vel.yaw *= 0.85; cam.vel.pitch *= 0.85; busy = true;
@@ -900,7 +909,7 @@ export async function mount(container, opts = {}) {
 
   const handle = {
     legendHTML: legendHTML(),
-    select(s) { applySel(s); if (!camAnim) frameSel(); },
+    select(s) { applySel(s); if (camAnim) frameAfterFly = true; else frameSel(); },
     flyTo(s, ins) { stopAuto(); applySel(s); const v = viewFor(s); if (v) flyTo(withInset(v, ins)); },
     // the page moved in 2D while 3D was paused: put the camera over the same place, keeping its angle
     setView(view) {
