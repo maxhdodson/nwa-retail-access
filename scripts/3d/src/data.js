@@ -2,7 +2,7 @@
 // DecompressionStream (works whether or not the host gzips .gz files).
 // House style v2 (helpers/design/MAP_STYLE.md §1): single-hue blues, darker = farther. Same breaks as before.
 export const CLASS_COLORS = ['#d1d1d6', '#E8F1FA', '#A8CDEF', '#4F9BDB', '#0A63B8', '#062A5C'];
-export const CLASS_LABELS = ['No data', 'Under 1', '1–2', '2–5', '5–10', '10 or more'];
+// class labels come from the data (meta.class_labels), the same breaks as the 2D map
 export const CAND_COLOR = '#FFC220';   // Sun: candidate sites only, always with a navy ring
 export const NAVY = '#041E42';
 

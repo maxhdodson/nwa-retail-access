@@ -134,9 +134,10 @@ def haversine_mi(lon1, lat1, lon2, lat2):
 
 
 def dist_class(mi):
+    """Fallback only (no class from the lead's export): the same 0.5 / 1 / 2 / 5 mi breaks as the 2D map."""
     if mi is None or (isinstance(mi, float) and math.isnan(mi)):
         return 0
-    return 1 if mi < 1 else 2 if mi < 2 else 3 if mi < 5 else 4 if mi < 10 else 5
+    return 1 if mi < 0.5 else 2 if mi < 1 else 3 if mi < 2 else 4 if mi < 5 else 5
 
 
 # ----------------------------------------------------------- tract values
