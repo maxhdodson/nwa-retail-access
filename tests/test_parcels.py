@@ -60,8 +60,10 @@ def test_shortlist_passes_every_screen():
     assert (df.loc[df["basis"] == "property class", "zoning_or_class"].str.contains("property class, not zoning")).all()
     for site, g in df.groupby("site"):
         assert list(g["pick"]) == list(range(1, len(g) + 1)) and len(g) <= 10
-        # rank rule: traffic high to low, then vacant / underused / improved
-        key = list(zip(-g["aadt"], g["status"].map({"Vacant land": 0, "Underused": 1, "Improved": 2})))
+        # rank rule: traffic band, then assembly tier (1, 2-3, 4+), then exact traffic, then status
+        import parcels
+        key = list(zip(-(g["aadt"] // 5000).clip(upper=6), g["parcels"].map(parcels.assembly_tier), -g["aadt"],
+                       g["status"].map({"Vacant land": 0, "Underused": 1, "Improved": 2})))
         assert key == sorted(key), site
         assert PC["by_site"][str(site)]["shortlisted"] == len(g)
 
@@ -120,7 +122,10 @@ def test_assemblages_kept_and_labelled():
     multi = df[df["parcels"] > 1]
     assert len(multi) and (multi["parcel_ids"].str.count(r" \+ ") + 1 == multi["parcels"]).all()
     for _, r in multi.iterrows():
-        assert f"Assemblage: {r['parcels']} parcels, {r['acres']:.1f} acres" in js[r["site"]]["card"]
+        lab = f"Assemblage: {r['parcels']} parcels, {r['acres']:.1f} acres"
+        if r["parcels"] >= 4:
+            lab += " &middot; harder to assemble"
+        assert lab in js[r["site"]]["card"]
     assert "assemblage" in README.lower() and "33 ft" in README
 
 
@@ -134,9 +139,11 @@ def test_use_values_never_shown_as_dollars_or_ranked():
         card = js[r["site"]]["card"]
         row = card[card.index(f'data-p="{r["pick"]}"'):].split("</li>")[0]
         assert "$" not in row and "Farm use value" in row
-    # within equal traffic and status, market-appraised rows come before use-valued ones
+    # within equal traffic, assembly tier and status, market-appraised rows come before use-valued ones
+    import parcels
+    df["tier"] = df["parcels"].map(parcels.assembly_tier)
     for (site, lst), g in df.groupby(["site", "list"]):
-        for _, h in g.groupby(["aadt", "status"]):
+        for _, h in g.groupby(["aadt", "tier", "status"]):
             basis = list(h.sort_values("pick")["value_basis"])
             assert basis == sorted(basis, key=lambda b: b == "agricultural use"), (site, lst)
 

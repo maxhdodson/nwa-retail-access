@@ -182,6 +182,8 @@ CSS = """
       .plist button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:10px 16px;border:0;
                     background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
       .plist button:hover,.plist button.hov{background:var(--fill)}
+      .plist button.act{background:rgba(10,99,184,.08);box-shadow:inset 3px 0 0 var(--navy)}
+      .plist button.act .pchip{background:var(--navy);color:#fff;border-style:solid;border-color:var(--navy)}
       .plist button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
       .plist .txt{display:flex;flex-direction:column;gap:2px;min-width:0}
       .plist b{font-weight:600;color:var(--navy)} .plist small{font-size:12px;color:var(--gray2)}
@@ -385,6 +387,9 @@ JS = r"""
       function setActParcel(p) {  // the parcel last clicked in the list: navy fill on the map (Design N7.1)
         actP = p;
         Object.keys(ppins).forEach(function (k) { var e = ppins[k].getElement(); if (e) e.classList.toggle('act', +k === p); });
+        card.querySelectorAll('.plist button').forEach(function (b) {  // and in the list (Design N7.6)
+          b.classList.toggle('act', +b.dataset.p === p); b.setAttribute('aria-current', String(+b.dataset.p === p));
+        });
       }
       function pzoom() { wrap.classList.toggle('pz-lo', map.getZoom() < 15); }
       map.on('zoomend', pzoom); pzoom();

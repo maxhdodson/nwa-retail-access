@@ -1472,6 +1472,8 @@
       "aadt_within_ft": 500.0,
       "underused_ratio": 0.5,
       "adjacency_ft": 33,
+      "aadt_band": 5000,
+      "aadt_top_band": 30000,
       "hpms_year": 2025,
       "zoning_codes": {
         "Fayetteville": [

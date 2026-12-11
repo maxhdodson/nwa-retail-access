@@ -78,6 +78,14 @@ MIN_ACRES, UNDERUSED_RATIO = 2.5, 0.5
 ADJ_FT = 10 * FT_PER_M   # adjacency tolerance (~33 ft): parcel edges this close count as touching (slivers, ROW gaps)
 FORMATS = [(20.0, "Supercenter size"), (5.0, "Neighborhood-market size"), (2.5, "Small-format size")]
 TOP_N = 10
+AADT_BAND, AADT_TOP = 5000, 30000
+
+
+def assembly_tier(n: int) -> int:
+    """0 single parcel, 1 two or three combined, 2 four or more (harder to assemble: more separate deals)."""
+    return 0 if n == 1 else 1 if n <= 3 else 2
+
+
 LOWER_N = 5   # lower-traffic options, shown only where nothing passes the traffic screen
 BANNED_FIELD = re.compile(r"own|name|addr", re.I)
 
@@ -315,11 +323,15 @@ def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
     c = gpd.GeoDataFrame(rows, geometry="geometry", crs=PROJ)
     c["site"] = rank
     c["status_rank"] = c["status"].map({"Vacant land": 0, "Underused": 1, "Improved": 2})
-    # rank rule (shown on the page): size fits, then AADT high to low, then vacant/underused first, then lower
-    # appraised land value per acre (unrecorded values last)
     # use values aren't comparable to market appraisals: they never win the land-value tie-break (Research)
     c["land_rank"] = c["land_per_acre"].where(c["value_basis"] == "market appraisal")
-    c = c.sort_values(["aadt", "status_rank", "land_rank"], ascending=[False, True, True], na_position="last")
+    # rank rule (Master, after Research): traffic band first (5,000-vehicle bands, 30,000+ as one band; the
+    # lower-traffic list uses the same bands below 20,000), then how many parcels the deal needs (1, 2-3, 4+),
+    # then exact traffic, then vacant/underused first, then lower market-appraised land value
+    c["aadt_band"] = (c["aadt"] // AADT_BAND).clip(upper=AADT_TOP // AADT_BAND)
+    c["assembly"] = c["n_parcels"].map(assembly_tier)
+    c = c.sort_values(["aadt_band", "assembly", "aadt", "status_rank", "land_rank"],
+                      ascending=[False, True, False, True, True], na_position="last")
     pts = c.geometry.representative_point().to_crs(WGS84)
     c["lat"], c["lon"] = pts.y.round(5), pts.x.round(5)
     c["lower"] = False
@@ -362,7 +374,7 @@ def run(sites: pd.DataFrame) -> dict:
     return {"sites_searched": [int(r) for r in sites["rank"]], "by_site": stats,
             "assessed_to_appraised_median": round(float(np.median(ratios)), 3),
             "screens": {"search_mi": SEARCH_MI, "min_acres": MIN_ACRES, "aadt_min": AADT_MIN, "aadt_within_ft": AADT_FT,
-                        "underused_ratio": UNDERUSED_RATIO, "adjacency_ft": round(ADJ_FT), "hpms_year": HPMS_YEAR,
+                        "underused_ratio": UNDERUSED_RATIO, "adjacency_ft": round(ADJ_FT), "aadt_band": AADT_BAND, "aadt_top_band": AADT_TOP, "hpms_year": HPMS_YEAR,
                         "zoning_codes": {c: sorted(v[2]) for c, v in ZONING.items()},
                         "fallback_classes": sorted(FALLBACK_CLASSES)},
             "value_label": "Assessor's appraised land value (county mass appraisal). Not a sale price or asking price."}

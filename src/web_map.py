@@ -256,7 +256,8 @@ def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> st
         val = parcel_value(r)
         ids = r["parcel_ids"].split(" + ")
         size = (f"{r['acres']:.1f} acres" if len(ids) == 1 else
-                f"Assemblage: {len(ids)} parcels, {r['acres']:.1f} acres")
+                f"Assemblage: {len(ids)} parcels, {r['acres']:.1f} acres"
+                + (" &middot; harder to assemble" if len(ids) >= 4 else ""))
         idtxt = ids[0] if len(ids) == 1 else ", ".join(ids)
         items.append(
             f'<li><button type="button" data-p="{int(r["pick"])}" aria-label="{html.escape(parcel_label(r))}">'
@@ -267,8 +268,9 @@ def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> st
     n_more = stats["candidates"] - len(rows)
     more = more_txt(n_more, True)
     year = int(rows["appraisal_year"].max())
-    order = ("" if lower else "<p class='muted'>Ordered by traffic, then vacant or underused land first, then lower "
-             f"appraised land value. Size fit is by acreage only (estimate).{more}</p>")
+    order = ("" if lower else "<p class='muted'>Ordered by traffic band (20–25,000, 25–30,000, 30,000+ vehicles a "
+             "day), then fewer parcels to combine, then exact traffic, then vacant or underused land first, then "
+             f"lower appraised land value. Size fit is by acreage only (estimate).{more}</p>")
     cls = f'plist{" low" if lower else ""}'
     lst = f'<ol class="{cls}">{"".join(items[:3])}</ol>'
     if len(items) > 3:  # phone rows are tall: three, then the rest on request (Design N7.2)
