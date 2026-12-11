@@ -180,13 +180,14 @@ CSS = """
       .pdot{display:inline-block;width:11px;height:11px;box-sizing:border-box;transform:rotate(45deg);background:#fff;
             border:2.5px solid var(--navy);vertical-align:-1px;margin:0 7px 0 2px;flex:none}
       .pdot.s-announced{border-style:dashed} .pdot.s-land-only{border:2px dotted #6E6E73}
-      .pdot.s-opened{background:var(--navy)}
+      .pdot.s-opened{background:var(--navy);box-shadow:inset 0 0 0 1.5px #fff}  /* white inner edge: not a store dot */
       .pipe-icon{display:flex;align-items:center;justify-content:center}
       .pipe-icon .pdot{width:13px;height:13px;margin:0;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
+      .pipe-icon .pdot.s-opened{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
       .pipe-icon.sel .pdot,.pipe-icon:hover .pdot,.pipe-icon:focus-visible .pdot{width:16px;height:16px;
         box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)}
-      .pipe-leg{margin-top:6px;display:flex;flex-wrap:wrap;gap:2px 12px} .pipe-leg b{flex:1 0 100%;font-weight:600}
-      .pipe-leg span{display:inline-flex;align-items:center}
+      .pipe-leg{margin-top:6px} .pipe-leg b{display:block;font-weight:600}  /* one symbol per row (Design N8.1) */
+      .pipe-leg span{display:flex;align-items:center}
       p.pipe-note{display:flex;align-items:baseline;gap:2px;font-size:12.5px;margin:8px 0 0;color:var(--ink)}
       .pcl{margin-top:14px;padding-top:10px;border-top:1px solid var(--hair)}
       .plist{list-style:none;margin:6px -16px;padding:0}

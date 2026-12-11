@@ -328,6 +328,19 @@ def pipe_status(x: dict) -> str:
     return f"{st}, {month(x['status_date'])}"
 
 
+def company(x: dict, short: bool = False) -> str:
+    """Who is behind a project: stated as fact only when the sources name it (Design M8.1)."""
+    p = x["parent"]
+    if "(reported" in p:
+        base = p.split(" (")[0]
+        return f"reported as {base}, unconfirmed" if short else f"reported as {base} by council members (unconfirmed)"
+    return p
+
+
+def pipe_head(x: dict) -> str:
+    return f'{x["format"][:1].upper() + x["format"][1:]} &middot; {html.escape(x["city"])}'
+
+
 def pipe_card(x: dict) -> str:
     e = html.escape
     src = f'<a href="{e(x["primary_source_url"])}" target="_blank" rel="noopener">Source</a> ({month(x["primary_source_date"])})'
@@ -336,7 +349,7 @@ def pipe_card(x: dict) -> str:
     unver = "<br><span class='muted'>Some details are not yet confirmed by a second source.</span>" \
         if "UNVERIFIED" in (x.get("verification") or "") else ""
     loc = "Location approximate (road intersection)" if x["approximate"] == "yes" else "Location from the street address"
-    return (f'<b>{e(x["parent"])}</b>{e(x["format"][:1].upper() + x["format"][1:])}<br>{pipe_status(x)}<br>{e(x["city"])}: '
+    return (f'<b>{pipe_head(x)}</b>{pipe_status(x)}<br><span class="muted">Company: {e(company(x))}</span><br>'
             f'{e(x["location"])}<br><span class="muted">{loc}. Nearest candidate site: #{x["nearest_site"]}, '
             f'{x["nearest_site_mi"]:.1f} mi.</span>{unver}<br>{src}')
 
@@ -344,7 +357,8 @@ def pipe_card(x: dict) -> str:
 def pipe_line(x: dict) -> str:
     """One line on a site card: a store project near the site, status and distance together."""
     return (f'<p class="pipe-note"><span class="pdot s-{x["status"].replace(" ", "-")}"></span>Nearby in the grocery '
-            f'pipeline: {html.escape(x["parent"])} &middot; {html.escape(x["format"])}, {lower1(pipe_status(x))}, '
+            f'pipeline: {html.escape(x["format"])} in {html.escape(x["city"])} ({html.escape(company(x, True))}), '
+            f'{lower1(pipe_status(x))}, '
             f'{x["nearest_site_mi"]:.1f} mi away{" (approximate location)" if x["approximate"] == "yes" else ""}.</p>')
 
 
@@ -688,7 +702,7 @@ def main() -> Path:
                for _, r in sites.iterrows()]
     pp = s.get("pipeline")
     pipe_js = [{"id": x["id"], "lat": x["lat"], "lon": x["lon"], "st": x["status"].replace(" ", "-"),
-                "tip": html.escape(f"{x['parent']} · {x['format']}: {lower1(pipe_status(x))}"
+                "tip": html.escape(f"{x['format'][:1].upper() + x['format'][1:]}, {x['city']}: {lower1(pipe_status(x))}"
                                    + (" (approximate location)" if x["approximate"] == "yes" else "")),
                 "card": pipe_card(x)} for x in (pp["projects"] if pp else [])]
     if pp:  # one line on a site's card for each store project near it
@@ -742,9 +756,10 @@ def main() -> Path:
               f'<div><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>'
               '<div><span class="dot"></span>Grocery store (OSM)*</div>'
               '<div><span class="pin"></span>Candidate site, 1-mile reach</div>'
-              + ('<div class="pipe-leg"><b>Grocery pipeline</b> (layer, since 2024)<span><i class="pdot s-approved"></i>'
-                 'Approved</span><span><i class="pdot s-announced"></i>Announced</span><span><i class="pdot s-land-only">'
-                 '</i>Land only</span><span><i class="pdot s-opened"></i>Opened</span></div>' if s.get("pipeline") else "")
+              + ('<div class="pipe-leg"><b>Grocery pipeline, since 2024</b><span><i class="pdot s-approved"></i>'
+                 'Approved</span><span><i class="pdot s-announced"></i>Announced, no approval found</span><span><i '
+                 'class="pdot s-land-only"></i>Land purchase, no announced plan</span><span><i class="pdot s-opened">'
+                 '</i>Opened</span></div>' if s.get("pipeline") else "")
               + '<div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>')
     if mp:
         kpis = kpis.replace('<div class="kpis">', '<div class="kpis only-access">') + mp["kpis"]

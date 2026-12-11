@@ -62,6 +62,9 @@ def test_page_layer_markers_and_wording():
         assert ("Location approximate" in x["card"]) == approx and ("approximate location" in x["tip"]) == approx
         assert "Source</a>" in x["card"] and "Nearest candidate site" in x["card"]
     assert next(x for x in pipe if x["id"] == "P6")["card"].count("Land purchase, no announced plan") >= 1
+    p5 = next(x for x in pipe if x["id"] == "P5")  # the heading is the project; the unconfirmed company is a muted line
+    assert "Walmart" not in re.search(r"<b>(.*?)</b>", p5["card"]).group(1) and "Walmart" not in p5["tip"]
+    assert "Company: reported as Walmart Inc. by council members (unconfirmed)" in p5["card"]
     assert "Grocery pipeline (since 2024)" in PAGE and "pdot s-land-only" in PAGE
     sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
     assert "3 of 5" in sec and "small sample" in sec and "not proof" in sec and "validat" not in sec.lower()
