@@ -180,6 +180,8 @@ The 3D view ships already built (`docs/3d`). To rebuild it from the current anal
 
 The first `--3d` run downloads elevation tiles (AWS Terrain Tiles, keyless) into `scripts/3d/.cache`.
 
+The README hero image (`docs/webmap-preview.jpg`) is committed. After changing the web map, `build.py --preview` re-captures it with a locally installed Chrome or Edge in headless mode; a normal build never starts a browser.
+
 When the site is published, set `SITE_URL` (for example `$env:SITE_URL="https://<user>.github.io/<repo>/"`) before building so link previews get absolute `og:url` and `og:image` tags; without it those two tags are left out.
 
 To view the web map locally, run `.venv\Scripts\python -m http.server 8000 --directory docs` and open http://localhost:8000.
