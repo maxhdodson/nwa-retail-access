@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data" / "processed"
 RAW = ROOT / "data" / "raw"
 DOCS = ROOT / "docs"
+LILA = "#c2410c"  # hatch color shared with print map 2
 # Screen-pixel nudges that keep city names off the candidate pins (constant at every zoom)
 LABEL_NUDGE_PX = {"Bentonville": (-58, -14), "Rogers": (42, -4), "Springdale": (-62, 2), "Bella Vista": (-30, 0)}
 MAPS = ROOT / "maps"
@@ -140,10 +141,16 @@ def main() -> Path:
         style_function=lambda f: {
             "fillColor": color_for(f["properties"]["dist_mi"]), "fillOpacity": 0.75,
             "color": INK if f["properties"]["low_access"] else "white",
-            "weight": 2.0 if f["properties"]["low_access"] else 0.5,
-            "dashArray": "5 3" if f["properties"]["lila"] else None},
+            "weight": 2.0 if f["properties"]["low_access"] else 0.5},
         highlight_function=lambda f: {"weight": 3, "color": SITE},
         tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False, sticky=True),
+    ).add_to(m)
+
+    # Low access + low income: the same diagonal hatch as print map 2 (an SVG pattern, see #lila-hatch)
+    folium.GeoJson(
+        tracts.loc[tracts["lila"], ["geometry"]], name="Low access + low income (hatch)", control=False,
+        interactive=False,
+        style_function=lambda f: {"fillColor": "url(#lila-hatch)", "fillOpacity": 1, "stroke": False},
     ).add_to(m)
 
     la = bgs[bgs["beyond"]].copy()
@@ -255,6 +262,9 @@ def main() -> Path:
         table{{font-size:12px}} th,td{{padding:4px 4px}}
       }}
     </style>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <pattern id="lila-hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+        <rect width="2" height="7" fill="{LILA}"/></pattern></defs></svg>
     <details class="panel title" open>
       <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
       <div class="kpis">
@@ -271,7 +281,7 @@ def main() -> Path:
     <div class="panel legend">
       <b>Miles to nearest grocery store</b>{legend_rows}
       <div style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {INK}"></span>Low-access tract (USDA)</div>
-      <div><span class="sw" style="background:#fff;border:2px dashed {INK}"></span>Low access + low income</div>
+      <div><span class="sw" style="border:2px solid {INK};background:repeating-linear-gradient(135deg,{LILA} 0 1.5px,#fff 1.5px 5px)"></span>Low access + low income</div>
       <div><span class="dot"></span>Grocery store (OSM)*</div>
       <div><span class="pin"></span>Candidate site, 1-mile reach</div>
       <div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>
