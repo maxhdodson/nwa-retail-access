@@ -453,9 +453,15 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
             (f"Statewide parcels (CAMP), appraisal year {pc_year}", "Arkansas GIS Office (GeoStor), from county assessors",
              "https://gis.arkansas.gov/", "parcel size, property class and appraised land value; owner and address "
              "fields are never requested", PUB),
-            ("Zoning maps, current", "Cities of Fayetteville, Rogers and Bentonville",
-             "https://maps.fayetteville-ar.gov/server/rest/services/Zoning/MapServer", "commercial districts for the "
-             "parcel screen (Springdale publishes none)", PUB),
+            ("Zoning map, current", "City of Fayetteville",
+             "https://maps.fayetteville-ar.gov/server/rest/services/Zoning/MapServer/9", "commercial districts for "
+             "the parcel screen", "&copy; City of Fayetteville, AR; no license stated"),
+            ("Zoning map, current", "City of Rogers",
+             "https://gis.rogersar.gov/gis/rest/services/Public/PublicWebServices/MapServer/70",
+             "commercial districts for the parcel screen", PUB),
+            ("Zoning map, current", "City of Bentonville",
+             "https://gis.bentonvillear.com/arcgis/rest/services/Planning/Community_Development23/MapServer/0",
+             "commercial districts for the parcel screen (Springdale publishes none)", PUB),
             ("HPMS 2025 annual average daily traffic", "Arkansas Department of Transportation",
              "https://gis.ardot.gov/hosting/rest/services/Hosted/DBO_HPMS_2025/FeatureServer",
              "vehicles a day on roads near each parcel", PUB),

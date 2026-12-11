@@ -168,7 +168,7 @@ def test_how_i_built_this_lists_every_source():
     how = PAGE[PAGE.index('id="how-i-built-this"'):]
     how = how[:how.index("</details>")]
     for name in ("Consumer Expenditure Survey 2025", "American Community Survey 2015&ndash;2019",
-                 "Population estimates, Vintage 2025", "Statewide parcels (CAMP)", "Zoning maps",
+                 "Population estimates, Vintage 2025", "Statewide parcels (CAMP)", "City of Fayetteville", "City of Rogers", "City of Bentonville",
                  "HPMS 2025 annual average daily traffic"):
         assert name in how, name
     for step in ("Market lens.", "Parcel screen."):
