@@ -104,7 +104,7 @@ CSS = """
       .facts div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--hair)}
       .facts dt{color:var(--gray2)} .facts dd{margin:0;font-weight:600;text-align:right;color:var(--navy)}
       .site-icon.sel .site-pin,.site-icon.hov .site-pin{transform:scale(1.15)}
-      .site-icon.sel .site-pin{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)}
+      .site-icon.sel .site-pin{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--blue)}  /* 3 px blue ring */
       /* legend tab */
       .legend{font-size:12.5px;color:var(--ink)}
       .legend .extra3d:empty,#mapwrap.is3d .legend .ramp2d,#mapwrap:not(.is3d) .legend .extra3d,
@@ -249,7 +249,9 @@ JS = r"""
         l.on('click', function (e) { L.DomEvent.stopPropagation(e); select({type: 'tract', geoid: g}); });
         l.on('mouseout', function () { if (hiTract === l) l.setStyle(HI); });  // hover reset keeps the selection
       });
-      map.on('click', function () { select(null); });
+      map.on('click', function () {  // tapping empty map clears the selection and lowers the sheet
+        select(null); if (sheetMq.matches && detent !== 'peek') setDetent('peek');
+      });
 
       // ---- tabs (Overview, Proposed sites, Legend) and the details view
       var tabs = [].slice.call(scroller.querySelectorAll('[role=tab]')), tab = 'overview';
