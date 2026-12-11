@@ -266,7 +266,7 @@ def panel_html(*, kpis: str, intro: str, legend: str, switch: bool, market_items
     market = (f'<p class="foot rowkey">Numbered in build order. Each row: spending captured if built next &middot; '
               f'share from own stores if Walmart Inc. ran the site &middot; growth &middot; land nearby. All estimates.</p>'
               f'<ol class="sites mkt">{market_items}</ol><p class="foot">Tier A sites are picked under both '
-              'distance-decay assumptions (&beta; 1.5 and 2.0), Tier B only at &beta; 1.5. Changing the spending level '
+              'model settings for distance decay (&beta; 1.5 and 2.0), Tier B only at &beta; 1.5. Changing the spending level '
               'changes the dollar figures but not the picks. Ranges span low and high spending &times; &beta; 1.5 '
               'and 2.0. All figures are directional estimates.</p>')
     return f"""

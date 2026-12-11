@@ -23,10 +23,10 @@ Northwest Arkansas is one of the fastest-growing regions in the country, and it 
 | # | Site | Opportunity area | Tier | Spending captured if built next, a year (estimate) | Share from Walmart Inc.'s own stores, if it ran the site | Population growth reached | Land nearby |
 |---:|---|---|---|---|---|---|---|
 | 1 | Bentonville | Benton County: Bentonville, Centerton and Cave Springs | Tier A | $21–32 million | 38–39% | +1,500 to +1,900 | 15 parcels pass |
-| 2 | Bentonville | Benton County: Bentonville, Centerton and Cave Springs | Tier A | $21–31 million | 35–37% | +1,900 to +2,700 | No 20k-road parcel · 13 lower-traffic options |
-| 3 | Rogers | Benton County: Bentonville, Centerton and Cave Springs | Tier A | $20–28 million | 41–43% | +1,600 to +2,100 | No 20k-road parcel · 4 lower-traffic options |
+| 2 | Bentonville | Benton County: Bentonville, Centerton and Cave Springs | Tier A | $21–31 million | 35–37% | +1,900 to +2,700 | No parcel on a busy road · 13 lower-traffic options |
+| 3 | Rogers | Benton County: Bentonville, Centerton and Cave Springs | Tier A | $20–28 million | 41–43% | +1,600 to +2,100 | No parcel on a busy road · 4 lower-traffic options |
 | 4 | Fayetteville | Central Fayetteville | Tier A | $19–25 million | 29–34% | +960 to +1,100 | 1 parcel passes |
-| 5 | Centerton | Benton County: Bentonville, Centerton and Cave Springs | Tier A | $20–30 million | 32–37% | +1,300 to +1,600 | No 20k-road parcel · 23 lower-traffic options |
+| 5 | Centerton | Benton County: Bentonville, Centerton and Cave Springs | Tier A | $20–30 million | 32–37% | +1,300 to +1,600 | No parcel on a busy road · 23 lower-traffic options |
 | 6 | Bentonville | Benton County: Bentonville, Centerton and Cave Springs | Tier A | $21–30 million | 39% | +1,700 to +2,100 | 9 parcels pass |
 | 7 | Fayetteville | Central Fayetteville | Tier A | $18–26 million | 39% | +1,300 to +1,600 | 14 parcels pass |
 | 8 | Fayetteville | Central Fayetteville | Tier B | $18–23 million | 36–37% | +810 to +860 | land not searched (Tier B) |

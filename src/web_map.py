@@ -200,7 +200,7 @@ def market_card(m: dict, n: int) -> str:
              ("Within 3 drive miles", f"{m['hh_3mi']:,} households, {plain_money(inc_lo, inc_hi)} income a year"),
              ("Population growth reached", f"{signed_range(*m['growth_reached'])} residents"),
              ("Nearest full grocery store today", f"{m['near_store']}, {m['store_mi']:.1f} mi"),
-             ("Picked", "under both distance-decay values (β 1.5 and 2.0)" if m["tier"] == 1 else "only at β 1.5")]
+             ("Picked", "under both model settings (β 1.5 and 2.0)" if m["tier"] == 1 else "under one model setting (β 1.5)")]
     rows = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
     return (f'<section class="mkt"><h4>Market potential <span class="est">Estimate (directional)</span></h4>'
             f'<dl class="facts">{rows}</dl>'
@@ -494,9 +494,9 @@ def business_lead(s: dict) -> str:
     return f"""
       {recommendation(s, n)}
       <h3 id="market-potential">The {n} sites, in build order</h3>
-      <table><thead><tr><th>#</th><th>Site</th><th>Area</th><th>Tier</th><th>Spending captured if built next
+      <div class="tscroll" tabindex="0" role="region" aria-label="The {n} sites, in build order (scrolls sideways)"><table><thead><tr><th>#</th><th>Site</th><th>Area</th><th>Tier</th><th>Spending captured if built next
         (a year, est.)</th><th>Share from own stores if {OWN_LEAD} ran it</th><th>Population growth reached</th>
-        <th>Land nearby</th></tr></thead><tbody>{rows}</tbody></table>
+        <th>Land nearby</th></tr></thead><tbody>{rows}</tbody></table></div>
       <p>The model picks the sites one at a time from {s['site_selection']['candidates_evaluated']:,} points on a
          half-mile grid, each as an independent new store competing with today's stores and with the sites picked
          before it, so #1 is the best next store and the rest follow in build order. {robust_line(s, n)}
@@ -524,7 +524,7 @@ def parcel_line(pc: dict | None, rank: int) -> str:
         return "land not searched (Tier B)"
     if b["candidates"]:
         return f"{b['candidates']} parcel{'s' if b['candidates'] != 1 else ''} pass{'' if b['candidates'] != 1 else 'es'}"
-    return (f"No 20k-road parcel &middot; {b['lower_traffic_candidates']} lower-traffic options"
+    return (f"No parcel on a busy road &middot; {b['lower_traffic_candidates']} lower-traffic options"
             if b.get("lower_traffic_candidates") else "no parcel passes")
 
 
@@ -568,7 +568,7 @@ def market_parts(s: dict, sites) -> dict | None:
     for tier in sorted({m["tier"] for m in mk["sites"]}):  # tiers by stability (Research), rank order within each
         ms = sorted((m for m in mk["sites"] if m["tier"] == tier), key=lambda m: m["rank"])
         if ms:
-            runs = "Picked under both distance-decay values" if tier == 1 else "Picked only at &beta; 1.5"
+            runs = "Picked under both model settings" if tier == 1 else "Picked under one model setting"
             span = short_money(min(m["alone_lo"] for m in ms), max(m["alone_hi"] for m in ms))
             sub = runs + (f" &middot; {span} a year if built next" if len(ms) > 1 else "")  # Design N13.5: one line
             # Max: each tier is a visual group (header + a subtle navy accent stepping lighter A -> D); the letter
@@ -587,8 +587,8 @@ def robust_line(s: dict, n: int) -> str:
     both = rb.get("both_decays", rb["stable_sites"])
     lvl = ("" if rb.get("spending_level_changes_picks") else
            " Changing the spending level changes the dollar figures but not the picks.")
-    return (f"{both} of the {n} are picked under both distance-decay assumptions (&beta; 1.5 and 2.0); the other "
-            f"{n - both} only at &beta; 1.5.{lvl}")
+    return (f"{both} of the {n} are picked under both model settings for distance decay; the other "
+            f"{n - both} under only one (see How I built this).{lvl}")
 
 
 def recommendation(s: dict, n: int) -> str:
@@ -596,7 +596,8 @@ def recommendation(s: dict, n: int) -> str:
     rc = s["site_selection"].get("recommended")
     if not rc:
         return ""
-    area = next((a["name"] for a in s["site_selection"].get("areas", []) if rc["rank"] in a["ranks"]), "")
+    area = next((a.get("short_name", a["name"]) + " area" for a in s["site_selection"].get("areas", [])
+                 if rc["rank"] in a["ranks"]), "")
     why = []
     if rc["first_pick_every_run"]:
         why.append("it is the model's first pick under every assumption")
@@ -746,7 +747,9 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
         ("Spending", "Households by income bracket (ACS) times BLS food-at-home spending by income, per block group."),
         ("Site selection", f"A greedy maximum-capture model over {ss['candidates_evaluated']:,} grid points picks "
                            "10 sites one at a time, each competing with today's stores and the sites picked before "
-                           "it: " + METHOD_LINE.replace("&times;", "x").replace("&beta;", "β")),
+                           "it: " + METHOD_LINE.replace("&times;", "x").replace("&beta;", "β")
+                           + " The two model settings are distance decay β 1.5 and 2.0: Tier A sites are picked "
+                           "under both, Tier B only at 1.5."),
         ("Competition", "Whose shoppers each site would draw, by parent company, and the share from a chain's own "
                         "stores if it ran the site."),
         *([("Parcel screen", "Around the Tier A sites: commercially zoned land of 2.5+ acres (alone or as an "
@@ -1055,6 +1058,9 @@ def main() -> Path:
                  transition:transform .2s var(--ease)}}
       .figs a:hover img{{transform:translateY(-2px)}}
       .src{{font-size:12px;color:var(--gray2)!important}}
+      main .tscroll{{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}}
+      @media (max-width:600px){{main .tscroll{{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}}
+        main .tscroll table{{min-width:560px}}}}
       main .rec{{margin:4px 0 14px;padding:14px 16px;background:var(--fill);border-radius:14px}}
       main .rec p{{margin:0 0 4px}} .limits{{margin:0;padding-left:18px;font-size:14px}} .limits li{{margin:0 0 6px}}
       .how{{margin:36px 0 18px;padding:22px 24px;background:var(--fill);border-radius:18px}}

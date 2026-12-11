@@ -117,7 +117,8 @@ def test_tiers_follow_the_rule_and_reach_the_page():
     assert "robustness runs" in MK["tier_rule"]
     lst = re.search(r'<ol class="sites mkt">(.*?)</ol>', PAGE, re.S).group(1)
     assert lst.count('class="tier"') == len(levels)
-    assert "picked under both distance-decay assumptions" in PAGE and "not the picks" in PAGE
+    assert "picked under both model settings for distance decay" in PAGE and "not the picks" in PAGE
+    assert "The two model settings are distance decay β 1.5 and 2.0" in PAGE
     assert "versions of the model" not in PAGE and "6 runs" not in PAGE and "six runs" not in README
     assert "Tables 1203 and 1800" in PAGE
     a = [s["rank"] for s in MK["sites"] if s["tier"] == 1]
@@ -255,7 +256,7 @@ def test_tier_groups_in_the_market_list():
     """Max: sites grouped under a header per tier, A to D, each row tagged with its tier; letters stay in text."""
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
     heads = re.findall(r'<li class="tier" role="presentation" data-tier="(\d)"><b>Tier ([A-D])</b> &middot; (\d+) sites?'
-                       r'<small class=tier-sub>Picked (?:under both distance-decay values|only at &beta; 1\.5)(?: &middot; \$[\d.]+–[\d.]+M a year if built next)?</small></li>', lst)
+                       r'<small class=tier-sub>Picked (?:under both model settings|under one model setting)(?: &middot; \$[\d.]+–[\d.]+M a year if built next)?</small></li>', lst)
     assert [int(t) for t, _, _ in heads] == sorted({s["tier"] for s in MK["sites"]})
     for t, letter, n in heads:
         ms = [s for s in MK["sites"] if s["tier"] == int(t)]
@@ -293,3 +294,10 @@ def test_opportunity_areas_and_recommendation():
     assert "Sites in the same area are alternative locations, not separate stores." in PAGE and "not separate stores." in README
     assert "#3 sits near Cave Springs, south of the Bentonville cluster" in PAGE and "toward Rogers" not in PAGE
     assert "Recommendation: put the next store at site #1" in PAGE and "put the next store at **site #1" in README
+
+
+def test_build_order_table_scrolls_inside_its_own_box():
+    """Design M20.1: the 8-column table scrolls in a wrapper, so the page never scrolls sideways at 375."""
+    assert '<div class="tscroll" tabindex="0" role="region"' in PAGE and "</table></div>" in PAGE
+    assert "main .tscroll{overflow-x:auto" in PAGE
+    assert "(Benton County area)" in PAGE and "20k-road" not in PAGE and "20k-road" not in README
