@@ -78,6 +78,7 @@ const TEMPLATE = `
 </div>
 <button class="c" data-k="more" type="button" aria-expanded="false" aria-label="3D view options">⋯</button>
 <button class="c" data-k="keyc" type="button" aria-expanded="false"><i class="n3d-keyico" aria-hidden="true"></i>Key</button>
+<p data-k="lensnote" hidden>Map shows community reach</p>
 <div data-k="hint" class="p" role="status" hidden></div>
 <section data-k="story" class="p" hidden aria-live="polite" aria-label="Tour">
   <div class="n3d-row"><span data-k="stepnum"></span><div data-k="dots"></div><button class="x" data-k="storyx" type="button" aria-label="Close the tour">×</button></div>
@@ -432,7 +433,9 @@ export async function mount(container, opts = {}) {
   if (!M.metric2_label) mb.hidden = true;
   // the page shows the shared distance ramp; these are the 3D-only rows under it
   // everything the 3D view draws beyond the shared distance ramp (the page shows that ramp; the on-canvas Key adds it)
-  const legendHTML = () => `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
+  // the page may open in the Market lens, but the 3D picture is access measures: say so (Design N10.4)
+  const LENSNOTE = 'In 3D, colors and heights show community reach. Market figures are in each site’s tip and card.';
+  const legendHTML = () => (lens === 'market' ? `<div class="n3d-lensrow">${LENSNOTE}</div>` : '') + `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
     `<div><i class="n3d-ring"></i>Proposed site, numbered by its access rank${lens === 'market' ? ' (hover for its market rank)' : ''}</div>` +
     (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>Its ${+cands[0].radius_mi}-mile reach</div>` : '') +
     `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` +
@@ -448,6 +451,7 @@ export async function mount(container, opts = {}) {
     `<div><i class="n3d-store"></i>Grocery store</div>` +
     (pipe.length ? '<b>Grocery pipeline, since 2024</b>' + Object.keys(PIPE_KINDS).filter((k) => pipe.some((q) => q.e.classList.contains('s-' + k)))
       .map((k) => `<div><i class="n3d-pp s-${k}"></i>${PIPE_KINDS[k]}</div>`).join('') : '');
+  function syncLensNote() { const n = $('lensnote'); n.hidden = lens !== 'market'; n.title = LENSNOTE; }
   function legendChanged() {
     handle.legendHTML = legendHTML();
     if (!panels.key.hidden) $('keybody').innerHTML = keyHTML();
@@ -963,6 +967,7 @@ export async function mount(container, opts = {}) {
     setLens(l, ranks) {
       lens = l === 'market' ? 'market' : 'access'; lensRanks = ranks || null;
       for (const { e, c } of candEls) pinText(e, c);
+      syncLensNote();
       legendChanged();
     },
     setPipeline,
