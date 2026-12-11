@@ -280,9 +280,10 @@ void main(){
 const LINE_FS = `
 in float vT; flat in float vId; in float vEdge; out vec4 o;
 uniform vec4 uColor; uniform vec3 uHiColor; uniform float uHover, uSel, uFlow, uTime, uGlow, uProg;
-uniform float uCandOn[10]; uniform float uCandIdx;
+uniform float uCandOn[10]; uniform float uCandIdx; uniform float uDash;
 void main(){
   float a = uColor.a;
+  if (uDash > 0. && fract(vT * uDash) > .55) discard;   // dashed (opportunity-area outlines): vT is the distance along the ring
   vec3 c = uColor.rgb;
   if (abs(vId - uHover) < .5 || abs(vId - uSel) < .5) { c = uHiColor; a = 1.; }
   if (uFlow > 0.) {               // arcs: draw in from the site, fade toward the tract end (direction reads without motion)
@@ -422,7 +423,7 @@ export class Scene {
     this.emptyVao = gl.createVertexArray();
     this.state = {
       light: 1, sunAz: 315, sunAlt: 32, drape: 0, sonar: 0, rise: 0, exag: 1, roads: 1, stores: 0, arcs: 0,
-      cand: new Float32Array(10), arcOn: new Float32Array(10), ringSel: -1, ringHover: -1, ringGrow: 0, focus: 0, extrude: 0, hover: -1, sel: -1, fade: 1, bloom: 0,
+      cand: new Float32Array(10), arcOn: new Float32Array(10), ringSel: -1, ringHover: -1, ringGrow: 0, focus: 0, extrude: 0, hover: -1, sel: -1, fade: 1, bloom: 0, areas: 0,
     };
     this.colRad = 0.0105;
     this.E = 4.0;                                 // vertical exaggeration
@@ -549,6 +550,15 @@ export class Scene {
       roads2: this.lineSet(segs(g.road_pos, g.road_len, null, (() => { const m = new Set(); let k = 0; g.road_len.forEach((l, i) => { if (g.road_cls[i] !== 1) m.add(k); k += l; }); return (s) => m.has(s); })())),
       county: this.lineSet(segs(g.cl_pos, g.cl_len, null)),
       edge: this.lineSet(segs(g.isl_pos, g.isl_len, () => 0)),
+      // opportunity areas (meta.areas): closed rings in model units; aT carries the distance along the ring, for the dash
+      areas: (doc.meta.areas || []).length ? this.lineSet(new Float32Array((doc.meta.areas || []).flatMap((a) => {
+        const r = a.ring, n = r.length / 2, out = []; let d = 0;
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n, L = Math.hypot(r[j * 2] - r[i * 2], r[j * 2 + 1] - r[i * 2 + 1]);
+          out.push(r[i * 2], r[i * 2 + 1], 0, r[j * 2], r[j * 2 + 1], 0, 0, d, d + L); d += L;
+        }
+        return out;
+      }))) : null,
     };
 
     // stores
@@ -930,6 +940,7 @@ export class Scene {
     gl.uniform1f(u.uFlow, opts.flow ? 1 : 0);
     gl.uniform1f(u.uGlow, opts.glow || 0);
     gl.uniform1fv(u.uCandOn, opts.on || this.state.cand);
+    gl.uniform1f(u.uDash, opts.dash || 0);
     if (!opts.hover) { gl.uniform1f(u.uHover, -1); gl.uniform1f(u.uSel, -1); }
     gl.bindVertexArray(set.vao);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, set.n);
@@ -1005,6 +1016,7 @@ export class Scene {
     }
     this.drawLines(L.tract, 0, [1, 1, 1, 0.35 + 0.4 * s.drape], 0.9, { hover: true, hi: NAVY });
     this.drawLines(L.county, 0, [0.43, 0.43, 0.45, 0.9], 2.2);
+    if (L.areas && s.areas > 0) this.drawLines(L.areas, 0, [0.016, 0.118, 0.259, 0.85 * s.areas], 1.8, { dash: 150, lift: 0.0012 });
     if (s.rise > 0 && s.extrude > 0.5) this.drawLines(L.tract, 1, [1, 1, 1, 0.9 * Math.min(1, s.rise * 2)], 1.0, { hover: true, hi: NAVY, lift: 0.0003 });
     // stores
     if (s.stores > 0 && this.warm.has('point')) {

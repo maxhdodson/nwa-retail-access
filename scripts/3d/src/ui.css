@@ -126,3 +126,6 @@
 .n3d [data-k=hint],.n3d [data-k=perfout]{animation:none}
 /* chips above every stem, so another site's stem never crosses a number */
 .n3d .city{z-index:1}.n3d .stem{z-index:2}.n3d .pin{z-index:3}.n3d .pin[aria-pressed=true]{z-index:4}
+/* opportunity areas: dashed navy outline on the ground (GL) and its name, set like the city labels but italic */
+.n3d .area{font-weight:600;font-style:italic;font-size:12px;color:var(--n-navy);background:rgba(255,255,255,.8);padding:1px 8px;border-radius:980px;white-space:nowrap;z-index:1}
+.n3d-area{width:16px;height:12px;margin:2px 0;border:1.5px dashed #041E42;border-radius:4px}

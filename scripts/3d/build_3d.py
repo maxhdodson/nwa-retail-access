@@ -41,10 +41,17 @@ def write_meta():
     import json, re
     sys.path.insert(0, str(ROOT / "src"))
     from site_config import site_url
-    t = json.loads((ROOT / "outputs" / "summary.json").read_text(encoding="utf-8"))["tracts"]
-    desc = (f"{t['pop_beyond_cutoff']:,} residents ({t['pop_beyond_cutoff_share']:.1%}) of Benton and Washington "
-            "counties live beyond the USDA grocery-access cutoff. An interactive 3D model on real terrain.")
-    tags = ['<meta property="og:title" content="Far from the store: grocery access in Northwest Arkansas, in 3D">',
+    s = json.loads((ROOT / "outputs" / "summary.json").read_text(encoding="utf-8"))
+    rec = (s.get("site_selection") or {}).get("recommended") or {}
+    tot = (s.get("market") or {}).get("total_captured")
+    sig2 = lambda v: float(f"{v / 1e6:.2g}")
+    desc = "The 10 proposed grocery sites in Benton and Washington counties, Arkansas, with the most spending captured in the model"
+    if rec.get("place") and rec.get("alone_text"):
+        desc += f"; #1, in {rec['place']}: {rec['alone_text']} if built next (estimate)"
+    elif tot:
+        desc += f"; all 10 built: ${sig2(tot[0]):g}–{sig2(tot[1]):g} million a year (estimate)"
+    desc += ". An interactive 3D model on real terrain."
+    tags = ['<meta property="og:title" content="Where should the next grocery store go? (3D)">',
             f'<meta property="og:description" content="{desc}">',
             '<meta name="twitter:card" content="summary_large_image">']
     site = site_url()
@@ -55,6 +62,7 @@ def write_meta():
     page = ROOT / "docs" / "3d" / "index.html"
     html = page.read_text(encoding="utf-8")
     new = re.sub(r"(<!-- og:begin[^>]*-->\n).*?(<!-- og:end -->)", lambda m: m.group(1) + "\n".join(tags) + "\n" + m.group(2), html, flags=re.S)
+    new = re.sub(r"<title>.*?</title>", "<title>Where should the next grocery store go? (3D)</title>", new, count=1)
     page.write_text(new, encoding="utf-8", newline="\n")
     print("og tags:", f"absolute ({site})" if site else "without og:url/og:image (SITE_URL is empty)")
 

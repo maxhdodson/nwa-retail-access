@@ -215,7 +215,7 @@ export async function mount(container, opts = {}) {
   // the resting state when no tour is running: distance colours, need columns, stores, every site lit
   function exploreState() {
     applyMetric(restMetric());
-    tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); setCands(1);
+    tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); tween('areas', 1); setCands(1);
   }
 
   // ---------------- framing in the part of the container the page's panel leaves free
@@ -318,6 +318,7 @@ export async function mount(container, opts = {}) {
 
   // ---------------- labels (HTML: crisp, no font tiles)
   const labelHost = $('labels');
+  const areaEls = (M.areas || []).map((a) => { const e = document.createElement('div'); e.className = 'area'; e.textContent = a.name; labelHost.appendChild(e); return { e, a }; });
   const cityEls = doc.cities.map((c) => { const e = document.createElement('div'); e.className = 'city'; e.textContent = c.name; labelHost.appendChild(e); return { e, c }; });
   // pins show the site number, which is its rank by spending captured; tips and labels add its tier
   let lens = 'market', lensRanks = null;   // one ranking now: market by default; setLens is optional
@@ -406,6 +407,18 @@ export async function mount(container, opts = {}) {
       e.style.opacity = 1; e.style.pointerEvents = ''; e.tabIndex = 0;
       e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
     }
+    for (const { e, a } of areaEls) {
+      if (S.areas < 0.05) { e.style.opacity = 0; continue; }
+      let best = null;
+      for (let q = 0; q < a.ring.length; q += 2) {
+        const x = a.ring[q], y = a.ring[q + 1], p = project(vp, x, y, scene.groundZ(x, y), w, h);
+        if (p && (!best || p[1] > best[1])) best = p;
+      }
+      if (!best) { e.style.opacity = 0; continue; }
+      const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6;
+      e.style.opacity = S.areas;
+      e.style.transform = `translate(${clamp(best[0], hw, w - hw).toFixed(1)}px,${(best[1] + 4).toFixed(1)}px) translate(-50%,0)`;
+    }
     for (const { e, c } of cityEls) {
       const p = project(vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.01, w, h);
       if (!p) { e.style.opacity = 0; continue; }
@@ -478,7 +491,8 @@ export async function mount(container, opts = {}) {
   const legendHTML = (ramp = true) => (needNote() ? `<div class="n3d-lensrow">${lensNote()}</div>` : '') +
     (ramp && SPEND && reach ? reachRamp('Tract colors now: miles to nearest grocery store (community reach)') : '') +
     `<div class="muted">${SPEND ? 'Colors' : 'Distance colors'} are shown lighter while columns are up</div>` +
-    `<div><i class="n3d-ring"></i>Proposed site, numbered by spending captured (1 = most)</div>` +
+    `<div><i class="n3d-ring"></i>${M.recommended ? 'Proposed site, numbered in pick order (1 = recommended next store)' : 'Proposed site, numbered by spending captured (1 = most)'}</div>` +
+    ((M.areas || []).length ? `<div><i class="n3d-area"></i>Opportunity area: its sites are alternative pads, not separate stores</div>` : '') +
     (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>${+cands[0].radius_mi} mile (USDA cutoff in town)</div>` : '') +
     (ARCS ? `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` : '') +
     `<div><i class="n3d-road"></i>Interstates and US and state highways</div>` +
@@ -550,10 +564,6 @@ export async function mount(container, opts = {}) {
   const nums = (xs) => { const r = xs.map((c) => c.rank).sort((a, b) => a - b); return r.length > 2 && r[r.length - 1] - r[0] === r.length - 1 ? `${r[0]}–${r[r.length - 1]}` : list(r); };
   const TIER = 'ABCDEFG';
   const tierGroups = [...new Set(mkt.map((c) => c.market.tier))].sort().map((t) => mkt.filter((c) => c.market.tier === t));
-  const runsN = 6;   // the robustness runs: decay 1.5/2.0 x low, mid and high spending (summary.market.tier_rule)
-  const tierText = tierGroups.every((g) => g.every((c) => c.market.runs === g[0].market.runs) && g[0].market.runs != null)
-    ? tierGroups.map((g) => `Tier ${TIER[g[0].market.tier - 1]}: sites ${nums(g)}, ${g[0].market.runs === runsN ? 'in every model version' : 'in ' + g[0].market.runs + ' of ' + runsN}`).join('; ')
-    : '';
   // two significant figures, like the page: $163.9M -> $160 million
   const sig2 = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
   const range2 = (lo, hi) => range(sig2(lo), sig2(hi));
@@ -566,21 +576,30 @@ export async function mount(container, opts = {}) {
   const own = drawP ? mkt.filter((c) => c.market.own) : [];
   const ownLo = own.length ? Math.min(...own.map((c) => c.market.own[0])) : 0, ownHi = own.length ? Math.max(...own.map((c) => c.market.own[1])) : 0;
   const parents = MK && MK.parents ? Object.values(MK.parents).reduce((a, b) => a + b, 0) : 0;
+  // editor pass: market -> where the spending is -> competition -> the answer (opportunity areas and #1) -> your turn.
+  // Sites are numbered in pick order (#1 = the recommended next store). Community reach stays in the Key.
+  // robustness, as the analysis words it: Tier A sites are picked under both distance-decay assumptions
+  const tierAText = tierGroups.length > 1 ? `Sites ${nums(tierGroups[0])} are picked under both distance-decay assumptions (β 1.5 and 2.0).` : '';
+  const REC = M.recommended || null;
+  const AREAS = M.areas || [];
+  const recC = REC ? cands.find((c) => c.rank === REC.rank) : null;
+  const areaText = AREAS.map((a) => a.name);   // the dashed outlines show which sites are in each
   const steps = [
     { title: 'A fast-growing grocery market',
-      body: `Benton and Washington counties in Northwest Arkansas, on Ozark terrain.${gr ? ` The two counties grew ${pct0(gr.growth_pct)} from 2020 to July 2025: ${fmt.int(gr.growth)} more people (Census estimates; ${grC.join(', ')}).` : ''}${MK && MK.region_spend && MK.region_spend[0] ? ` Residents spend an estimated ${range(MK.region_spend[0], MK.region_spend[1])} a year on groceries for home.` : ''}`,
-      enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 9 },
-    { title: 'The 10 sites',
-      body: mkt.length ? `The ${mkt.length} sites, picked one at a time for the most spending captured in the model, light up from most to least captured with all ${mkt.length} built.${tierText ? ' ' + tierText + '.' : ''} Each captures ${range(Math.min(...mkt.map((c) => c.market.spend_lo)), Math.max(...mkt.map((c) => c.market.spend_hi)))} a year (estimate)${MK && MK.total ? `; all ${mkt.length} together, ${range2(MK.total[0], MK.total[1])}` : ''}.` : 'Market estimates appear here once the analysis has run.',
-      enter() { if (M.metric3_label) applyMetric(3); tween('drape', 0.5); tween('sonar', 0); tween('rise', M.metric3_label ? 1 : 0); tween('stores', 0); tween('roads', 0.6); tween('arcs', 0); setCands(0); candQueue = mkt.map((c, k) => ({ at: now + 1.0 + k * 1.2, i: cands.indexOf(c) })); flyTo(fitSites(tourInset)); },
-      dur: 3 + mkt.length * 1.2 },
+      body: `Benton and Washington counties in Northwest Arkansas, on Ozark terrain.${gr ? ` The two counties grew ${pct0(gr.growth_pct)} from 2020 to July 2025: ${fmt.int(gr.growth)} more people (Census estimates; ${grC.join(', ')}).` : ''}`,
+      enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); tween('areas', 0); }, dur: 8 },
+    { title: 'Where the spending is',
+      body: `Columns: each tract's residents' food-at-home spending a year (estimate). Colors: the same per square mile, as in the Key.${MK && MK.region_spend && MK.region_spend[0] ? ` In all, residents spend an estimated ${range(MK.region_spend[0], MK.region_spend[1])} a year on groceries for home.` : ''}`,
+      enter() { if (M.metric3_label) applyMetric(3); flyTo(tv(V.hero)); tween('drape', 1); tween('sonar', 0); tween('rise', M.metric3_label ? 1 : 0); tween('stores', 0); tween('roads', 0.6); tween('arcs', 0); setCands(0); tween('areas', 0); },
+      dur: 10 },
     { title: 'Competition',
       body: `Black dots: the ${H.full_grocery_stores ? H.full_grocery_stores + ' ' : ''}full grocery stores in and near the two counties. Most of a new store's spending captured would come from their shoppers${drawP ? `: ${pr(drawLo, drawHi)} from ${drawP} stores` : ''}.${own.length ? ` If ${drawP} built a site, ${pr(ownLo, ownHi)} would come from its own stores (model estimate).` : ''}`,
-      enter() { flyTo(tv(V.dist)); tween('drape', 0.5); tween('sonar', 0); tween('stores', 1); tween('rise', 0); setCands(1); tween('arcs', 0); tween('roads', 0.6); }, dur: 11 },
-    { title: 'The sites',
-      body: top.length ? `Each site lights up in turn, numbered by spending captured.${H.top10_pop_served ? ` Community reach: together they would bring ${fmt.int(H.top10_pop_served)} residents now beyond the USDA cutoff to within it.` : ''} Tap a numbered site for details.` : 'Proposed sites appear here once the analysis has ranked them.',
-      enter() { applyMetric(M.metric3_label ? 3 : 1); tween('drape', 1); tween('sonar', 0); tween('rise', 0); tween('stores', 1); tween('arcs', 0); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); flyTo(fitSites(tourInset)); },
-      dur: 3 + cands.length * 1.6 },
+      enter() { flyTo(tv(V.dist)); tween('drape', 0.5); tween('sonar', 0); tween('stores', 1); tween('rise', 0); setCands(1); tween('arcs', 0); tween('roads', 0.6); tween('areas', 0); }, dur: 11 },
+    { title: 'The answer',
+      body: recC ? `Site 1 in ${REC.place || recC.area} is the recommended next store: ${REC.alone_text} if built next (estimate).${AREAS.length ? ` Dashed: ${list(areaText)}, areas of alternative pads.` : ''}${tierAText ? ' ' + tierAText : ''}`
+        : 'Proposed sites appear here once the analysis has ranked them.',
+      enter() { applyMetric(M.metric3_label ? 3 : 1); tween('drape', 1); tween('sonar', 0); tween('rise', 0); tween('stores', 1); tween('arcs', 0); tween('roads', 0.5); tween('areas', 1, 0.8); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.2, i })); flyTo(fitSites(tourInset)); },
+      dur: 3 + cands.length * 1.2 },
     { title: 'Your turn',
       body: `${coarse ? 'Drag to rotate, two fingers to pan, pinch to zoom.' : 'Drag to rotate, Shift + drag to pan, scroll to zoom.'} Tap a tract or a numbered site and its details open in the panel. The ? button lists every control and what the colors, heights and yellow pins mean.`,
       enter() { exploreState(); candQueue = []; }, dur: 0 },
@@ -1001,7 +1020,7 @@ export async function mount(container, opts = {}) {
   if (opts.intro && !reduced && !PERF) { intro = true; S.fade = 0; introT0 = performance.now() / 1000 + 0.05; cam.set(V.intro0); }
   applySel(opts.selected || null);
   if (opts.selected) { const v = viewFor(opts.selected); if (v) cam.set(v); frameSel(); }
-  canvas.setAttribute('aria-label', '3D model of Benton and Washington counties. Census tracts are colored by miles to the nearest grocery store and raised by need. Drag to rotate, Shift + drag to pan, scroll to zoom; with the map focused, arrow keys rotate, W A S D pan, plus and minus zoom, R resets. The same data is in the panel and the data table.');
+  canvas.setAttribute('aria-label', (M.spend_labels ? 'Tracts are colored by residents’ food-at-home spending per square mile (estimate); proposed sites are numbered. ' : '3D model of Benton and Washington counties. Census tracts are colored by miles to the nearest grocery store. ') + 'Drag to rotate, Shift + drag to pan, scroll to zoom; with the map focused, arrow keys rotate, W A S D pan, plus and minus zoom, R resets. The same data is in the panel and the data table.');
   kick();
   // sharper elevation later, on capable desktops
   const upg = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => {

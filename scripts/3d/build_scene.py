@@ -11,7 +11,7 @@ renderer has realistic-looking input; the page shows a "prototype data"
 banner whenever meta.placeholder is true. With --real every value shown on
 the page comes from the analysis export (see load_real()).
 
-Size tricks (see docs/3d/PERF.md):
+Size tricks (see scripts/3d/PERF.md):
   * coordinates normalised to [-1, 1] and stored as int16, so the browser
     uploads them to the GPU as SNORM16 with no parsing at all;
   * Visvalingam simplification with shared topology (mapshaper), so tract
@@ -248,7 +248,22 @@ def load_real(path):
                            "spend_lo": x["spend_lo"], "spend_hi": x["spend_hi"], **({"both": bool(x["both"])} if "both" in x else {}),
                            "own": own, "from_proposed": x.get("from_proposed"), "reach_pop": x.get("pop_served"), "runs": x.get("runs_selected"),
                            "draw_parent": p, "draw_share": [round(min(sh), 3), round(max(sh), 3)] if sh else None}
+        if c.get("market") is not None:
+            # if built next (the figure the cards lead with) and with the approved projects open; from the export
+            for k in ("alone_lo", "alone_hi", "approved_lo", "approved_hi", "alone_text"):
+                if c.get(k) is None and x and x.get(k) is not None: c[k] = x[k]
+                if c.get(k) is not None: c["market"][k] = c[k]
+            if c.get("area_name"): c["market"]["area_name"] = c["area_name"]
         cands.append(c)
+    # opportunity areas: a light dashed outline with the area name (the sites inside are alternative pads)
+    areas = []
+    for a in d.get("areas") or []:
+        ring = a["outline"]["coordinates"][0] if isinstance(a.get("outline"), dict) else a["outline"]
+        if ring and isinstance(ring[0][0], (list, tuple)): ring = ring[0]
+        xy = [to_norm(float(lo), float(la)) for lo, la in ring]
+        areas.append({"name": a["name"], "ranks": a.get("ranks", []), "note": a.get("note"),
+                      "ring": [round(float(v), 4) for p_ in xy for v in p_]})
+    rec = d.get("recommended") or ss.get("recommended")
     meta = {
         "placeholder": False,
         "metric_label": m["metric_label"], "metric_def": m["metric_def"],
@@ -276,6 +291,8 @@ def load_real(path):
             "parents": mk.get("parents"),
             "total": mk.get("total_captured"),   # all 10 built together: the figures add up
         } if mk else None,
+        **({"areas": areas} if areas else {}),
+        **({"recommended": rec} if rec else {}),
         "summary_sha256": m.get("summary_sha256"),
         "sources": "U.S. Census Bureau TIGER/Line 2024, ACS 2020–2024 5-year, 2020 centers of population and urban areas; stores © OpenStreetMap contributors (ODbL), retrieved " + m.get("vintages", {}).get("osm_retrieved", "") + "; elevation: Terrain Tiles (Mapzen, on AWS Open Data) from USGS 3DEP, SRTM and GMTED.",
     }
