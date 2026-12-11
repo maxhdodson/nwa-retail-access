@@ -68,13 +68,39 @@ def web_figures() -> None:
 
 
 def tract_tip(r) -> str:
-    """Three lines: the tract, its distance and status, and who lives there."""
+    """Short hover text: the tract, its distance and status, who lives there; low-access tracts add the
+    reason (people beyond the cutoff), since the USDA rule counts block groups, not the tract centroid."""
     status = "Low access + low income" if r["lila"] else "Low access" if r["low_access"] else "Has access"
-    return "<br>".join([
+    cut = "1 mi town" if r["urban"] else "10 mi rural"
+    lines = [
         f"<b>{r['NAMELSAD']}, {r['county']} County</b>",
         f"{r['dist_mi']:.1f} mi to nearest grocery &middot; {status}",
         f"<span class='muted'>{int(r['pop']):,} residents &middot; median family income {money(r['med_fam'])}</span>",
-    ])
+    ]
+    if r["low_access"]:
+        lines.append(f"{int(r['la_pop']):,} ({r['la_share']:.0%}) live beyond the {cut} cutoff")
+    if r["veh_flag"]:
+        lines.append("USDA no-car flag" + (" (uncertain)" if r["veh_uncert"] else ""))
+    lines.append("<span class='muted'>Click for details</span>")
+    return "<br>".join(lines)
+
+
+def tract_popup(r) -> str:
+    """Full detail on click, like the site popups."""
+    status = "Low access + low income" if r["lila"] else "Low access" if r["low_access"] else "Has access"
+    rule = "urban, 1 mi cutoff" if r["urban"] else "rural, 10 mi cutoff"
+    veh = ""
+    if r["veh_flag"]:
+        veh = ("<br><b>USDA vehicle flag</b>" + (": uncertain, the survey margin of error spans 100"
+                                                 if r["veh_uncert"] else ""))
+    return (f"<b>{r['NAMELSAD']}, {r['county']} County</b><br>"
+            f"{status} <span class='muted'>({rule})</span><br>"
+            f"{r['dist_mi']:.1f} mi to {html.escape(r['near_store'])}<br>"
+            f"{int(r['pop']):,} residents; {int(r['la_pop']):,} ({r['la_share']:.0%}) live beyond the cutoff<br>"
+            f"No-car households: {int(r['nocar_hh']):,}; {int(r['nocar_far']):,} over &frac12; mi from a store{veh}<br>"
+            f"Below poverty: {pct(r['pov_rate'])} &middot; Median family income: {money(r['med_fam'])}<br>"
+            "<span class='muted'>Low access counts people by block group: at least 500 people, or a third of the "
+            "tract, beyond the cutoff.</span>")
 
 
 def scene_is_real() -> bool:
@@ -119,6 +145,7 @@ def main() -> Path:
     places = gpd.read_file(RAW / "tiger" / "tl_2024_05_place.zip").to_crs("EPSG:4326")
     places = places[places["NAME"].isin(CITIES) & (places["LSAD"] == "25")]
     tracts["tip"] = tracts.apply(tract_tip, axis=1)
+    tracts["pop_html"] = tracts.apply(tract_popup, axis=1)
 
     m = folium.Map(location=[36.21, -94.18], zoom_start=10, tiles=None, control_scale=False,
                    zoom_control=False, min_zoom=8, max_bounds=True, zoomSnap=0.25, zoomDelta=0.5,
@@ -133,7 +160,7 @@ def main() -> Path:
     folium.map.CustomPane("labels", z_index=450, pointer_events=False).add_to(m)
 
     folium.GeoJson(
-        tracts[["tip", "dist_mi", "low_access", "lila", "geometry"]],
+        tracts[["tip", "pop_html", "dist_mi", "low_access", "lila", "geometry"]],
         name="Miles to nearest grocery (tracts)",
         style_function=lambda f: {
             "fillColor": color_for(f["properties"]["dist_mi"]), "fillOpacity": 0.8,
@@ -141,6 +168,7 @@ def main() -> Path:
             "weight": 2.0 if f["properties"]["low_access"] else 0.5},
         highlight_function=lambda f: {"weight": 3, "color": BLUE},
         tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False, sticky=True),
+        popup=folium.GeoJsonPopup(fields=["pop_html"], labels=False, max_width=320),
     ).add_to(m)
 
     # Low access + low income: the same diagonal hatch as print map 2 (an SVG pattern, see #lila-hatch)
@@ -223,6 +251,7 @@ def main() -> Path:
       body{{margin:0;font:14px/1.5 var(--text);color:var(--navy);background:#fff;-webkit-font-smoothing:antialiased}}
       a{{color:var(--blue);text-decoration:none}} a:hover{{color:var(--blue-press);text-decoration:underline}}
       :focus-visible{{outline:2px solid var(--blue);outline-offset:2px}}
+      path.leaflet-interactive:focus{{outline:none}}  /* no browser ring around a clicked tract */
       .folium-map{{position:relative!important;height:82vh!important;width:100%!important;font-family:var(--text)}}
       .gray-tiles{{filter:grayscale(1) brightness(1.05) contrast(.92)}}
       .site-icon{{background:none;border:0}}
@@ -298,10 +327,11 @@ def main() -> Path:
       main h2{{font:700 26px/1.15 var(--display);letter-spacing:-.02em;margin:6px 0 10px}}
       main h3{{font:600 18px/1.25 var(--display);margin:28px 0 8px}}
       main p{{color:#1D1D1F}}
-      table{{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}}
-      th,td{{padding:7px 8px;border-bottom:1px solid var(--hair);text-align:right}}
-      th:nth-child(2),td:nth-child(2){{text-align:left}} th{{font-weight:600;color:var(--gray2)}}
-      td:first-child{{font-weight:600;color:var(--navy)}}
+      main table{{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}}
+      main th,main td{{padding:7px 8px;border-bottom:1px solid var(--hair);text-align:right}}
+      main th:nth-child(2),main td:nth-child(2){{text-align:left}} main th{{font-weight:600;color:var(--gray2)}}
+      main td:first-child{{font-weight:600;color:var(--navy)}}
+      .leaflet-popup-content table,.leaflet-popup-content td{{border:0;padding:0;text-align:left;font-weight:400}}
       .figs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}}
       .figs img{{width:100%;display:block;border-radius:14px;box-shadow:0 1px 2px rgba(4,30,66,.06),0 8px 28px rgba(4,30,66,.10);
                  transition:transform .2s var(--ease)}}
@@ -313,7 +343,7 @@ def main() -> Path:
         .legend-btn{{display:block;position:absolute;z-index:1000;bottom:24px;left:12px;min-height:44px;padding:0 18px;
                      border-radius:22px;font:600 14px var(--text);color:var(--navy);cursor:pointer}}
         main{{padding:20px 16px 40px}}
-        table{{font-size:12px}} th,td{{padding:5px 4px}}
+        main table{{font-size:12px}} main th,main td{{padding:5px 4px}}
       }}
       @media (prefers-reduced-motion:reduce){{
         *,*::before,*::after{{transition:none!important;animation:none!important}}
