@@ -99,8 +99,12 @@ def test_sensitivity_run_is_reported_and_consistent():
     sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
     assert "projects with planning approval as open stores" in sec and "approved projects" not in sec
     assert f"So {sv['pop_beyond_after']:,} residents stay beyond it" in sec and f"{sv['top10_pop_after']:,} residents they reach" in sec
-    assert f"closer option for {sv['pop_nearer_store']:,} people" in sec
-    assert f"{sv['pop_nearer_store']:,} residents" in README.split("**Sensitivity run:**")[1].split("\n")[0]
+    assert sv["pop_nearer_within"] + sv["pop_nearer_still_beyond"] == sv["pop_nearer_store"]  # QA pass 43
+    assert f"{sv['pop_nearer_within']:,} who already have one within the cutoff" in sec
+    assert f"{sv['pop_nearer_still_beyond']:,} who come nearer but stay beyond it" in sec
+    rd = README.split("**Sensitivity run:**")[1].split("\n")[0]
+    assert f"{sv['pop_nearer_store']:,} residents" in rd and f"{sv['pop_nearer_still_beyond']:,} in" in rd
+    assert "who are already within the cutoff" not in rd
 
 
 def test_sensitivity_recomputes_independently():

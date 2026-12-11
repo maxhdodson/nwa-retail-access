@@ -387,8 +387,9 @@ def pipeline_section(pp: dict, places: dict) -> str:
          {pp['near'][-1]['mi']:.1f} miles away, but none of the {len(sv['added'])} brings any neighborhood that is
          beyond the cutoff today within a mile of a store. So {sv['pop_beyond_after']:,} residents stay beyond it,
          {sv['low_access_tracts_after']} tracts stay low access, and the top 10 sites and the
-         {sv['top10_pop_after']:,} residents they reach are unchanged. The new stores mostly add a closer option for
-         {sv['pop_nearer_store']:,} people who already have one within the cutoff.</p>"""
+         {sv['top10_pop_after']:,} residents they reach are unchanged. The new stores would bring a nearer store to
+         {sv['pop_nearer_store']:,} people: {sv['pop_nearer_within']:,} who already have one within the cutoff, and
+         {sv['pop_nearer_still_beyond']:,} who come nearer but stay beyond it.</p>"""
         if sv["pop_beyond_after"] == sv["pop_beyond_before"] and sv["sites_kept"] == 10 and not sv["sites_new"] else
         f"""
       <p><b>Counting the {len(sv['added'])} projects with planning approval as open stores</b> moves residents

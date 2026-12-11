@@ -137,6 +137,10 @@ def sensitivity(t0, b0, sites0, t1, b1, sites1, added) -> dict:
             "low_access_tracts_before": int(t0["low_access"].sum()), "low_access_tracts_after": int(t1["low_access"].sum()),
             "bg_nearer_store": int(len(closer)), "pop_nearer_store": int(pops.loc[closer].sum()),
             "max_mi_nearer": round(float(gain.max()), 1),
+            # of those, already within the cutoff vs. nearer but still beyond it (QA pass 43)
+            "pop_nearer_within": int(pops.loc[[g for g in closer if not b0.set_index("GEOID").at[g, "beyond"]]].sum()),
+            "pop_nearer_still_beyond": int(pops.loc[[g for g in closer if b1.set_index("GEOID").at[g, "beyond"]]].sum()),
+            "bg_nearer_still_beyond": int(sum(bool(b1.set_index("GEOID").at[g, "beyond"]) for g in closer)),
             "top10_pop_before": int(sites0["pop_served"].sum()), "top10_pop_after": int(sites1["pop_served"].sum()),
             "sites_kept": len(kept), "sites_new": len(new) - len(kept),
             "dropped": [p["rank"] for p in per_site if p["rank"] not in {n["was_rank"] for n in kept}],
