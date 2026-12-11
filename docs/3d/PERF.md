@@ -9,7 +9,7 @@ Each number says who measured it: **dev** (the build machine), **re-check** (re-
 
 | Budget | Target | Measured | By |
 |---|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **219 KB**: the 3D chunk the page loads on the first switch to 3D (220,085 B by gzip, after the ground-ring, key and pipeline update; 215,798 B for the standalone page after the phone fixes). v2 dropped the 22.6 KB web font | dev; an independent gzip of the earlier v2 files agreed within 0.1% |
+| First load, compressed, no basemap | ≤ 2.5 MB | **219 KB**: the 3D chunk the page loads on the first switch to 3D (220,115 B by gzip, after the ground-ring, key and pipeline update; 215,798 B for the standalone page after the phone fixes). v2 dropped the 22.6 KB web font | dev; an independent gzip of the earlier v2 files agreed within 0.1% |
 | Interactive, mid phone on 4G | < 3 s | **FAILED on a real phone: 4.86 s** to the first 3D frame on an iPhone (before the phone fixes, see below). Simulated: 1.56 s (puppeteer, 4× CPU, 1.6 Mbps / 150 ms), which missed the phone's real cost. **After the phone fixes: not yet re-measured on a phone** | iPhone; dev (simulated) |
 | Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.5 ms** median (1440×900, MSAA 4×), 1.0 ms at 2880×1800 | dev |
 | Mid-phone frame rate | ≥ 30 fps | **30 fps on an iPhone** (orbit median 33 ms, p95 35 ms) at 603×1071 px, DPR 3, the governor at 50% resolution, mid tier. Meets the target, but only at half resolution | iPhone, `?perf=1` |
@@ -22,7 +22,7 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 
 | What | Result |
 |---|---|
-| 3D chunk, compressed | **220,085 B**: `app.js` 36,857 (gzip) + `scene.bin.gz` 72,456 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
+| 3D chunk, compressed | **220,115 B**: `app.js` 36,887 (gzip) + `scene.bin.gz` 72,456 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
 | Mount to interactive, simulated mid phone (4× CPU, 1.6 Mbps / 150 ms, 412×915, DPR 2.625) | **2.11 s** from page load (1.99 s before the ground rings, arcs, key and pipeline markers), including the harness page and the module fetch. Was 1.56 s for the standalone page, which fetched data in parallel with the script; the shell can win this back by prefetching `scene.bin.gz` when the 2D map is idle |
 | Mount to first frame, desktop (RTX 4070 SUPER, 1280×800) | **178 ms** (`?perf=1`: decoded 49, mesh 61, elevation 156, core shaders 163, first frame 191, all shaders 364 ms since load) |
 | Orbit, desktop (`?perf=1`, 120 Hz display) | 1,192 frames, median 8.3 ms, p95 8.4 ms (120 fps), JS 0.1 ms/frame |
@@ -48,14 +48,14 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 
 | File | Bytes | Loaded |
 |---|---|---|
-| `app.js` (whole renderer and UI as one ES module, esbuild-minified; the page loads it on the first switch to 3D) | 36,857 | on the first switch to 3D |
+| `app.js` (whole renderer and UI as one ES module, esbuild-minified; the page loads it on the first switch to 3D) | 36,887 | on the first switch to 3D |
 | `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 72,456 | on the first switch to 3D |
 | `data/dem512.webp` (elevation, lossless) | 110,772 | on the first switch to 3D |
-| **3D chunk total** | **220,085** | |
+| **3D chunk total** | **220,115** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,256 | on idle, after the intro |
 | `preview.jpg` (social card, not loaded by the page) | 89,601 | never |
 
-Raw (uncompressed) sizes: `app.js` 103,746 B; `scene.bin.gz` 72,456 B on disk. A server that doesn't gzip JS (some local preview servers) sends about 276 KB for the chunk; GitHub Pages gzips it, giving the 219 KB above. (Sizes as of the ground-ring, key and pipeline update.)
+Raw (uncompressed) sizes: `app.js` 104,117 B; `scene.bin.gz` 72,456 B on disk. A server that doesn't gzip JS (some local preview servers) sends about 276 KB for the chunk; GitHub Pages gzips it, giving the 219 KB above. (Sizes as of the ground-ring, key and pipeline update.)
 
 ## Lighthouse 12 (headless Chrome, default throttling)
 

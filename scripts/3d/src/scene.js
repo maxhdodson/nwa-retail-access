@@ -339,11 +339,11 @@ void main(){
 #ifdef PICK
   if (vOn < .05 || r > 10.) discard; o = vec4((200. + vIdx)/255., 0., 0., 1.); return;
 #endif
-  vec3 navy = vec3(.016,.118,.259), sun = vec3(1.,.761,.125);
-  float fill = 1. - smoothstep(5.6 - aa, 5.6 + aa, r);                   // Sun-yellow disc
+  vec3 navy = vec3(.016,.118,.259);
+  float fill = 1. - smoothstep(5.6 - aa, 5.6 + aa, r);                   // white disc at the true point (the chip above is yellow)
   float edge = 1. - smoothstep(7.8 - aa, 7.8 + aa, r);                   // navy edge
   float key = 1. - smoothstep(9.2 - aa, 9.2 + aa, r);                    // white keyline: reads on any drape colour
-  vec3 c = mix(mix(vec3(1.), navy, edge), sun, fill);
+  vec3 c = mix(mix(vec3(1.), navy, edge), vec3(1.), fill);
   float a = key * min(vOn*1.4, 1.);
   if (a < .01) discard;
   o = vec4(c*a, a);
