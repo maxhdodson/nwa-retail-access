@@ -110,7 +110,7 @@ def build() -> Path:
         "candidates": cands,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
+    OUT.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), newline="\n")
     return OUT
 
 

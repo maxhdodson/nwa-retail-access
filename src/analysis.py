@@ -517,10 +517,10 @@ def run() -> dict:
         layer.to_file(gpkg, layer=name, driver="GPKG")
         layer.to_file(shp / f"{name}.shp")
         layer.to_crs(WGS84).to_file(PROC / f"{name}.geojson", driver="GeoJSON")
-    tracts[tract_cols].drop(columns="geometry").to_csv(OUT / "tracts_access.csv", index=False)
-    sites.drop(columns="geometry").to_csv(OUT / "candidate_sites.csv", index=False)
-    st_in.drop(columns="geometry").to_csv(OUT / "grocery_stores.csv", index=False)
-    (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
+    tracts[tract_cols].drop(columns="geometry").to_csv(OUT / "tracts_access.csv", index=False, lineterminator="\n")
+    sites.drop(columns="geometry").to_csv(OUT / "candidate_sites.csv", index=False, lineterminator="\n")
+    st_in.drop(columns="geometry").to_csv(OUT / "grocery_stores.csv", index=False, lineterminator="\n")
+    (OUT / "summary.json").write_text(json.dumps(summary, indent=2), newline="\n")
     return summary
 
 

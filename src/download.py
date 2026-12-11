@@ -86,7 +86,7 @@ def record(manifest: dict, rel: str, url: str, note: str = "") -> None:
     manifest[rel] = {"source": url, "downloaded": date.today().isoformat()}
     if note:
         manifest[rel]["note"] = note
-    MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True))
+    MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True), newline="\n")
 
 
 def fetch(url: str, **kw) -> requests.Response:
@@ -124,7 +124,7 @@ def acs_table(table: str, manifest: dict, force: bool) -> None:
             rows.append(line)
         elif line.startswith(keep):
             rows.append(line)
-    out.write_text("\n".join(rows) + "\n")
+    out.write_text("\n".join(rows) + "\n", newline="\n")
     record(manifest, rel, url, "filtered to Benton+Washington county, tract and block-group rows, "
                                "plus the Arkansas state row and the Fayetteville-Springdale-Rogers MSA row")
 
@@ -166,7 +166,7 @@ def osm(manifest: dict, force: bool) -> None:
     r.raise_for_status()
     payload = r.json()
     payload["_query"] = OVERPASS_QUERY
-    out.write_text(json.dumps(payload, indent=1))
+    out.write_text(json.dumps(payload, indent=1), newline="\n")
     record(manifest, rel, OVERPASS, f"{len(payload['elements'])} features; OSM data (c) OpenStreetMap contributors, ODbL")
 
 
