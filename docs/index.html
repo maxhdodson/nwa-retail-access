@@ -3,7 +3,7 @@
 <head>
     
     <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1"><title>Grocery & Retail Access in Northwest Arkansas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"><title>Grocery & Retail Access in Northwest Arkansas</title><meta property="og:title" content="Grocery access in Northwest Arkansas"><meta property="og:description" content="154,627 residents (27.6%) live beyond the USDA grocery-access cutoff. Interactive map and 10 candidate store sites."><meta property="og:image" content="webmap-preview.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d9480f%27/%3E%3C/svg%3E">
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
@@ -300,6 +300,9 @@
                  text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);box-sizing:border-box}
       .city{font:600 12px/16px system-ui,sans-serif;color:#111827;text-align:center;white-space:nowrap;
              text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+      .leaflet-popup,.leaflet-popup-content-wrapper,.leaflet-popup-tip{opacity:1!important;background:#fff}
+      .has-popup .leaflet-tooltip-pane{display:none}
+      .leaflet-popup-content{font:12.5px/1.45 system-ui,sans-serif}
       .leaflet-tooltip{font:12.5px/1.45 system-ui,sans-serif;width:max-content;max-width:min(340px,80vw);white-space:normal}
       .muted{color:#6b7280}
       .panel{position:absolute;z-index:1000;background:rgba(255,255,255,.96);border:1px solid #d1d5db;border-radius:8px;
@@ -332,7 +335,7 @@
     <details class="panel title" open>
       <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
       <p><b>45 of 111</b> census tracts in Benton and Washington counties are low access
-         by the USDA test, and <b>154,627</b> residents (28%) live
+         by the USDA test, and <b>154,627</b> residents (27.6%) live
          beyond its distance cutoff (1 mile in town, 10 miles in the country).</p>
       <p>Orange pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>
       <p><a href="3d/">See the same data in 3D &rarr;</a></p>
@@ -384,8 +387,18 @@
         c.querySelector('.legend-btn').addEventListener('click', function () {
           c.querySelector('.legend').classList.toggle('show'); });
         if (window.innerWidth < 640) { document.querySelector('.title').removeAttribute('open'); }
+        // one detail view at a time: a popup closes every hover tooltip
+        // a popup replaces hover tooltips and folds the title box so it can't cover the popup
+        var title = c.querySelector('.title'), wasOpen = false;
+        map.on('popupopen', function () {
+          c.classList.add('has-popup'); wasOpen = title.open; title.open = false; });
+        map.on('popupclose', function () {
+          c.classList.remove('has-popup'); if (wasOpen) title.open = true; });
         map.invalidateSize();
-        map.fitBounds([[35.750327, -94.617857], [36.499749, -93.814885]], {padding: [12, 12]});
+        // keep the north-west corner clear of the title box on wide screens
+        var left = window.innerWidth >= 900 ? c.querySelector('.title').offsetWidth + 24 : 12;
+        map.fitBounds([[35.750327, -94.617857], [36.499749, -93.814885]],
+                      {paddingTopLeft: [left, 12], paddingBottomRight: [12, 12]});
       });
     </script>
     
@@ -2020,7 +2033,7 @@
     
             marker_0090.bindTooltip(
                 `<div>
-                     <b>Site #1: Bentonville</b><br>New residents reached: <b>12,718</b><br>Households with no car: 137 &middot; Below poverty: 434<br>Nearest store today: Walmart Neighborhood Market, 1.8 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #1: Bentonville</b> &middot; 12,718 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2080,7 +2093,7 @@
     
             marker_0095.bindTooltip(
                 `<div>
-                     <b>Site #2: Rogers</b><br>New residents reached: <b>11,976</b><br>Households with no car: 26 &middot; Below poverty: 232<br>Nearest store today: Walmart Neighborhood Market, 1.2 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #2: Rogers</b> &middot; 11,976 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2140,7 +2153,7 @@
     
             marker_0100.bindTooltip(
                 `<div>
-                     <b>Site #3: Springdale</b><br>New residents reached: <b>8,243</b><br>Households with no car: 123 &middot; Below poverty: 1,246<br>Nearest store today: ALDI, 1.6 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #3: Springdale</b> &middot; 8,243 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2200,7 +2213,7 @@
     
             marker_0105.bindTooltip(
                 `<div>
-                     <b>Site #4: Springdale</b><br>New residents reached: <b>7,566</b><br>Households with no car: 107 &middot; Below poverty: 1,694<br>Nearest store today: Walmart Neighborhood Market, 1.7 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #4: Springdale</b> &middot; 7,566 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2260,7 +2273,7 @@
     
             marker_0110.bindTooltip(
                 `<div>
-                     <b>Site #5: Springdale</b><br>New residents reached: <b>6,160</b><br>Households with no car: 85 &middot; Below poverty: 1,205<br>Nearest store today: Walmart Supercenter, 0.9 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #5: Springdale</b> &middot; 6,160 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2320,7 +2333,7 @@
     
             marker_0115.bindTooltip(
                 `<div>
-                     <b>Site #6: Rogers</b><br>New residents reached: <b>6,720</b><br>Households with no car: 60 &middot; Below poverty: 681<br>Nearest store today: Walmart Supercenter, 1.1 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #6: Rogers</b> &middot; 6,720 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2380,7 +2393,7 @@
     
             marker_0120.bindTooltip(
                 `<div>
-                     <b>Site #7: Rogers</b><br>New residents reached: <b>6,168</b><br>Households with no car: 111 &middot; Below poverty: 772<br>Nearest store today: 10 Box, 1.2 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #7: Rogers</b> &middot; 6,168 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2440,7 +2453,7 @@
     
             marker_0125.bindTooltip(
                 `<div>
-                     <b>Site #8: Rogers</b><br>New residents reached: <b>5,651</b><br>Households with no car: 56 &middot; Below poverty: 193<br>Nearest store today: Walmart Neighborhood Market, 1.8 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #8: Rogers</b> &middot; 5,651 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2500,7 +2513,7 @@
     
             marker_0130.bindTooltip(
                 `<div>
-                     <b>Site #9: Fayetteville</b><br>New residents reached: <b>5,669</b><br>Households with no car: 45 &middot; Below poverty: 61<br>Nearest store today: Harps, 1.4 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #9: Fayetteville</b> &middot; 5,669 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2560,7 +2573,7 @@
     
             marker_0135.bindTooltip(
                 `<div>
-                     <b>Site #10: Bella Vista</b><br>New residents reached: <b>5,606</b><br>Households with no car: 0 &middot; Below poverty: 172<br>Nearest store today: Harps Food Store, 2.0 mi<br><span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>
+                     <b>Site #10: Bella Vista</b> &middot; 5,606 new residents reached<br><span class='muted'>Click for details</span>
                  </div>`,
                 {
   "sticky": true,
@@ -2624,7 +2637,7 @@
             var div_icon_0142 = L.divIcon({
   "html": "\u003cdiv class=\"city\"\u003eBentonville\u003c/div\u003e",
   "iconSize": [120, 16],
-  "iconAnchor": [60, 8],
+  "iconAnchor": [118, 22],
   "className": "empty",
 });
         
@@ -2682,7 +2695,7 @@
             var div_icon_0146 = L.divIcon({
   "html": "\u003cdiv class=\"city\"\u003eBella Vista\u003c/div\u003e",
   "iconSize": [120, 16],
-  "iconAnchor": [60, 8],
+  "iconAnchor": [90, 8],
   "className": "empty",
 });
         
@@ -2711,7 +2724,7 @@
             var div_icon_0148 = L.divIcon({
   "html": "\u003cdiv class=\"city\"\u003eRogers\u003c/div\u003e",
   "iconSize": [120, 16],
-  "iconAnchor": [60, 8],
+  "iconAnchor": [18, 12],
   "className": "empty",
 });
         
@@ -2740,7 +2753,7 @@
             var div_icon_0150 = L.divIcon({
   "html": "\u003cdiv class=\"city\"\u003eSpringdale\u003c/div\u003e",
   "iconSize": [120, 16],
-  "iconAnchor": [60, 8],
+  "iconAnchor": [122, 6],
   "className": "empty",
 });
         

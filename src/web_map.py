@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data" / "processed"
 RAW = ROOT / "data" / "raw"
 DOCS = ROOT / "docs"
+# Screen-pixel nudges that keep city names off the candidate pins (constant at every zoom)
+LABEL_NUDGE_PX = {"Bentonville": (-58, -14), "Rogers": (42, -4), "Springdale": (-62, 2), "Bella Vista": (-30, 0)}
 MAPS = ROOT / "maps"
 
 YLGNBU = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#2c7fb8", "#253494"]
@@ -169,15 +171,19 @@ def main() -> Path:
             [r.geometry.y, r.geometry.x],
             icon=folium.DivIcon(html=f'<div class="site-pin">{r["rank"]}</div>', icon_size=(24, 24),
                                 icon_anchor=(12, 12)),
-            tooltip=folium.Tooltip(tip), popup=folium.Popup(tip, max_width=300),
+            tooltip=folium.Tooltip(f"<b>Site #{r['rank']}: {html.escape(r['place'])}</b> &middot; "
+                                   f"{int(r['pop_served']):,} new residents reached<br>"
+                                   "<span class='muted'>Click for details</span>"),
+            popup=folium.Popup(tip, max_width=300),
         ).add_to(fs)
     fs.add_to(m)
 
     for _, r in places.iterrows():
         p = r.geometry.representative_point()
+        dx, dy = LABEL_NUDGE_PX.get(r["NAME"], (0, 0))
         folium.Marker([p.y, p.x], pane="labels", interactive=False,
                       icon=folium.DivIcon(html=f'<div class="city">{r["NAME"]}</div>', icon_size=(120, 16),
-                                          icon_anchor=(60, 8))).add_to(m)
+                                          icon_anchor=(60 - dx, 8 - dy))).add_to(m)
 
     folium.LayerControl(collapsed=True, position="topright").add_to(m)
     minx, miny, maxx, maxy = counties.total_bounds
@@ -202,6 +208,9 @@ def main() -> Path:
                  text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);box-sizing:border-box}}
       .city{{font:600 12px/16px system-ui,sans-serif;color:{INK};text-align:center;white-space:nowrap;
              text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}}
+      .leaflet-popup,.leaflet-popup-content-wrapper,.leaflet-popup-tip{{opacity:1!important;background:#fff}}
+      .has-popup .leaflet-tooltip-pane{{display:none}}
+      .leaflet-popup-content{{font:12.5px/1.45 system-ui,sans-serif}}
       .leaflet-tooltip{{font:12.5px/1.45 system-ui,sans-serif;width:max-content;max-width:min(340px,80vw);white-space:normal}}
       .muted{{color:#6b7280}}
       .panel{{position:absolute;z-index:1000;background:rgba(255,255,255,.96);border:1px solid #d1d5db;border-radius:8px;
@@ -234,7 +243,7 @@ def main() -> Path:
     <details class="panel title" open>
       <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
       <p><b>{t['low_access_units']} of {t['units']}</b> census tracts in Benton and Washington counties are low access
-         by the USDA test, and <b>{t['pop_beyond_cutoff']:,}</b> residents ({t['pop_beyond_cutoff_share']:.0%}) live
+         by the USDA test, and <b>{t['pop_beyond_cutoff']:,}</b> residents ({t['pop_beyond_cutoff_share']:.1%}) live
          beyond its distance cutoff (1 mile in town, 10 miles in the country).</p>
       <p>Orange pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>{link3d}
     </details>
@@ -285,14 +294,31 @@ def main() -> Path:
         c.querySelector('.legend-btn').addEventListener('click', function () {{
           c.querySelector('.legend').classList.toggle('show'); }});
         if (window.innerWidth < 640) {{ document.querySelector('.title').removeAttribute('open'); }}
+        // one detail view at a time: a popup closes every hover tooltip
+        // a popup replaces hover tooltips and folds the title box so it can't cover the popup
+        var title = c.querySelector('.title'), wasOpen = false;
+        map.on('popupopen', function () {{
+          c.classList.add('has-popup'); wasOpen = title.open; title.open = false; }});
+        map.on('popupclose', function () {{
+          c.classList.remove('has-popup'); if (wasOpen) title.open = true; }});
         map.invalidateSize();
-        map.fitBounds([[{miny}, {minx}], [{maxy}, {maxx}]], {{padding: [12, 12]}});
+        // keep the north-west corner clear of the title box on wide screens
+        var left = window.innerWidth >= 900 ? c.querySelector('.title').offsetWidth + 24 : 12;
+        map.fitBounds([[{miny}, {minx}], [{maxy}, {maxx}]],
+                      {{paddingTopLeft: [left, 12], paddingBottomRight: [12, 12]}});
       }});
     </script>"""
     m.get_root().html.add_child(Element(page))
     m.get_root().header.add_child(Element(
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        "<title>Grocery & Retail Access in Northwest Arkansas</title>"))
+        "<title>Grocery & Retail Access in Northwest Arkansas</title>"
+        '<meta property="og:title" content="Grocery access in Northwest Arkansas">'
+        f'<meta property="og:description" content="{t["pop_beyond_cutoff"]:,} residents ({t["pop_beyond_cutoff_share"]:.1%}) '
+        'live beyond the USDA grocery-access cutoff. Interactive map and 10 candidate store sites.">'
+        '<meta property="og:image" content="webmap-preview.jpg">'
+        '<meta name="twitter:card" content="summary_large_image">'
+        '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E'
+        '%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d9480f%27/%3E%3C/svg%3E">'))
     out = DOCS / "index.html"
     m.save(str(out))
     # folium names every element with a random uuid; renumber them so rebuilds diff cleanly
