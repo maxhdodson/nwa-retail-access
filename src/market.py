@@ -26,6 +26,7 @@ import math
 
 import geopandas as gpd
 import networkx as nx
+import re
 import numpy as np
 import pandas as pd
 
@@ -72,9 +73,18 @@ SCENARIO_PARENTS = ("Walmart Inc.", "Harps", "ALDI")
 SUPER_W = 2.0  # analysis.HUFF_ATTRACT["supercenter"]: the sensitivity format for the largest parent
 
 
-def parent_of(brand: str) -> str:
+CHAIN_SUFFIX = re.compile(r"(?: food stores?| grocery stores?| supercenter| neighborhood market)?")
+
+
+def parent_of(brand: str, name: str = "") -> str:
+    """OSM brand tag -> parent; with no brand tag, a name that is exactly a known chain (QA-56: 7 Harps
+    stores carry only a name, some spelled "Harp's"), else unbranded."""
     b = (brand or "").strip().lower()
-    return PARENT.get(b, UNBRANDED if not b else (brand or "").strip())
+    if not b:
+        n = re.sub(r"[\u2019']", "", (name or "").strip().lower())
+        hit = [v for k, v in PARENT.items() if re.fullmatch(re.escape(k.replace("'", "")) + CHAIN_SUFFIX.pattern, n)]
+        return hit[0] if hit else UNBRANDED
+    return PARENT.get(b, (brand or "").strip())
 
 
 # --------------------------------------------------------------------------
@@ -201,7 +211,7 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
     d_site = drive_miles(net, ss.geometry.x, ss.geometry.y, d_node, d_hop).T  # bg x site
 
     a = A.store_attract(st)
-    parent = st["brand"].fillna("").map(parent_of).values
+    parent = np.array([parent_of(b, n) for b, n in zip(st["brand"].fillna(""), st["name"].fillna(""))])
     warehouse = (st["store_type"] == "warehouse club").values  # membership clubs: not the same kind of transfer
     beyond = dem["beyond"].values.astype(bool)
     parents = sorted(set(parent), key=lambda p: (p == UNBRANDED, p))

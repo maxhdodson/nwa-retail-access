@@ -160,3 +160,13 @@ def test_cannibalization_on_page_and_readme():
     assert "net new" not in PAGE.lower() and "net new" not in README.lower()
     assert "cannibalization rate" not in PAGE.lower() and "cannibalization rate" not in README.lower()
     assert "aren't comparable" in README and "Neither is a bound" in README
+
+
+def test_chain_stores_without_brand_tag_get_their_parent():
+    """QA-56: stores named exactly as a chain (e.g. "Harps", "Harp's Food Store") count for that parent."""
+    import market as M
+    assert M.parent_of("", "Harps") == "Harps" and M.parent_of("", "Harp's Grocery Store") == "Harps"
+    assert M.parent_of("", "Harter House") == M.UNBRANDED and M.parent_of("", "Hart's Family Center") == M.UNBRANDED
+    st = pd.read_csv(ROOT / "outputs" / "grocery_stores.csv")
+    par = [M.parent_of(b, n) for b, n in zip(st["brand"].fillna(""), st["name"].fillna(""))]
+    assert {p: par.count(p) for p in set(par)} == MK["parents"]
