@@ -1031,9 +1031,9 @@ def main() -> Path:
          ({t['pop_beyond_cutoff_share']:.1%}) live beyond that cutoff, and <b>{t['low_access_units']} of {t['units']}</b>
          census tracts are low access by the USDA rule ({t['lila_units']} also low income, with {t['lila_pop']:,}
          residents).</p>
-      <p>This is context, not a factor in the ranking. Site-selection teams still look at it: grant and loan programs
-         such as the federal Healthy Food Financing Initiative fund grocery stores in underserved areas, and a store that fills a gap can win
-         community and permitting support.</p>
+      <p>This is context, not a factor in the ranking. It can still matter to a site team: the federal
+         <a href="https://www.investinginfood.com/">Healthy Food Financing Initiative</a> offers grants and loans for
+         grocery stores in underserved areas, using the USDA's low-income, low-access tracts to decide eligibility.</p>
       <p>Together the {len(sites)} sites would bring <b>{ss['top10_pop_served']:,}</b> residents who now live beyond the
          cutoff within it. The <b>Community reach</b> and <b>Block groups beyond the cutoff</b> map layers show where
          they live.</p>

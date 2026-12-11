@@ -44,7 +44,7 @@ Walmart Inc. runs 33 of the region's 81 full grocery stores in OpenStreetMap, so
 
 ## Community reach
 
-For context, not for ranking. How far people live from a full grocery store today, by the USDA's definitions; the interactive map keeps it as a base layer.
+Context, not a factor in the ranking: how far people live from a full grocery store today, by the USDA's definitions. It can still matter to a site team: the federal [Healthy Food Financing Initiative](https://www.investinginfood.com/) offers grants and loans for grocery stores in underserved areas, and uses the USDA's low-income, low-access tracts to decide [eligibility](https://www.investinginfood.com/eligibility/). The interactive map shows it as an optional layer.
 
 **About 1 in 4 residents lives beyond the USDA distance cutoff.**
 The pipeline found 81 full grocery stores in OpenStreetMap: 70 inside the two counties and 11 just across the line. Half of all residents live within 1.2 miles (straight line) of one. But **154,627 residents (27.6%)** live farther than the USDA cutoff: more than 1 mile from a store in urban tracts, more than 10 miles in rural ones. By the USDA test (at least 500 people, or a third of the tract, beyond the cutoff), **45 of 111 census tracts are low access**: 26 in Benton County and 19 in Washington County.

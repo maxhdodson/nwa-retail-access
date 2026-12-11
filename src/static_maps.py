@@ -127,7 +127,9 @@ def scalebar(ax, L):
                     zorder=20, annotation_clip=False)
 
 
-def furniture(fig, ax, L, note=""):
+def furniture(fig, ax, L, note="", access=False):
+    if note == STORE_NOTE and not access:
+        note = "*Includes stores just outside the two counties, which compete for the same shoppers in the model."
     scalebar(ax, L)
     # North arrow beside the scale bar (grid north; convergence here is under 1 degree).
     xmin, ymin, xmax, ymax = L["counties"].total_bounds
@@ -144,8 +146,10 @@ def furniture(fig, ax, L, note=""):
     ins.set_title("Study area in Arkansas", fontsize=7.5, color=MUTED, loc="left", pad=2)
     src = ("Sources: U.S. Census Bureau ACS 2020-2024 5-year estimates and TIGER/Line 2024; 2020 Census centers of "
            f"population; store locations (c) OpenStreetMap contributors (ODbL), retrieved {L['osm_date']}.\n"
-           "Distance: straight line from each area's population-weighted centroid. Low access, low income and the "
-           "vehicle flag follow USDA ERS food-access definitions.\nProjection: NAD83 / Arkansas North (EPSG:3433). "
+           + ("Distance: straight line from each area's population-weighted centroid. Low access and low income follow "
+              "USDA ERS food-access definitions.\n" if access else
+              "Spending: ACS household counts times BLS Consumer Expenditure Survey food-at-home spending (estimate).\n")
+           + "Projection: NAD83 / Arkansas North (EPSG:3433). "
            "Map: Max Dodson, December 2026." + (f"   {note}" if note else ""))
     fig.text(0.035, 0.02, src, fontsize=7, color=MUTED, va="bottom", linespacing=1.4)
 
@@ -361,7 +365,7 @@ def map_distance(L):
                                           f"USDA cutoff; {tr['low_access_units']} of {tr['units']} tracts are low access"),
         (f"{L['summary']['site_selection']['top10_pop_served']:,}", "of them the 10 proposed sites would\nbring within it"),
     ])
-    furniture(fig, ax, L, STORE_NOTE)
+    furniture(fig, ax, L, STORE_NOTE, access=True)
     return save(fig, "04_community_reach.png")
 
 
@@ -439,7 +443,7 @@ def map_sites(L):
     h = [Patch(facecolor=c, alpha=0.72, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, labels)]
     h += [Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY, markeredgewidth=0.9,
                  markersize=10, label="Candidate site (rank)"),
-          Line2D([], [], color=NAVY, ls="--", lw=0.8, label="1 mile (USDA cutoff in town)"),
+          Line2D([], [], color=NAVY, ls="--", lw=0.8, label="1 mile around each site"),
           store_handle("Existing grocery store (OSM)*")]
     legend(ax, h, "Food-at-home spending per sq mi, a year", y=0.80)
     # ranked list: numbers in the same yellow, navy-ringed circles as the map
