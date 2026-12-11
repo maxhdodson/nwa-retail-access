@@ -506,6 +506,8 @@ def run() -> dict:
     if network_ready():
         import market  # market lens: same sites, demand-side screen (directional estimates)
         summary["market"], _ = market.run(bgs, st, sites)
+        # per-tract spending and growth, for the 3D market height (estimates; same inputs as the market lens)
+        tracts = tracts.join(market.tract_spending(bgs), on="GEOID")
         cols = ["access_rank", "market_rank", "place", "spend_lo", "spend_hi", "spend_text", "exp_hh",
                 "hh_3mi", "agg_inc_3mi", "hh_3to5mi", "growth_3mi", "growth_3mi_moe", "growth_reached",
                 "draw_top_parent", "draw_top_parent_share", "both"]

@@ -506,7 +506,7 @@ def business_lead(s: dict) -> str:
         f"<td>{parcel_line(pc, m['access_rank'])}</td></tr>" for m in ms)
     return f"""
       <p>Ten candidate sites for a new full grocery store in Benton and Washington counties, screened two ways.
-         <b>Market potential</b> estimates the <b>spending captured</b> at each site (the part of nearby residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)), how fast its
+         <b>Market potential</b> estimates the <b>spending captured</b> at each site (the part of area residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)), how fast its
          area is growing and whose shoppers it would draw; near the leaders, a parcel screen shortlists commercially
          zoned land on busy roads. <b>Community reach</b> counts the people beyond the USDA grocery-access cutoff
          each site would bring within a mile of a store: underserved demand, and the case behind public incentives
@@ -566,7 +566,7 @@ def market_parts(s: dict, sites) -> dict | None:
             'both lenses</span></div></div>')
     intro = (f"<p class='lede'>{SUBTITLE}.</p>"
              "<p>Ten candidate sites, screened the way a retailer's site-selection team would: <b>spending captured</b> "
-             "(the part of nearby residents' food-at-home spending that a Huff store-choice model assigns to a new "
+             "(the part of area residents' food-at-home spending that a Huff store-choice model assigns to a new "
              "store, a year; an estimate of residents' spending, not money a store would take in), how fast each area is growing, whose shoppers it would draw, "
              "and commercially zoned land on a busy road nearby. Every figure is a directional estimate.</p>"
              + shortlist(mk, s.get("parcels")) + market_scatter(mk, sites) +

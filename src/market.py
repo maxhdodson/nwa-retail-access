@@ -145,6 +145,17 @@ def tract_growth() -> pd.DataFrame:
     return t.drop(columns=["m2", "same"])
 
 
+def tract_spending(b) -> pd.DataFrame:
+    """Per 2020 tract: residents' food-at-home spending a year (sum of block groups, lo/hi as in run()) and
+    population growth 2015-19 -> 2020-24 (ACS, crosswalked). For the 3D market height; same inputs as run()."""
+    inc = income_frame()
+    bg = inc[inc["sumlev"] == "1500000"].set_index("GEOID")
+    bg = bg[bg.index.isin(b["GEOID"])]
+    t = bg.groupby(bg.index.str[:11])[["fah_lo", "fah_hi"]].sum().round()
+    g = tract_growth()
+    return t.join(g[["growth", "growth_moe"]].round()).rename_axis("GEOID")
+
+
 def county_growth() -> dict:
     c = pd.read_csv(A.RAW / "census" / "popest_v2025_nwa_counties.csv")
     out = {}
@@ -336,7 +347,7 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
         "cannibalization_note": ("new store as the operator's supermarket-size format (Huff attractiveness 1.0); "
                                  "membership warehouse clubs excluded from own-store transfer; closed model"),
         "spend_term": "spending captured",
-        "spend_definition": "the part of nearby residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)",
+        "spend_definition": "the part of area residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)",
         "spearman_access_vs_market": round(rho, 2),
         "both_lenses": [int(x) for x in m.loc[m["both"], "access_rank"]],
         "tier_rule": ("in market order, a site joins the current tier while the high end of its spending range "

@@ -203,3 +203,12 @@ def test_one_term_for_the_spending_figure():
     for text in (PAGE, README):
         i = text.lower().index("spending captured")
         assert "Huff store-choice model" in text[i:i + 260]
+
+
+def test_tract_spending_export_sums_to_the_region():
+    """3D market height (gis-3d, Design N10.4): per-tract food-at-home spending adds up to the region figure."""
+    t = pd.read_csv(ROOT / "outputs" / "tracts_access.csv", dtype={"GEOID": str})
+    assert {"fah_lo", "fah_hi", "growth", "growth_moe"} <= set(t.columns)
+    assert t["fah_hi"].notna().all() and (t["fah_lo"] < t["fah_hi"]).all()
+    reg = MK["region_food_at_home"]
+    assert abs(t["fah_lo"].sum() - reg["lo"]) < len(t) and abs(t["fah_hi"].sum() - reg["hi"]) < len(t)
