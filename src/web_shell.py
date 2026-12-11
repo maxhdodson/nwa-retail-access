@@ -176,6 +176,18 @@ CSS = """
       .mkt h4{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font:600 14px/1.3 var(--text)}
       .mkt .est{font:600 10.5px/1 var(--text);color:var(--gray2);border:1px solid #D2D2D7;border-radius:6px;padding:3px 6px}
       .mkt h5{margin:12px 0 4px;font:600 12.5px/1.3 var(--text)}
+      /* grocery pipeline: hollow diamonds by status (approved solid edge, announced dashed, land dotted grey) */
+      .pdot{display:inline-block;width:11px;height:11px;box-sizing:border-box;transform:rotate(45deg);background:#fff;
+            border:2.5px solid var(--navy);vertical-align:-1px;margin:0 7px 0 2px;flex:none}
+      .pdot.s-announced{border-style:dashed} .pdot.s-land-only{border:2px dotted #6E6E73}
+      .pdot.s-opened{background:var(--navy)}
+      .pipe-icon{display:flex;align-items:center;justify-content:center}
+      .pipe-icon .pdot{width:13px;height:13px;margin:0;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
+      .pipe-icon.sel .pdot,.pipe-icon:hover .pdot,.pipe-icon:focus-visible .pdot{width:16px;height:16px;
+        box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)}
+      .pipe-leg{margin-top:6px;display:flex;flex-wrap:wrap;gap:2px 12px} .pipe-leg b{flex:1 0 100%;font-weight:600}
+      .pipe-leg span{display:inline-flex;align-items:center}
+      p.pipe-note{display:flex;align-items:baseline;gap:2px;font-size:12.5px;margin:8px 0 0;color:var(--ink)}
       .pcl{margin-top:14px;padding-top:10px;border-top:1px solid var(--hair)}
       .plist{list-style:none;margin:6px -16px;padding:0}
       .plist li + li button{border-top:1px solid var(--hair)}
@@ -302,7 +314,7 @@ HELP_3D = ["Drag to orbit", "Right-drag or Shift-drag to pan", "Scroll to zoom",
 JS = r"""
     <script>
     document.addEventListener('DOMContentLoaded', function () {
-      var map = __MAP__, tracts = __TRACTS__, SITES = __SITES__, HAS3D = __HAS3D__;
+      var map = __MAP__, tracts = __TRACTS__, SITES = __SITES__, HAS3D = __HAS3D__, PIPE = __PIPE__;
       var HELP = {d2: __HELP2D__, d2touch: __HELP2DT__, d3: __HELP3D__};
       var wrap = document.getElementById('mapwrap'), c = map.getContainer();
       wrap.prepend(c);  // folium writes the map div last; it goes into the shared map area
@@ -342,6 +354,18 @@ JS = r"""
           .addTo(siteLayer);
       });
       __LC__.addOverlay(siteLayer, 'Top 10 candidate sites');
+      // grocery pipeline (src/pipeline.py): projects since 2024, a layer of its own; details open in the shared card
+      var pipeLayer = L.layerGroup(), pipeM = {}, byPipe = {};
+      PIPE.forEach(function (x) {
+        byPipe[x.id] = x;
+        pipeM[x.id] = L.marker([x.lat, x.lon], {
+            icon: L.divIcon({html: '<i class="pdot s-' + x.st + '"></i>', iconSize: [22, 22], iconAnchor: [11, 11],
+                             className: 'pipe-icon'}), zIndexOffset: -200, title: '', alt: x.tip})
+          .bindTooltip(x.tip)
+          .on('click', function (e) { L.DomEvent.stopPropagation(e); select({type: 'pipe', id: x.id}); })
+          .addTo(pipeLayer);
+      });
+      if (PIPE.length) __LC__.addOverlay(pipeLayer, 'Grocery pipeline (since 2024)');
       // candidate parcels: the selected site's shortlist, shown in the market lens only
       var parcelLayer = L.layerGroup().addTo(map), ppins = {}, pSite = null, actP = null;
       function prow(p) { return card.querySelector('.plist button[data-p="' + p + '"]'); }
@@ -435,7 +459,8 @@ JS = r"""
       var sel = null, view = '2d', h3 = null, hiTract = null, HI = {weight: 3.5, color: '__BLUE__'};
       function site(r) { return SITES[r - 1]; }
       function valid(s) {
-        return s && ((s.type === 'site' && site(s.rank)) || (s.type === 'tract' && byGeoid[s.geoid])) ? s : null;
+        return s && ((s.type === 'site' && site(s.rank)) || (s.type === 'tract' && byGeoid[s.geoid])
+                     || (s.type === 'pipe' && byPipe[s.id])) ? s : null;
       }
       function mark() {
         Object.keys(pins).forEach(function (r) {
@@ -444,6 +469,10 @@ JS = r"""
         });
         if (hiTract) { tracts.resetStyle(hiTract); hiTract = null; }
         if (sel && sel.type === 'tract') { hiTract = byGeoid[sel.geoid]; hiTract.setStyle(HI); }
+        if (sel && sel.type === 'pipe' && !map.hasLayer(pipeLayer)) pipeLayer.addTo(map);  // a linked project shows its layer
+        Object.keys(pipeM).forEach(function (k) {
+          var el = pipeM[k].getElement(); if (el) el.classList.toggle('sel', !!sel && sel.type === 'pipe' && sel.id === k);
+        });
         drawParcels();
         scroller.querySelectorAll('.sites button, .scatter .pt').forEach(function (b) {
           var on = !!sel && sel.type === 'site' && sel.rank == b.dataset.rank;
@@ -452,7 +481,8 @@ JS = r"""
       }
       function showDetail() {
         if (sel) {
-          card.innerHTML = sel.type === 'site' ? site(sel.rank).card : byGeoid[sel.geoid].feature.properties.pop_html;
+          card.innerHTML = sel.type === 'site' ? site(sel.rank).card : sel.type === 'pipe' ? byPipe[sel.id].card
+                           : byGeoid[sel.geoid].feature.properties.pop_html;
           card.querySelectorAll('.plist button').forEach(function (b) {
             var p = +b.dataset.p;
             b.addEventListener('mouseenter', function () { hovParcel(p, true); });
@@ -484,6 +514,7 @@ JS = r"""
       function fly2d(s, instant) {
         var i = inset(), ll, z;
         if (s.type === 'site') { ll = L.latLng(site(s.rank).lat, site(s.rank).lon); z = Math.max(map.getZoom(), 13); }
+        else if (s.type === 'pipe') { ll = L.latLng(byPipe[s.id].lat, byPipe[s.id].lon); z = Math.max(map.getZoom(), 13); }
         else {
           var b = byGeoid[s.geoid].getBounds(); ll = b.getCenter();
           z = Math.min(map.getBoundsZoom(b, false, L.point(i.left + 48, i.top + i.bottom + 48)), 14);
@@ -494,7 +525,7 @@ JS = r"""
       function select(s, o) {
         o = o || {};
         sel = valid(s); mark(); showDetail(); syncUrl();
-        if (h3 && !o.from3d) { if (sel && o.fly) h3.flyTo(sel, inset()); else h3.select(sel); }
+        if (h3 && !o.from3d) { if (sel && sel.type === 'pipe') h3.select(null); else if (sel && o.fly) h3.flyTo(sel, inset()); else h3.select(sel); }
         if (sel && o.fly && view === '2d') fly2d(sel, o.instant);
       }
       scroller.querySelectorAll('.sites button').forEach(function (b) {
@@ -697,10 +728,10 @@ JS = r"""
       // ---- the address reflects the view and the selection, so any state can be shared or linked
       function syncUrl() {
         var q = new URLSearchParams(location.search);
-        ['view', 'lens', 'site', 'tract'].forEach(function (k) { q.delete(k); });
+        ['view', 'lens', 'site', 'tract', 'pipe'].forEach(function (k) { q.delete(k); });
         if (view === '3d' || want3d || wrap.classList.contains('loading3d')) q.set('view', '3d');
         if (lens === 'market') q.set('lens', 'market');
-        if (sel) q.set(sel.type, sel.type === 'site' ? sel.rank : sel.geoid);
+        if (sel) q.set(sel.type, sel.type === 'site' ? sel.rank : sel.type === 'pipe' ? sel.id : sel.geoid);
         var s = q.toString(), h = location.hash === '#3d' ? '' : location.hash;
         history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + h);
       }
@@ -721,6 +752,7 @@ JS = r"""
       if (q.get('lens') === 'market') setLens('market');
       if (q.get('site')) select({type: 'site', rank: +q.get('site')}, {fly: true, instant: true});
       else if (q.get('tract')) select({type: 'tract', geoid: q.get('tract')}, {fly: true, instant: true});
+      else if (q.get('pipe')) select({type: 'pipe', id: q.get('pipe')}, {fly: true, instant: true});
       if (want3d) setView('3d', {intro: true});
     });
     </script>"""

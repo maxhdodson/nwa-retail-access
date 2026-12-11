@@ -1,0 +1,79 @@
+"""Grocery pipeline layer: clean data, honest wording, distances that recompute."""
+import json
+import math
+import re
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+CLEAN = ROOT / "data" / "raw" / "pipeline" / "grocery_pipeline.csv"
+S = json.loads((ROOT / "outputs" / "summary.json").read_text())
+PP = S["pipeline"]
+PAGE = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+P = pd.read_csv(CLEAN, dtype={"id": str})
+
+
+def text(html: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+
+def test_clean_file_names_parents_and_generic_formats_only():
+    raw = CLEAN.read_text(encoding="utf-8")
+    for banner in ("Supercenter", "Neighborhood Market", "Whole Foods Market", "Desi District"):
+        assert banner not in raw, banner
+    assert "chain" not in P.columns and set(P["status"]) <= {"approved", "announced", "land only", "opened", "unverified"}
+    assert (P.loc[P["id"] == "P5", "parent"] == "Walmart Inc. (reported by council members, unconfirmed)").all()
+
+
+def test_every_row_has_a_source_and_date():
+    assert P["primary_source_url"].str.startswith("https://").all()
+    assert pd.to_datetime(P["status_date"]).notna().all() and pd.to_datetime(P["primary_source_date"]).notna().all()
+
+
+def test_distances_recompute_independently():
+    sites = pd.read_csv(ROOT / "outputs" / "candidate_sites.csv")
+
+    def mi(a, b, c, d):  # haversine, miles
+        p1, p2, dl = math.radians(a), math.radians(c), math.radians(d - b)
+        h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+        return 2 * 3958.8 * math.asin(math.sqrt(h))
+    for x in PP["projects"]:
+        d = [(mi(x["lat"], x["lon"], r.lat, r.lon), int(r["rank"])) for _, r in sites.iterrows()]
+        best = min(d)
+        assert best[1] == x["nearest_site"] and abs(best[0] - x["nearest_site_mi"]) < 0.02, x["id"]
+
+
+def test_near_count_counts_store_projects_only():
+    stores = [x for x in PP["projects"] if x["status"] in ("approved", "announced")]
+    assert PP["store_projects_located"] == len(stores) == 5
+    near = [x for x in stores if x["nearest_site_mi"] <= 2]
+    assert PP["store_projects_near"] == len(near) == 3 and PP["approved_near"] == 3
+    assert [(n["site"], round(n["mi"], 1)) for n in PP["near"]] == [(3, 1.4), (8, 1.6), (2, 1.9)]
+    assert [n["id"] for n in PP["not_located"]] == ["P9"]
+
+
+def test_page_layer_markers_and_wording():
+    pipe = json.loads(re.search(r"PIPE = (\[.*?\]);", PAGE).group(1).replace("<\\/", "</"))
+    assert sorted(x["id"] for x in pipe) == sorted(P.dropna(subset=["lat"])["id"]) and "P9" not in {x["id"] for x in pipe}
+    for x in pipe:
+        approx = P.loc[P["id"] == x["id"], "approximate"].iloc[0] == "yes"
+        assert ("Location approximate" in x["card"]) == approx and ("approximate location" in x["tip"]) == approx
+        assert "Source</a>" in x["card"] and "Nearest candidate site" in x["card"]
+    assert next(x for x in pipe if x["id"] == "P6")["card"].count("Land purchase, no announced plan") >= 1
+    assert "Grocery pipeline (since 2024)" in PAGE and "pdot s-land-only" in PAGE
+    sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
+    assert "3 of 5" in sec and "small sample" in sec and "not proof" in sec and "validat" not in sec.lower()
+
+
+def test_site_cards_name_the_nearby_project():
+    sites = json.loads(re.search(r"SITES = (\[.*?\]), HAS3D", PAGE).group(1).replace("<\\/", "</"))
+    noted = {s["rank"] for s in sites if "pipe-note" in s["card"]}
+    assert noted == {3, 8, 2}
+
+
+def test_readme_section_and_unplaced_project():
+    assert "**Where grocers are already building.**" in README and "**3 of 5**" in README
+    assert "couldn't be placed on a map" in README and "grocery_pipeline.csv" in README
+    assert "validated" not in README.split("**Where grocers are already building.**")[1].split("\n")[0]

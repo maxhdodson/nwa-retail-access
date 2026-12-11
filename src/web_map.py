@@ -306,6 +306,71 @@ def parcel_parts(s: dict) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------
+# Grocery pipeline (src/pipeline.py): projects since 2024, near the sites or not
+# --------------------------------------------------------------------------
+
+PIPE_STATUS = {"approved": "Approved", "announced": "Announced, no approval found",
+               "land only": "Land purchase, no announced plan", "opened": "Opened"}
+
+
+def month(d: str) -> str:
+    import datetime as dt
+    return dt.date.fromisoformat(d).strftime("%b %Y")
+
+
+def lower1(t: str) -> str:
+    return t[:1].lower() + t[1:]
+
+
+def pipe_status(x: dict) -> str:
+    st = "Rezoning approved" if x["status_detail"] == "approved (zoning)" else PIPE_STATUS[x["status"]]
+    return f"{st}, {month(x['status_date'])}"
+
+
+def pipe_card(x: dict) -> str:
+    e = html.escape
+    src = f'<a href="{e(x["primary_source_url"])}" target="_blank" rel="noopener">Source</a> ({month(x["primary_source_date"])})'
+    if x.get("second_source_url"):
+        src += f' &middot; <a href="{e(x["second_source_url"])}" target="_blank" rel="noopener">Second source</a>'
+    unver = "<br><span class='muted'>Some details are not yet confirmed by a second source.</span>" \
+        if "UNVERIFIED" in (x.get("verification") or "") else ""
+    loc = "Location approximate (road intersection)" if x["approximate"] == "yes" else "Location from the street address"
+    return (f'<b>{e(x["parent"])}</b>{e(x["format"][:1].upper() + x["format"][1:])}<br>{pipe_status(x)}<br>{e(x["city"])}: '
+            f'{e(x["location"])}<br><span class="muted">{loc}. Nearest candidate site: #{x["nearest_site"]}, '
+            f'{x["nearest_site_mi"]:.1f} mi.</span>{unver}<br>{src}')
+
+
+def pipe_line(x: dict) -> str:
+    """One line on a site card: a store project near the site, status and distance together."""
+    return (f'<p class="pipe-note"><span class="pdot s-{x["status"].replace(" ", "-")}"></span>Nearby in the grocery '
+            f'pipeline: {html.escape(x["parent"])} &middot; {html.escape(x["format"])}, {lower1(pipe_status(x))}, '
+            f'{x["nearest_site_mi"]:.1f} mi away{" (approximate location)" if x["approximate"] == "yes" else ""}.</p>')
+
+
+def pipeline_section(pp: dict, places: dict) -> str:
+    if not pp:
+        return ""
+    by_id = {x["id"]: x for x in pp["projects"]}
+    near = "; ".join(f"{html.escape(by_id[n['id']]['city'])}, {n['mi']:.1f} mi from #{n['site']} "
+                     f"({lower1(pipe_status(by_id[n['id']]))})" for n in pp["near"])
+    far = [x for x in pp["projects"] if x["status"] in ("approved", "announced") and x["nearest_site_mi"] > pp["near_mi"]]
+    far_t = "; ".join(f"{html.escape(x['city'])}, {x['nearest_site_mi']:.1f} mi from #{x['nearest_site']} "
+                      f"({lower1(pipe_status(x))})" for x in sorted(far, key=lambda x: x["nearest_site_mi"]))
+    return f"""
+      <h3>Where grocers are already building</h3>
+      <p>Since 2024, {pp['store_projects_located']} new grocery store projects with a known location have been
+         announced or approved in the two counties. <b>{pp['store_projects_near']} of {pp['store_projects_located']}</b>
+         are within {pp['near_mi']:g} miles of one of our candidate sites, all {pp['approved_near']} approved: {near}. The others are farther out: {far_t}.
+         Five projects is a small sample, and our sites were chosen to reach people far from today's stores, so a
+         project near one is consistent with the method, not proof of it. Turn on <b>Grocery pipeline</b> in the map's
+         layers to see them all.</p>
+      <p class="src">Projects from city planning decisions and local news, compiled from public documents only;
+         links and dates for each are in
+         <a href="{REPO}/blob/main/data/raw/pipeline/grocery_pipeline.csv">grocery_pipeline.csv</a>. Locations at a road
+         intersection are approximate. A land purchase with no announced plan is shown on the map but not counted.</p>"""
+
+
 def market_item(m: dict) -> str:
     both = '<em class="both">Strong on both</em>' if m["both"] else ""
     return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
@@ -411,7 +476,7 @@ def test_count() -> int | None:
 def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
     """'How I built this': sources, process, tools. Every number comes from summary.json or the build."""
     t, ss, nc = s["tracts"], s["site_selection"], s.get("network_comparison")
-    mk, pc = s.get("market"), s.get("parcels")
+    mk, pc, pp = s.get("market"), s.get("parcels"), s.get("pipeline")
     PD, PUB = "public domain", "public record, no license stated"
     pc_year = ""
     if pc and (OUT / "candidate_parcels.csv").exists():
@@ -466,6 +531,12 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
              "https://gis.ardot.gov/hosting/rest/services/Hosted/DBO_HPMS_2025/FeatureServer",
              "vehicles a day on roads near each parcel", PUB),
         ]
+    if pp:  # grocery pipeline (src/pipeline.py)
+        n_src = len(pd.read_csv(ROOT / "data" / "raw" / "pipeline" / "grocery_pipeline.csv"))
+        src.append(("Grocery pipeline since 2024, compiled December 2026", "City planning decisions and local news "
+                    "(each project's sources linked)", f"{REPO}/blob/main/data/raw/pipeline/grocery_pipeline.csv",
+                    f"{n_src} store projects announced, approved or opened, and how near our sites they are; placed "
+                    "by Census Geocoder and TIGERweb", "facts from public reporting; links only"))
     src_rows = "".join(f'<li><a href="{u}">{n}</a> <span class="muted">&middot; {who}</span><br>{use}'
                        f' <span class="muted">&middot; {lic}</span></li>' for n, who, u, use, lic in src)
     steps = [
@@ -615,6 +686,15 @@ def main() -> Path:
     site_js = [{"rank": int(r["rank"]), "place": html.escape(r["place"]), "lat": round(r.geometry.y, 5),
                 "lon": round(r.geometry.x, 5), "reach": f"{int(r['pop_served']):,}", "card": site_card(r)}
                for _, r in sites.iterrows()]
+    pp = s.get("pipeline")
+    pipe_js = [{"id": x["id"], "lat": x["lat"], "lon": x["lon"], "st": x["status"].replace(" ", "-"),
+                "tip": html.escape(f"{x['parent']} · {x['format']}: {lower1(pipe_status(x))}"
+                                   + (" (approximate location)" if x["approximate"] == "yes" else "")),
+                "card": pipe_card(x)} for x in (pp["projects"] if pp else [])]
+    if pp:  # one line on a site's card for each store project near it
+        by_id = {x["id"]: x for x in pp["projects"]}
+        for n in pp["near"]:
+            site_js[n["site"] - 1]["card"] += pipe_line(by_id[n["id"]])
     if mp:
         for j in site_js:
             mr = mp["by_rank"][j["rank"]]  # (m is the folium map)
@@ -662,7 +742,10 @@ def main() -> Path:
               f'<div><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>'
               '<div><span class="dot"></span>Grocery store (OSM)*</div>'
               '<div><span class="pin"></span>Candidate site, 1-mile reach</div>'
-              '<div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>')
+              + ('<div class="pipe-leg"><b>Grocery pipeline</b> (layer, since 2024)<span><i class="pdot s-approved"></i>'
+                 'Approved</span><span><i class="pdot s-announced"></i>Announced</span><span><i class="pdot s-land-only">'
+                 '</i>Land only</span><span><i class="pdot s-opened"></i>Opened</span></div>' if s.get("pipeline") else "")
+              + '<div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>')
     if mp:
         kpis = kpis.replace('<div class="kpis">', '<div class="kpis only-access">') + mp["kpis"]
         intro = f'<div class="only-access">{intro}</div><div class="only-market">{mp["intro"]}</div>'
@@ -808,6 +891,7 @@ def main() -> Path:
          ReVelle 1974). Each site counts only people that a higher-ranked site doesn't already reach. Ranks follow need:
          a resident counts 1, a resident below poverty 1 more, a household without a car 2 more. Population-only
          scoring picks the same {ss['same_sites_if_population_only_weights']} locations.</p>
+      {pipeline_section(s.get("pipeline"), {})}
       <h3>Print maps</h3>
       <div class="figs">{figs}</div>
       {how}
@@ -818,6 +902,7 @@ def main() -> Path:
                   .replace("__MAP__", m.get_name()).replace("__TRACTS__", tract_layer.get_name())
                   .replace("__LC__", lc.get_name()).replace("__HAS3D__", "true" if has3d else "false")
                   .replace("__SITES__", json.dumps(site_js, separators=(",", ":")).replace("</", "<\\/"))
+                  .replace("__PIPE__", json.dumps(pipe_js, separators=(",", ":")).replace("</", "<\\/"))
                   .replace("__BOUNDS__", json.dumps([[round(miny, 5), round(minx, 5)], [round(maxy, 5), round(maxx, 5)]]))
                   .replace("__NAVY__", NAVY).replace("__BLUE__", BLUE)
                   .replace("__HELP2D__", json.dumps(web_shell.HELP_2D)).replace("__HELP2DT__", json.dumps(web_shell.HELP_2D_TOUCH))

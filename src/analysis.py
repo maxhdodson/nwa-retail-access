@@ -494,6 +494,9 @@ def run() -> dict:
     summary["usda_check"] = usda_check()
     summary["network_comparison"] = drive
     summary["huff_check"] = huff_check(bgs, st, sites)
+    import pipeline  # grocery projects announced, approved or opened since 2024, and how near our sites they are
+    if pipeline.CLEAN.exists():
+        summary["pipeline"] = pipeline.run(sites)
     if network_ready():
         import market  # market lens: same sites, demand-side screen (directional estimates)
         summary["market"], _ = market.run(bgs, st, sites)
