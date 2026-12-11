@@ -18,7 +18,7 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 pytestmark = pytest.mark.skipif(PC is None or not CSV.exists(), reason="parcel shortlist not built")
 COLS = ["site", "list", "pick", "parcel_ids", "county", "parcels", "acres", "format_fit", "zoning_or_class", "basis",
         "property_class", "aadt",
-        "aadt_route", "aadt_year", "status", "appraised_land_per_acre", "appraisal_year", "lat", "lon"]
+        "aadt_route", "aadt_year", "status", "appraised_land_per_acre", "appraised_land_total", "appraisal_year", "lat", "lon"]
 
 
 def sites_js():
@@ -108,3 +108,17 @@ def test_page_cards_carry_the_label_and_pins():
 def test_readme_describes_the_shortlist():
     assert "Candidate parcels" in README and "not a price" in README
     assert "data/raw/parcels" in README
+
+
+def test_assemblages_kept_and_labelled():
+    """Clusters of adjacent qualifying parcels are kept at any size (QA pass 32) and read as assemblages."""
+    import parcels
+    src = (ROOT / "src" / "parcels.py").read_text()
+    assert "<= 6" not in src and PC["screens"]["adjacency_ft"] == round(parcels.ADJ_FT)
+    df = pd.read_csv(CSV)
+    js = {s["rank"]: s for s in sites_js()}
+    multi = df[df["parcels"] > 1]
+    assert len(multi) and (multi["parcel_ids"].str.count(r" \+ ") + 1 == multi["parcels"]).all()
+    for _, r in multi.iterrows():
+        assert f"Assemblage: {r['parcels']} parcels, {r['acres']:.1f} acres" in js[r["site"]]["card"]
+    assert "assemblage" in README.lower() and "33 ft" in README

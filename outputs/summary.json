@@ -1430,8 +1430,8 @@
           "road": "Elm Springs Rd"
         },
         "with_aadt_20000_within_500ft": 102,
-        "size_fits": 42,
-        "candidates": 18,
+        "size_fits": 65,
+        "candidates": 21,
         "shortlisted": 10,
         "lower_traffic_shown": 0
       },
@@ -1445,7 +1445,7 @@
         "with_aadt_20000_within_500ft": 0,
         "size_fits": 0,
         "candidates": 0,
-        "lower_traffic_candidates": 38,
+        "lower_traffic_candidates": 41,
         "shortlisted": 0,
         "lower_traffic_shown": 5
       },
@@ -1471,6 +1471,7 @@
       "aadt_min": 20000,
       "aadt_within_ft": 500.0,
       "underused_ratio": 0.5,
+      "adjacency_ft": 33,
       "hpms_year": 2025,
       "zoning_codes": {
         "Fayetteville": [

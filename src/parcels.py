@@ -75,6 +75,7 @@ FALLBACK_CLASSES = {"CI", "CV"}   # commercial improved / vacant, by the class-c
 VACANT_CLASSES = {"CV", "AV"}
 SEARCH_MI, AADT_MIN, AADT_FT = 1.0, 20000, 500.0
 MIN_ACRES, UNDERUSED_RATIO = 2.5, 0.5
+ADJ_FT = 10 * FT_PER_M   # adjacency tolerance (~33 ft): parcel edges this close count as touching (slivers, ROW gaps)
 FORMATS = [(20.0, "Supercenter size"), (5.0, "Neighborhood-market size"), (2.5, "Small-format size")]
 TOP_N = 10
 LOWER_N = 5   # lower-traffic options, shown only where nothing passes the traffic screen
@@ -267,7 +268,7 @@ def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
     q["group"], q["group_n"], q["group_acres"] = -1, 1, q["acres"]
     small = q[q["acres"] < MIN_ACRES]
     if len(small) > 1:
-        buf = small.buffer(5 * FT_PER_M)
+        buf = small.buffer(ADJ_FT / 2)  # two half-buffers: parcels within ADJ_FT of each other touch
         pairs = gpd.sjoin(gpd.GeoDataFrame(geometry=buf), gpd.GeoDataFrame(geometry=buf), predicate="intersects")
         import networkx as nx
         g = nx.Graph()
@@ -276,7 +277,8 @@ def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
         for k, comp in enumerate(sorted(nx.connected_components(g), key=min)):
             comp = sorted(comp)
             tot = q.loc[comp, "acres"].sum()
-            if len(comp) > 1 and tot >= MIN_ACRES and len(comp) <= 6:
+            # any size of cluster: site teams assemble adjacent parcels (QA pass 32; no cap)
+            if len(comp) > 1 and tot >= MIN_ACRES:
                 q.loc[comp, "group"] = k
                 q.loc[comp, "group_n"] = len(comp)
                 q.loc[comp, "group_acres"] = tot
@@ -302,7 +304,7 @@ def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
                      "zoning": g.loc[g["acres"].idxmax(), "zoning"], "basis": g.loc[g["acres"].idxmax(), "basis"],
                      "pclass": "/".join(sorted(set(g["parceltype"]))),
                      "aadt": int(g["aadt"].max()), "route": g.loc[g["aadt"].idxmax(), "route"], "status": status,
-                     "land_per_acre": land / acres if pd.notna(land) else np.nan,
+                     "land_per_acre": land / acres if pd.notna(land) else np.nan, "land_total": land,
                      "appraisal_year": int(pd.to_datetime(g["camadate"].max(), unit="ms").year), "geometry": geom})
     if not rows:
         return gpd.GeoDataFrame(columns=["site", "parcel_ids", "n_parcels", "aadt", "geometry"], geometry="geometry",
@@ -340,6 +342,7 @@ def run(sites: pd.DataFrame) -> dict:
         "zoning_or_class": allq["zoning"], "basis": allq["basis"], "property_class": allq["pclass"], "aadt": allq["aadt"].astype(int),
         "aadt_route": allq["route"], "aadt_year": HPMS_YEAR, "status": allq["status"],
         "appraised_land_per_acre": allq["land_per_acre"].map(sig2).astype("Int64"),
+        "appraised_land_total": allq["land_total"].map(sig2).astype("Int64"),
         "appraisal_year": allq["appraisal_year"].astype(int),
         "lat": allq["lat"], "lon": allq["lon"],
     })
@@ -354,7 +357,7 @@ def run(sites: pd.DataFrame) -> dict:
     return {"sites_searched": [int(r) for r in sites["rank"]], "by_site": stats,
             "assessed_to_appraised_median": round(float(np.median(ratios)), 3),
             "screens": {"search_mi": SEARCH_MI, "min_acres": MIN_ACRES, "aadt_min": AADT_MIN, "aadt_within_ft": AADT_FT,
-                        "underused_ratio": UNDERUSED_RATIO, "hpms_year": HPMS_YEAR,
+                        "underused_ratio": UNDERUSED_RATIO, "adjacency_ft": round(ADJ_FT), "hpms_year": HPMS_YEAR,
                         "zoning_codes": {c: sorted(v[2]) for c, v in ZONING.items()},
                         "fallback_classes": sorted(FALLBACK_CLASSES)},
             "value_label": "Assessor's appraised land value (county mass appraisal). Not a sale price or asking price."}

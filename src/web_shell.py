@@ -185,7 +185,15 @@ CSS = """
       .plist button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
       .plist .txt{display:flex;flex-direction:column;gap:2px;min-width:0}
       .plist b{font-weight:600;color:var(--navy)} .plist small{font-size:12px;color:var(--gray2)}
-      .plist small.pid{font-size:11px;overflow-wrap:anywhere}
+      .plist small.pid{font-size:10.5px;line-height:1.3;overflow-wrap:anywhere;color:#86868B}
+      .pmore summary{min-height:44px;display:flex;align-items:center;color:var(--blue);font-size:13px;cursor:pointer;
+                     list-style:none} .pmore summary::-webkit-details-marker{display:none}
+      .pmore[open] summary{display:none}
+      .parcel-count div{transform:translateX(-50%);white-space:nowrap;display:inline-flex;align-items:center;height:28px;padding:0 10px;
+                        box-sizing:border-box;background:#fff;border:2px solid var(--navy);border-radius:6px;
+                        color:var(--navy);font:700 12px/1 var(--text);box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer}
+      .parcel-count.low div{border-style:dashed}
+      .parcel-icon.act .parcel-pin{background:var(--navy);color:#fff;border-style:solid;border-color:var(--navy)}
       .pchip,.parcel-pin{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
                          min-width:26px;height:20px;padding:0 4px;border-radius:4px;background:#fff;color:var(--navy);
                          border:2px solid var(--navy);font:700 11px/1 var(--text)}
@@ -194,8 +202,8 @@ CSS = """
       .plist.low .pchip,.parcel-icon.low .parcel-pin{border-style:dashed;color:var(--gray2);border-color:var(--gray2)}
       .pcl h5 .est{white-space:normal;line-height:1.3;font-weight:500}
       .parcel-icon.hov .parcel-pin{transform:scale(1.2);background:var(--navy);color:#fff}
-      /* zoomed out, the labels would pile up: small squares until zoom 15 (the tooltip still names each) */
-      #mapwrap.pz-lo .parcel-pin{min-width:12px;width:12px;height:12px;padding:0;font-size:0;border-radius:3px}
+      /* zoomed out, labels would pile up: one count badge until zoom 15 (Design M7.1) */
+      #mapwrap.pz-lo .parcel-icon,#mapwrap:not(.pz-lo) .parcel-count{display:none}
       .draw div{display:grid;grid-template-columns:minmax(0,1fr) 72px 34px;gap:8px;align-items:center;font-size:12px;
                 min-height:22px}
       .draw .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -333,22 +341,50 @@ JS = r"""
       });
       __LC__.addOverlay(siteLayer, 'Top 10 candidate sites');
       // candidate parcels: the selected site's shortlist, shown in the market lens only
-      var parcelLayer = L.layerGroup().addTo(map), ppins = {};
+      var parcelLayer = L.layerGroup().addTo(map), ppins = {}, pSite = null, actP = null;
       function prow(p) { return card.querySelector('.plist button[data-p="' + p + '"]'); }
       function drawParcels() {
         parcelLayer.clearLayers(); ppins = {};
         var s = sel && sel.type === 'site' ? site(sel.rank) : null;
+        if (!s || s.rank !== pSite) actP = null;
+        pSite = s ? s.rank : null;
         if (lens !== 'market' || !s || !s.parcels) return;
         s.parcels.forEach(function (q) {
           ppins[q.p] = L.marker([q.lat, q.lon], {
               icon: L.divIcon({html: '<div class="parcel-pin">P' + q.p + '</div>', iconSize: [30, 20], iconAnchor: [15, 10],
                                className: 'parcel-icon' + (q.low ? ' low' : '')}), zIndexOffset: -100, keyboard: false})
             .bindTooltip(q.t)
-            .on('click', function (e) { L.DomEvent.stopPropagation(e); var b = prow(q.p); if (b) { b.focus(); b.scrollIntoView({block: 'nearest'}); } })
+            .on('click', function (e) {
+              L.DomEvent.stopPropagation(e); setActParcel(q.p);
+              var b = prow(q.p); if (!b) return;
+              var d = b.closest('details'); if (d) d.open = true;
+              b.focus(); b.scrollIntoView({block: 'nearest'});
+            })
             .on('mouseover', function () { var b = prow(q.p); if (b) b.classList.add('hov'); })
             .on('mouseout', function () { var b = prow(q.p); if (b) b.classList.remove('hov'); })
             .addTo(parcelLayer);
         });
+        // below zoom 15: one badge under the site pin (the parcels' center is often on the pin itself);
+        // a tap zooms to the parcels until the P-labels show
+        var b = L.latLngBounds(s.parcels.map(function (q) { return [q.lat, q.lon]; })), n = s.parcels.length;
+        L.marker([s.lat, s.lon], {
+            icon: L.divIcon({html: '<div>' + n + ' parcel' + (n > 1 ? 's' : '') + '</div>', iconSize: [0, 0],
+                             iconAnchor: [0, -18],
+                             className: 'parcel-count' + (s.parcels[0].low ? ' low' : '')}),
+            zIndexOffset: -50, title: 'Zoom to the ' + n + ' candidate parcels'})
+          .on('click', function (e) {
+            L.DomEvent.stopPropagation(e);
+            var i = inset(), pad = L.point(i.left + 60, i.top + i.bottom + 60);
+            var z = Math.min(16, Math.max(15, map.getBoundsZoom(b, false, pad)));
+            var to = map.unproject(map.project(b.getCenter(), z).subtract([i.left / 2, (i.top - i.bottom) / 2]), z);
+            if (reduced) map.setView(to, z, {animate: false}); else map.flyTo(to, z, {duration: .6});
+          })
+          .addTo(parcelLayer);
+        setActParcel(actP);
+      }
+      function setActParcel(p) {  // the parcel last clicked in the list: navy fill on the map (Design N7.1)
+        actP = p;
+        Object.keys(ppins).forEach(function (k) { var e = ppins[k].getElement(); if (e) e.classList.toggle('act', +k === p); });
       }
       function pzoom() { wrap.classList.toggle('pz-lo', map.getZoom() < 15); }
       map.on('zoomend', pzoom); pzoom();
@@ -421,7 +457,7 @@ JS = r"""
               if (view === '3d') return;
               var to = map.unproject(map.project([q.lat, q.lon], z).subtract([i.left / 2, (i.top - i.bottom) / 2]), z);
               if (reduced) map.setView(to, z, {animate: false}); else map.flyTo(to, z, {duration: .6});
-              hovParcel(p, true); setTimeout(function () { hovParcel(p, false); }, 1200);
+              setActParcel(p);
             });
           });
           detail.querySelector('.back').textContent = sel.type === 'site' ? 'Sites' : 'Back';

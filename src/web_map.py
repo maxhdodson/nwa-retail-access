@@ -208,7 +208,9 @@ def parcel_value(r) -> str:
     v = r["appraised_land_per_acre"]
     if pd.isna(v):
         return "not recorded"
-    return f"${int(v):,} an acre" + (" (farm use value, far below market)" if is_ag(r) else "")
+    tot = r.get("appraised_land_total")
+    total = f" (${int(tot):,} in all)" if r["parcels"] > 1 and pd.notna(tot) else ""
+    return f"${int(v):,} an acre{total}" + (" (farm use value, far below market)" if is_ag(r) else "")
 
 
 def parcel_label(r) -> str:
@@ -226,8 +228,8 @@ def road_txt(r) -> str:
 
 def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> str:
     head = ('<section class="mkt pcl"><h4>Candidate parcels <span class="est">Screen, not a deal</span></h4>'
-            f"<p class='muted'>Within {screens['search_mi']:g} mile: commercially zoned (a commercial property class where a "
-            "city publishes no zoning map), at least "
+            f"<p class='muted'>Within {screens['search_mi']:g} mile: commercially zoned (where a city publishes no zoning map, a "
+            "property class read as commercial from its code), at least "
             f"{screens['min_acres']:g} acres alone or with adjacent parcels, and within {screens['aadt_within_ft']:.0f} "
             f"ft of a road carrying {screens['aadt_min']:,}+ vehicles a day. Highways without driveways don't count.</p>")
     hy = screens["hpms_year"]
@@ -252,8 +254,8 @@ def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> st
         val = parcel_value(r)
         ids = r["parcel_ids"].split(" + ")
         size = (f"{r['acres']:.1f} acres" if len(ids) == 1 else
-                f"{r['acres']:.1f} acres, {len(ids)} adjacent parcels")
-        idtxt = (f"Parcel {ids[0]}" if len(ids) == 1 else "Parcels " + ", ".join(ids))
+                f"Assemblage: {len(ids)} parcels, {r['acres']:.1f} acres")
+        idtxt = ids[0] if len(ids) == 1 else ", ".join(ids)
         items.append(
             f'<li><button type="button" data-p="{int(r["pick"])}" aria-label="{html.escape(parcel_label(r))}">'
             f'<span class="pchip">P{int(r["pick"])}</span><span class="txt"><b>{size} &middot; '
@@ -265,8 +267,12 @@ def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> st
     year = int(rows["appraisal_year"].max())
     order = ("" if lower else "<p class='muted'>Ordered by traffic, then vacant or underused land first, then lower "
              f"appraised land value. Size fit is by acreage only (estimate).{more}</p>")
-    return (head + order +
-            f'<ol class="plist{" low" if lower else ""}">{"".join(items)}</ol>'
+    cls = f'plist{" low" if lower else ""}'
+    lst = f'<ol class="{cls}">{"".join(items[:3])}</ol>'
+    if len(items) > 3:  # phone rows are tall: three, then the rest on request (Design N7.2)
+        lst += (f'<details class="pmore"><summary>Show all {len(items)} parcels</summary>'
+                f'<ol class="{cls}" start="4">{"".join(items[3:])}</ol></details>')
+    return (head + order + lst +
             f"<p class='muted'>{PARCEL_VALUE_NOTE.format(year=year)}</p>" + PARCEL_SOURCES.format(hy=hy) + "</section>")
 
 
