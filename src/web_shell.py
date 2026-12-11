@@ -296,7 +296,7 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
       <section class="panel side" id="side" aria-label="About this map">
         <div class="grab" aria-hidden="true"></div>
         <div class="side-head"><h1>{title}</h1><button type="button" class="minbar" aria-expanded="false"
-          aria-label="Show the panel">{n_sites} proposed sites<span class="up" aria-hidden="true"></span></button>
+          aria-label="{n_sites} proposed sites, show the panel">{n_sites} proposed sites<span class="up" aria-hidden="true"></span></button>
           <button type="button" class="collapse" aria-expanded="true" aria-label="Collapse the panel"></button>{lens}</div>
         <div class="scroll">
           {kpis}
