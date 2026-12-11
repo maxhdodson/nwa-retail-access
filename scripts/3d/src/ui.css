@@ -36,7 +36,8 @@
 .n3d [data-k=story]{right:16px;top:64px;width:min(360px,calc(100% - 32px));padding:14px 16px 12px}
 .n3d [data-k=key]{right:16px;top:64px;width:min(320px,calc(100% - 32px));padding:10px 14px 12px;font-size:12.5px;line-height:1.35;max-height:calc(100% - 80px - var(--n-peek));overflow:auto;z-index:8}
 .n3d [data-k=key] .n3d-row{justify-content:space-between;align-items:center;margin-bottom:4px}
-.n3d [data-k=keybody]>b{display:block;font-weight:600;margin:2px 0 3px}
+.n3d [data-k=keybody]>b{display:block;font-weight:600;margin:6px 0 3px}
+.n3d [data-k=keybody]>b:first-child{margin-top:2px}
 .n3d [data-k=keybody]>div{display:flex;align-items:center;gap:7px;padding:2px 0}
 .n3d [data-k=keybody] .sw{display:inline-block;flex:none;width:16px;height:12px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .n3d [data-k=keybody] .muted{color:var(--n-muted);margin-top:4px}
@@ -59,6 +60,14 @@
 .n3d .pin::before{content:"";position:absolute;inset:-9px;border-radius:50%}
 .n3d .pin:hover{box-shadow:0 0 0 3px rgba(255,194,32,.55),0 3px 10px rgba(4,30,66,.28)}   /* no `scale`: it would also scale the translate() that places the chip */
 .n3d .pin[aria-pressed=true]{background:var(--n-sun);border-width:2px;line-height:20px;box-shadow:0 0 0 2px #fff,0 3px 10px rgba(4,30,66,.3)}   /* selected: Sun, with a white keyline so it reads on a navy column */
+/* grocery pipeline projects: the page's 2D diamonds (white, navy edge; dashed announced; dotted grey land only; navy opened) */
+.n3d .pp{pointer-events:auto;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}
+.n3d .pp::before,.n3d-pp{content:"";display:block;width:12px;height:12px;margin:5px;box-sizing:border-box;transform:rotate(45deg);background:#fff;border:2.5px solid var(--n-navy,#041E42);box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
+.n3d .pp.s-announced::before,.n3d-pp.s-announced{border-style:dashed}
+.n3d .pp.s-land-only::before,.n3d-pp.s-land-only{border:2px dotted #6E6E73}
+.n3d .pp.s-opened::before,.n3d-pp.s-opened{background:var(--n-navy,#041E42);box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
+.n3d .pp:hover::before,.n3d .pp[aria-pressed=true]::before{width:15px;height:15px;margin:3.5px;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--n-blue)}
+.n3d-pp{display:inline-block;flex:none;width:11px;height:11px;margin:2.5px;box-shadow:none}
 .n3d .stem{width:1.5px;margin-left:-.75px;background:var(--n-navy);box-shadow:0 0 0 .75px rgba(255,255,255,.75);transform-origin:50% 0;border-radius:1px}
 /* hover tooltip (desktop) */
 .n3d [data-k=tip]{left:0;top:0;z-index:20;pointer-events:none;max-width:280px;padding:8px 11px;font-size:13px;line-height:1.45}

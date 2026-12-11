@@ -4,7 +4,7 @@
 //   opts: { view:{lat,lon,zoom}, selected, onSelect(sel), onStruggle(), reducedMotion, intro }
 //   sel:  { type:'site', rank } | { type:'tract', geoid } | null
 //   handle: select(sel), flyTo(sel, inset), setView(view), getView(), pause(), resume(), destroy(),
-//           startTour(), setLens(lens, ranks) (tip and label text only), legendHTML (fires 'legendchange' on the container), helpItems
+//           startTour(), setLens(lens, ranks) (tip and label text only), setPipeline([{id, lat, lon, kind, label}]), legendHTML (fires 'legendchange' on the container), helpItems
 //   inset: {left, top, bottom} px of the container covered by the page's panel; targets are framed in the rest
 //   mount() resolves after the first 3D frame; it rejects with Error('webgl') when there is no
 //   usable WebGL2 (none, or a software renderer), so the shell can stay in 2D.
@@ -275,6 +275,7 @@ export async function mount(container, opts = {}) {
       if (i != null) { S.cand[i] = Math.max(S.cand[i], 1); if (cands[i].served && cands[i].served.length) { scene.setFocus(cands[i].served); tween('focus', 1, 0.6); } }
     } else tween('focus', 0, 0.3);
     candEls.forEach(({ e, c }) => e.setAttribute('aria-pressed', String(!!(sel && sel.type === 'site' && +sel.rank === c.rank))));
+    markPipe();
     const ri = sel && sel.type === 'site' ? byRank.get(+sel.rank) : null;
     S.ringSel = ri == null ? -1 : ri;
     if (ri != null) { S.ringGrow = 0; tween('ringGrow', 1, 0.35); }   // grows once on selection (instant under reduced motion)
@@ -296,6 +297,7 @@ export async function mount(container, opts = {}) {
   function viewFor(s) {
     if (!s) return null;
     if (s.type === 'site') { const i = byRank.get(+s.rank); return i == null ? null : candView(cands[i]); }
+    if (s.type === 'pipe') { const q = pipe.find((q) => q.x.id === s.id); return q ? tractView({ cx: q.px, cy: q.py }) : null; }
     const t = byGeoid.get(String(s.geoid)); return t ? tractView(t) : null;
   }
   const userSelect = (s) => { applySel(s); onSelect(s); };
@@ -325,6 +327,32 @@ export async function mount(container, opts = {}) {
     labelHost.appendChild(st); labelHost.appendChild(b);
     return { e: b, st, c, i };
   });
+  // grocery pipeline (the page's layer, handed over with setPipeline while it is on): the 2D diamonds, on the surface
+  const PIPE_KINDS = { approved: 'Approved', announced: 'Announced, no approval found', 'land-only': 'Land purchase, no announced plan', opened: 'Opened' };
+  let pipe = [];
+  function markPipe() { for (const q of pipe) q.e.setAttribute('aria-pressed', String(!!(sel && sel.type === 'pipe' && sel.id === q.x.id))); }
+  function showTipAt(el, text) {
+    if (coarse) return;
+    tip.textContent = ''; const b = document.createElement('b'); b.textContent = text; tip.appendChild(b); tip.hidden = false;
+    const r = root.getBoundingClientRect(), e = el.getBoundingClientRect();
+    const x = Math.min(e.right - r.left + 8, r.width - tip.offsetWidth - 8), y = Math.min(e.bottom - r.top + 6, r.height - tip.offsetHeight - 8);
+    tip.style.transform = `translate(${x}px,${y}px)`;
+  }
+  function setPipeline(items) {
+    for (const q of pipe) q.e.remove();
+    pipe = (Array.isArray(items) ? items : []).filter((x) => x && isFinite(x.lat) && isFinite(x.lon)).map((x) => {
+      const [px, py] = toXY(+x.lon, +x.lat);
+      const e = document.createElement('button');
+      e.type = 'button'; e.className = 'pp s-' + (PIPE_KINDS[x.kind] ? x.kind : 'approved');
+      e.setAttribute('aria-label', x.label || 'Grocery pipeline project');
+      e.onclick = () => { stopAuto(); userSelect({ type: 'pipe', id: x.id }); };
+      e.onpointerenter = () => showTipAt(e, x.label || ''); e.onpointerleave = () => { tip.hidden = true; };
+      labelHost.insertBefore(e, labelHost.firstChild);   // under the site chips
+      return { e, x, px, py };
+    });
+    markPipe(); legendChanged(); kick();
+  }
+
   // each site: a ring on the surface (drawn in GL), a short stem up from the ring's far edge, and the number chip on top.
   // The chip is placed along the stem's screen direction, at least MIN px past the ring, so it never covers the ring.
   function placeLabels(w, h) {
@@ -351,6 +379,12 @@ export async function mount(container, opts = {}) {
       st.style.opacity = a;
       st.style.height = (top - edge).toFixed(1) + 'px';
       st.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) rotate(${(Math.atan2(-dx, dy) * 180 / Math.PI).toFixed(1)}deg)`;
+    }
+    for (const { e, px, py } of pipe) {
+      const p = project(vp, px, py, scene.groundZ(px, py), w, h);
+      if (!p || p[0] < -20 || p[0] > w + 20 || p[1] < -20 || p[1] > h + 20) { e.style.opacity = 0; e.style.pointerEvents = 'none'; e.tabIndex = -1; continue; }
+      e.style.opacity = 1; e.style.pointerEvents = ''; e.tabIndex = 0;
+      e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
     }
     for (const { e, c } of cityEls) {
       const p = project(vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.01, w, h);
@@ -401,7 +435,6 @@ export async function mount(container, opts = {}) {
     `<div><i class="n3d-ring"></i>Proposed site, numbered by its access rank${lens === 'market' ? ' (hover for its market rank)' : ''}</div>` +
     (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>Its ${+cands[0].radius_mi}-mile reach</div>` : '') +
     `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` +
-    `<div><i class="n3d-store"></i>Grocery store</div>` +
     `<div><i class="n3d-road"></i>Interstates and US and state highways</div>` +
     `<div><i class="n3d-county"></i>County line</div>` +
     `<div><i class="n3d-relief"></i>Terrain relief exaggerated ${+scene.E.toFixed(1)}×</div>` +
@@ -410,7 +443,10 @@ export async function mount(container, opts = {}) {
       : `<div><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</div>` + (H.veh_flag_units_uncertain ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '') + '<div><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</div>');
   // the on-canvas Key: the distance ramp plus the rows above, in one small panel
   const keyHTML = () => '<b>Miles to nearest grocery store</b>' +
-    [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('') + legendHTML();
+    [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('') + legendHTML() +
+    `<div><i class="n3d-store"></i>Grocery store</div>` +
+    (pipe.length ? '<b>Grocery pipeline, since 2024</b>' + Object.keys(PIPE_KINDS).filter((k) => pipe.some((q) => q.e.classList.contains('s-' + k)))
+      .map((k) => `<div><i class="n3d-pp s-${k}"></i>${PIPE_KINDS[k]}</div>`).join('') : '');
   function legendChanged() {
     handle.legendHTML = legendHTML();
     if (!panels.key.hidden) $('keybody').innerHTML = keyHTML();
@@ -858,6 +894,7 @@ export async function mount(container, opts = {}) {
       for (const { e, c } of candEls) pinText(e, c);
       legendChanged();
     },
+    setPipeline,
     helpItems,
     getView() {
       const [lon, lat] = toLL(cam.t[0], cam.t[1]);
