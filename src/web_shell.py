@@ -423,8 +423,11 @@ JS = r"""
         lens = k; wrap.dataset.lens = k;
         lensBtns.forEach(function (b) { var on = b.dataset.lens === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
         dimPins();
+        if (h3 && h3.setLens) h3.setLens(k, LENSRANK);  // 3D tip and label text only; pins keep the site number
         syncUrl();
       }
+      var LENSRANK = {};
+      SITES.forEach(function (s) { if (s.m) LENSRANK[s.rank] = s.m; });
       function dimPins() {
         var on = lens === 'market' && bothF && bothF.checked;
         wrap.classList.toggle('bothonly', on);
@@ -556,6 +559,7 @@ JS = r"""
                 h3 = await m.mount(v3, {view: here(), selected: sel, reducedMotion: reduced, intro: !!o.intro,
                                         onStruggle: struggle, onSelect: function (s) { select(s, {from3d: true}); }});
                 v3.addEventListener('legendchange', legend3d);
+                if (h3.setLens) h3.setLens(lens, LENSRANK);
                 if (typeof h3.startTour === 'function') tourBtn.hidden = false;
                 wrap.classList.toggle('mod-help', !h3.helpItems);  // the shell's "?" serves 3D when given helpItems
               } else { h3.resume(); if (h3.setView) h3.setView(here()); h3.select(sel); }
