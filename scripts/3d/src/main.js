@@ -180,7 +180,7 @@ async function run3d(doc, scene) {
     },
     {
       title: 'How far is the nearest grocery store?',
-      body: `Each tract is coloured by the straight-line distance from where its people live (the population-weighted centre) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Navy lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
+      body: `Each tract is colored by the straight-line distance from where its people live (the population-weighted center) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Navy lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
       enter() { flyTo(V.dist, 2.4); tween('drape', 1, 1.6); tween('sonar', 1, 1.6); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); },
       dur: 11,
     },
@@ -192,7 +192,7 @@ async function run3d(doc, scene) {
     },
     {
       title: 'Where a new store would help most',
-      body: top.length ? `${top.length} candidate sites, ranked. Each one lights up in turn, with arcs to the neighbourhoods it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''}` : 'Candidate sites appear here once the analysis has ranked them.',
+      body: top.length ? `${top.length} candidate sites, ranked. Each one lights up in turn, with arcs to the neighborhoods it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''}` : 'Candidate sites appear here once the analysis has ranked them.',
       enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); candTour(); },
       dur: 3 + cands.length * 2.6,
     },

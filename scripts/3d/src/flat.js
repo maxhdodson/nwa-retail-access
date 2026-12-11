@@ -38,7 +38,7 @@ function ringsPath(pos, start, n) {
 
 export function renderFlat(host, doc, { onTract } = {}) {
   const g = doc.geo;
-  const svg = svgEl('svg', { viewBox: '60 40 880 920', role: 'img', 'aria-label': 'Map of census tracts in Benton and Washington counties coloured by miles to the nearest grocery store' });
+  const svg = svgEl('svg', { viewBox: '60 40 880 920', role: 'img', 'aria-label': 'Map of census tracts in Benton and Washington counties colored by miles to the nearest grocery store' });
   svg.classList.add('flat');
   // tracts: group rings by tract id
   const paths = new Map();
