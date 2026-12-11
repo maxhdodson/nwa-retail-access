@@ -97,7 +97,9 @@ def test_sensitivity_run_is_reported_and_consistent():
     assert sv["sites_kept"] + sv["sites_new"] == len(sv["top10_after"]) == 10
     assert sum(p["pop_now_within"] for p in sv["per_site"]) == sv["top10_pop_before"] - sum(p["pop_still_beyond"] for p in sv["per_site"])
     sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
-    assert f"{sv['pop_beyond_after']:,} residents stay beyond the cutoff" in sec
+    assert "projects with planning approval as open stores" in sec and "approved projects" not in sec
+    assert f"So {sv['pop_beyond_after']:,} residents stay beyond it" in sec and f"{sv['top10_pop_after']:,} residents they reach" in sec
+    assert f"closer option for {sv['pop_nearer_store']:,} people" in sec
     assert f"{sv['pop_nearer_store']:,} residents" in README.split("**Sensitivity run:**")[1].split("\n")[0]
 
 

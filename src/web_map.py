@@ -380,22 +380,28 @@ def pipeline_section(pp: dict, places: dict) -> str:
     far_t = "; ".join(f"{html.escape(x['city'])}, {x['nearest_site_mi']:.1f} mi from #{x['nearest_site']} "
                       f"({lower1(pipe_status(x))})" for x in sorted(far, key=lambda x: x["nearest_site_mi"]))
     sv = pp.get("sensitivity")
-    sens = "" if not sv else (
-        f" <b>Counting the {len(sv['added'])} approved projects as open stores changes none of the results:</b> "
-        f"{sv['pop_beyond_after']:,} residents stay beyond the cutoff, {sv['low_access_tracts_after']} tracts stay low "
-        f"access and the top 10 sites stay the same ({sv['sites_kept']} of 10, same order). The projects would bring a "
-        f"nearer store to {sv['pop_nearer_store']:,} residents who are already within the cutoff."
-        if sv["pop_beyond_after"] == sv["pop_beyond_before"] and sv["sites_kept"] == 10 else
-        f" <b>Counting the {len(sv['added'])} approved projects as open stores</b> moves residents beyond the cutoff "
-        f"from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}; {sv['sites_kept']} of the top 10 sites stay.")
+    sens = "" if not sv else (  # reconciled with the "near" claim above (Master; Design M8.2: "planning approval")
+        f"""
+      <p><b>Counting the {len(sv['added'])} projects with planning approval as open stores changes none of the
+         results.</b> The {pp['store_projects_near']} near our sites are {pp['near'][0]['mi']:.1f} to
+         {pp['near'][-1]['mi']:.1f} miles away, but none of the {len(sv['added'])} brings any neighborhood that is
+         beyond the cutoff today within a mile of a store. So {sv['pop_beyond_after']:,} residents stay beyond it,
+         {sv['low_access_tracts_after']} tracts stay low access, and the top 10 sites and the
+         {sv['top10_pop_after']:,} residents they reach are unchanged. The new stores mostly add a closer option for
+         {sv['pop_nearer_store']:,} people who already have one within the cutoff.</p>"""
+        if sv["pop_beyond_after"] == sv["pop_beyond_before"] and sv["sites_kept"] == 10 and not sv["sites_new"] else
+        f"""
+      <p><b>Counting the {len(sv['added'])} projects with planning approval as open stores</b> moves residents
+         beyond the cutoff from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}, and
+         {sv['sites_kept']} of the top 10 sites stay.</p>""")
     return f"""
       <h3>Where grocers are already building</h3>
       <p>Since 2024, {pp['store_projects_located']} new grocery store projects with a known location have been
          announced or approved in the two counties. <b>{pp['store_projects_near']} of {pp['store_projects_located']}</b>
          are within {pp['near_mi']:g} miles of one of our candidate sites, and all {pp['approved_near']} have planning approval: {near}. The others are farther out: {far_t}.
          Five projects is a small sample, and our sites were chosen to reach people far from today's stores, so a
-         project near one is consistent with the method, not proof of it.{sens} Turn on <b>Grocery pipeline</b> in the map's
-         layers to see them all.</p>
+         project near one is consistent with the method, not proof of it. Turn on <b>Grocery pipeline</b> in the map's
+         layers to see them all.</p>{sens}
       <p class="src">Projects from city planning decisions and local news, compiled from public documents only;
          links and dates for each are in
          <a href="{REPO}/blob/main/data/raw/pipeline/grocery_pipeline.csv">grocery_pipeline.csv</a>. Locations at a road
