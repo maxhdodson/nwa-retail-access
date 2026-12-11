@@ -437,14 +437,14 @@ void main(){
   .n3d [data-k=tools] .c+.c{border-top:1px solid var(--n-hair)}
   .n3d [data-k=tools] .t[aria-pressed]::after{content:"";width:18px;text-align:right;color:var(--n-blue);font-weight:600}
   .n3d [data-k=tools] .t[aria-pressed=true]::after{content:"\u2713"}
-  .n3d [data-k=story]{left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--n-peek) + 12px);padding:9px 12px}
+  .n3d [data-k=story]{left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--n-peek) + 40px);padding:9px 12px}
   .n3d [data-k=tools] [data-k=keyb]{display:flex}
   .n3d [data-k=keyc],.n3d [data-k=lensnote]{display:none}
   .n3d [data-k=tools] .n3d-keyico{margin-right:4px}
   .n3d [data-k=key]{left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--n-peek) + 40px);max-height:calc(100% - 100px - var(--n-peek))}   /* clear of the map attribution */
   .n3d [data-k=steptitle]{font-size:16px;margin:2px 0 4px}
   .n3d [data-k=stepbody]{font-size:13px;max-height:7.6em;margin-bottom:8px}
-  .n3d [data-k=hint]{white-space:normal;text-align:center;width:calc(100% - 16px);border-radius:14px;bottom:calc(var(--n-peek) + 12px)}
+  .n3d [data-k=hint]{white-space:normal;text-align:center;width:calc(100% - 16px);border-radius:14px;bottom:calc(var(--n-peek) + 40px)}
 }
 @media (max-width:639px){
   .n3d .pin{width:22px;height:22px;font-size:11px;line-height:19px}
