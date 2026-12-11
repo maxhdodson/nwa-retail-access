@@ -68,7 +68,9 @@ The CPU slowdown doesn't slow the GPU, so frame rates measured this way are stil
 | No throttling | 404 ms | 771 ms | 17.9 / 18.1 ms | 56 | 0.2 ms |
 | CPU 4× (warm cache) | 136 ms | 408 ms | 17.9 / 18.1 ms | 56 | 0.8 ms |
 
-QA and Max can add rows here, labelled with who measured, the device and the settings.
+**QA, 2026-12-11 (commit 02ca4ac), 1024×768, DPR 2, unthrottled, localhost:** load marks only. Scene fetched at 186 ms, decoded 187 ms, scene built 199 ms, elevation on the GPU 218 ms. Frame timing could not be measured: QA's browser pane was hidden, so the browser starved it of frames (5 frames in 24 s) and the orbit never finished. That is the environment, not the page.
+
+Max can add rows here from a real laptop and phone, labelled with the device and settings.
 
 ## Frame cost (`__bench(150)`, a GPU sync forced on every frame)
 
