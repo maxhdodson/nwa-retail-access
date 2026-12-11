@@ -1032,7 +1032,7 @@ def main() -> Path:
          census tracts are low access by the USDA rule ({t['lila_units']} also low income, with {t['lila_pop']:,}
          residents).</p>
       <p>This is context, not a factor in the ranking. Site-selection teams still look at it: grant and loan programs
-         such as the federal Healthy Food Financing Initiative fund grocery stores in underserved areas, and a store that fills a gap can help with
+         such as the federal Healthy Food Financing Initiative fund grocery stores in underserved areas, and a store that fills a gap can win
          community and permitting support.</p>
       <p>Together the {len(sites)} sites would bring <b>{ss['top10_pop_served']:,}</b> residents who now live beyond the
          cutoff within it. The <b>Community reach</b> and <b>Block groups beyond the cutoff</b> map layers show where
