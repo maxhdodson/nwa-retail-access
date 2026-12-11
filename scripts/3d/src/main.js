@@ -318,7 +318,7 @@ export async function mount(container, opts = {}) {
 
   // ---------------- labels (HTML: crisp, no font tiles)
   const labelHost = $('labels');
-  const areaEls = (M.areas || []).map((a) => { const e = document.createElement('div'); e.className = 'area'; e.textContent = a.name; labelHost.appendChild(e); return { e, a }; });
+  const areaEls = (M.areas || []).map((a) => { const e = document.createElement('div'); e.className = 'area'; e.textContent = a.name.replace(': ', ':\n'); labelHost.appendChild(e); return { e, a }; });
   const cityEls = doc.cities.map((c) => { const e = document.createElement('div'); e.className = 'city'; e.textContent = c.name; labelHost.appendChild(e); return { e, c }; });
   // pins show the site number, which is its rank by spending captured; tips and labels add its tier
   let lens = 'market', lensRanks = null;   // one ranking now: market by default; setLens is optional
@@ -407,6 +407,7 @@ export async function mount(container, opts = {}) {
       e.style.opacity = 1; e.style.pointerEvents = ''; e.tabIndex = 0;
       e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
     }
+    const areaBoxes = [];
     for (const { e, a } of areaEls) {
       if (S.areas < 0.05) { e.style.opacity = 0; continue; }
       let best = null;
@@ -417,7 +418,11 @@ export async function mount(container, opts = {}) {
       if (!best) { e.style.opacity = 0; continue; }
       const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6;
       e.style.opacity = S.areas;
-      e.style.transform = `translate(${clamp(best[0], hw, w - hw).toFixed(1)}px,${(best[1] + 4).toFixed(1)}px) translate(-50%,0)`;
+      const ax = clamp(best[0], hw, w - hw), lh = e._h || (e._h = e.offsetHeight);
+      let ay = best[1] + 4;   // under the outline's lowest point, then lower until no site chip covers it
+      for (let n = 0; n < 30 && placed.some((q) => Math.abs(q[0] - ax) < hw + 13 && q[1] > ay - 13 && q[1] < ay + lh + 13); n++) ay += 4;
+      e.style.transform = `translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px) translate(-50%,0)`;
+      areaBoxes.push([ax - hw, ay, ax + hw, ay + (e._h || (e._h = e.offsetHeight))]);
     }
     for (const { e, c } of cityEls) {
       const p = project(vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.01, w, h);
@@ -426,7 +431,7 @@ export async function mount(container, opts = {}) {
       const x = clamp(p[0], hw, w - hw), y = p[1] - 15;
       // a lit pin, or a site's stem, crosses it
       const ly = p[1] - 0.9 * 22, cross = (q) => { const t = (ly - q[1]) / ((q[3] - q[1]) || 1e-6); return t >= 0 && t <= 1 && Math.abs(q[0] + (q[2] - q[0]) * t - x) < hw; };
-      if (lit.some((q) => Math.abs(q[0] - x) < hw + 12 && Math.abs(q[1] - y) < 24) || stems.some(cross)) { e.style.opacity = 0; continue; }
+      if (lit.some((q) => Math.abs(q[0] - x) < hw + 12 && Math.abs(q[1] - y) < 24) || stems.some(cross) || areaBoxes.some((b) => x + hw > b[0] && x - hw < b[2] && p[1] > b[1] - 6 && p[1] - 24 < b[3])) { e.style.opacity = 0; continue; }
       e.style.opacity = S.rise > 0.5 ? 0.8 : 1;
       e.style.transform = `translate(${x.toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-140%)`;
     }
@@ -583,7 +588,6 @@ export async function mount(container, opts = {}) {
   const REC = M.recommended || null;
   const AREAS = M.areas || [];
   const recC = REC ? cands.find((c) => c.rank === REC.rank) : null;
-  const areaText = AREAS.map((a) => a.name);   // the dashed outlines show which sites are in each
   const steps = [
     { title: 'A fast-growing grocery market',
       body: `Benton and Washington counties in Northwest Arkansas, on Ozark terrain.${gr ? ` The two counties grew ${pct0(gr.growth_pct)} from 2020 to July 2025: ${fmt.int(gr.growth)} more people (Census estimates; ${grC.join(', ')}).` : ''}`,
@@ -596,7 +600,7 @@ export async function mount(container, opts = {}) {
       body: `Black dots: the ${H.full_grocery_stores ? H.full_grocery_stores + ' ' : ''}full grocery stores in and near the two counties. Most of a new store's spending captured would come from their shoppers${drawP ? `: ${pr(drawLo, drawHi)} from ${drawP} stores` : ''}.${own.length ? ` If ${drawP} built a site, ${pr(ownLo, ownHi)} would come from its own stores (model estimate).` : ''}`,
       enter() { flyTo(tv(V.dist)); tween('drape', 0.5); tween('sonar', 0); tween('stores', 1); tween('rise', 0); setCands(1); tween('arcs', 0); tween('roads', 0.6); tween('areas', 0); }, dur: 11 },
     { title: 'The answer',
-      body: recC ? `Site 1 in ${REC.place || recC.area} is the recommended next store: ${REC.alone_text} if built next (estimate).${AREAS.length ? ` Dashed: ${list(areaText)}, areas of alternative pads.` : ''}${tierAText ? ' ' + tierAText : ''}`
+      body: recC ? `Site 1 in ${REC.place || recC.area} is the recommended next store: ${REC.alone_text} if built next (estimate).${AREAS.length ? ` Dashed outlines: the ${AREAS.length} opportunity areas, each a set of alternative pads.` : ''}${tierAText ? ' ' + tierAText : ''}`
         : 'Proposed sites appear here once the analysis has ranked them.',
       enter() { applyMetric(M.metric3_label ? 3 : 1); tween('drape', 1); tween('sonar', 0); tween('rise', 0); tween('stores', 1); tween('arcs', 0); tween('roads', 0.5); tween('areas', 1, 0.8); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.2, i })); flyTo(fitSites(tourInset)); },
       dur: 3 + cands.length * 1.2 },
