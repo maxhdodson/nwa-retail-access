@@ -52,6 +52,7 @@ CSS = """
       .panel.side{top:16px;left:16px;width:360px;max-height:calc(100% - 32px);box-sizing:border-box;padding:0 16px;
                   display:flex;flex-direction:column;overflow:hidden}
       .grab{display:none}
+      .minbar{display:none}  /* the collapsed phone bar's button; shown only at the 'min' detent */
       .side-head{display:flex;align-items:center;gap:8px;padding:14px 0 0}
       .side-head h1{flex:1;font:700 19px/1.15 var(--display);letter-spacing:-.02em;margin:0;color:var(--navy)}
       .collapse{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:none;cursor:pointer;
@@ -157,7 +158,6 @@ CSS = """
         /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen (Max, iPhone) */
         #mapwrap.sheet-min .panel.side{overflow:hidden}
         /* the collapsed bar is a real control (Design M11.1): "10 proposed sites" + chevron; the title returns at peek */
-        .minbar{display:none}
         #mapwrap.sheet-min .side-head h1,#mapwrap.sheet-min .side-head .lens{display:none}
         #mapwrap.sheet-min .minbar{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:0;border:0;
           background:none;font:600 15px/1.2 var(--text);color:var(--navy);cursor:pointer;text-align:left}

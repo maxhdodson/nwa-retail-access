@@ -70,6 +70,9 @@ def test_phone_sheet_collapses_below_peek():
     page = (Path(__file__).resolve().parents[1] / "docs" / "index.html").read_text(encoding="utf-8")
     assert "DETENTS = ['min', 'peek', 'half', 'full']" in page
     assert re.search(r'<button type="button" class="minbar" aria-expanded="false"\s+aria-label="10 proposed sites, show the panel">10 proposed sites', page)
+    # hidden everywhere outside the phone's collapsed state, desktop included (the rule sits outside the media query)
+    css_desktop = page.split("@media (max-width:999px)")[0]
+    assert ".minbar{display:none}" in css_desktop
     assert "minBtn.setAttribute('aria-expanded'" in page and "#mapwrap.sheet-min .minbar{display:flex" in page
     assert "d === 'min' ? minH() : peekH()" in page  # --peek follows the collapsed bar
     assert "@media (prefers-reduced-motion: reduce){.panel.side{transition:none}}" in page
