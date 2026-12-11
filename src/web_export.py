@@ -15,7 +15,7 @@ from pathlib import Path
 
 import geopandas as gpd
 
-from market import spend_classes, store_label, store_owner
+from market import money_range, spend_classes, store_label, store_owner
 
 ROOT = Path(__file__).resolve().parents[1]
 GPKG = ROOT / "outputs" / "nwa_retail_access.gpkg"
@@ -72,16 +72,28 @@ def build() -> Path:
     hit = gpd.sjoin(tr[["GEOID", "geometry"]], ring[["rank", "geometry"]], predicate="intersects")
     served = hit.groupby("rank").GEOID.apply(lambda s: sorted(s)).to_dict()
 
+    mk = {m["rank"]: m for m in summary.get("market", {}).get("sites", [])}
+    appr = summary.get("pipeline", {}).get("sensitivity", {}).get("with_approved", {})
+    areas = summary["site_selection"].get("areas", [])
+    area_of = {r: a["name"] for a in areas for r in a["ranks"]}
+    tiers = {1: "Tier A", 2: "Tier B", 3: "Tier C"}
     cands = []
     for r in cs.sort_values("rank").itertuples():
+        m = mk.get(int(r.rank), {})
+        ap = appr.get(str(int(r.rank)), {})
         cands.append({
             "rank": int(r.rank), "lon": round(r.lon, 6), "lat": round(r.lat, 6), "area": r.place,
             "score": _num(r.score), "pop_served": _num(r.pop_served),
             "nocar_hh_served": _num(r.nocar_hh), "pov_pop_served": _num(r.pov_pop),
             "nearest_store": store_label(r.near_store), "nearest_mi": _num(r.store_mi, 2),
-            # community reach, secondary: residents now beyond the USDA cutoff this site would bring within it
-            "why": (f"Community reach: brings {int(r.pop_served):,} residents who now live beyond the USDA cutoff "
-                    f"within it (the nearest store today is {r.store_mi:.1f} mi away)."),
+            "area_name": area_of.get(int(r.rank), ""), "tier": tiers.get(m.get("tier"), ""),
+            "alone_lo": _num(m.get("alone_lo")), "alone_hi": _num(m.get("alone_hi")),
+            "spend_lo": _num(m.get("spend_lo")), "spend_hi": _num(m.get("spend_hi")),
+            "approved_lo": _num(ap.get("alone_lo")), "approved_hi": _num(ap.get("alone_hi")),
+            # the market first (editor's pass): spending captured if built next, tier, area
+            "why": (f"{money_range(m['alone_lo'], m['alone_hi'])} of residents' food-at-home spending captured if "
+                    f"built next (estimate). {tiers.get(m.get('tier'), '')}, {area_of.get(int(r.rank), '')} area; "
+                    f"the nearest store today is {r.store_mi:.1f} mi away.") if m else "",
             "served_geoids": served.get(r.rank, []),
         })
 
@@ -111,12 +123,14 @@ def build() -> Path:
             "built_from": "outputs/nwa_retail_access.gpkg",
         },
         "spend_classes": {"cuts_usd_per_sqmi": [round(c) for c in spend_cuts], "labels": spend_labels},
+        "areas": areas,
+        "recommended": summary["site_selection"].get("recommended", {}),
         "tracts": {"type": "FeatureCollection", "features": feats},
         "stores": stores,
         "candidates": cands,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), newline="\n")
+    OUT.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8", newline="\n")
     return OUT
 
 

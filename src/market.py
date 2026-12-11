@@ -421,9 +421,9 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
         rows.append(row)
 
     m = pd.DataFrame(rows)
-    # one ranking: the sites arrive ranked by spending captured with all 10 built (business_select), which is
-    # spend_mid_b15 here; check the two agree
-    assert list(m.sort_values("spend_mid_b15", ascending=False)["rank"]) == sorted(m["rank"]), "rank != spending order"
+    # the sites arrive numbered in greedy pick order (analysis.business_sites); #1 has the most spending
+    # captured if built next, against today's stores alone
+    m["alone_mid"] = (m["alone_lo"] + m["alone_hi"]) / 2
     m["pop_served"] = m["rank"].map(ss.set_index("rank")["pop_served"]).astype(int)
 
     # Tiers (Research): the spending ranges overlap across the set, so spending can't separate the sites.

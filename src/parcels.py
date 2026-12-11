@@ -76,7 +76,7 @@ VACANT_CLASSES = {"CV", "AV"}
 SEARCH_MI, AADT_MIN, AADT_FT = 1.0, 20000, 500.0
 MIN_ACRES, UNDERUSED_RATIO = 2.5, 0.5
 ADJ_FT = 10 * FT_PER_M   # adjacency tolerance (~33 ft): parcel edges this close count as touching (slivers, ROW gaps)
-FORMATS = [(20.0, "Supercenter size"), (5.0, "Neighborhood-market size"), (2.5, "Small-format size")]
+FORMATS = [(20.0, "Large-format size"), (5.0, "Mid-size"), (2.5, "Small-format size")]
 TOP_N = 10
 AADT_BAND, AADT_TOP = 5000, 30000
 

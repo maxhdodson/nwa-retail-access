@@ -137,13 +137,13 @@ def run(bgs: gpd.GeoDataFrame, st: gpd.GeoDataFrame, cand: gpd.GeoDataFrame, sit
             lab = A.label_sites(gpd.GeoDataFrame({"rank": range(len(new_pts))}, crs=A.PROJ,
                                                  geometry=cand.geometry.iloc[new_pts].values), st, places)
             new_lab = [{"place": p, "lat": float(la), "lon": float(lo)} for p, la, lo in zip(lab.place, lab.lat, lab.lon)]
-        # the kept sites' order by spending captured with all 10 built, as the main ranking is ordered
+        # the kept sites in this run's pick order, as the main numbering is the pick order
         val = {}
         for _, r in ss.iterrows():
             dd = np.hypot(r.geometry.x - X[picks], r.geometry.y - Y[picks]) / A.FT_PER_MI
             if dd.min() <= A.STABLE_MI:
-                val[int(r["rank"])] = sel["with_all"][int(dd.argmin())]
-        order = sorted(val, key=lambda k: -val[k])
+                val[int(r["rank"])] = int(dd.argmin())
+        order = sorted(val, key=lambda k: val[k])
         lr = c["load"] / np.median(c["load"])
         # exact moves: each current site's distance to the nearest pick of this run, in miles
         moves = {}

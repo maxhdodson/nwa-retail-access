@@ -75,7 +75,7 @@ def test_crosswalk_keeps_the_2019_total():
 
 
 def test_one_ranking():
-    """Max: the sites are chosen and ranked by spending captured; one rank everywhere (summary, CSVs, page)."""
+    """One numbering everywhere (summary, CSVs, page): the greedy pick order, so #1 is the best next store."""
     n = len(MK["sites"])
     assert [s["rank"] for s in MK["sites"]] == list(range(1, n + 1))
     for gone in ("access_rank", "market_rank", "both"):
@@ -83,25 +83,29 @@ def test_one_ranking():
     assert "both_lenses" not in MK and "spearman_access_vs_market" not in MK
     cs = pd.read_csv(ROOT / "outputs" / "candidate_sites.csv")
     assert list(cs["rank"]) == list(range(1, n + 1))
-    assert list(cs["score"]) == sorted(cs["score"], reverse=True)  # spending captured with all 10 built
+    assert list(cs["score"]) == sorted(cs["score"], reverse=True)  # each pick's gain, never larger than the last
+    rb = S["site_selection"]["robustness"]
+    assert list(cs["cand_id"]) == rb["runs"]["b1.5_mid"]  # numbered in the main run's pick order
     ms = pd.read_csv(ROOT / "outputs" / "market_sites.csv")
     assert list(ms["rank"]) == list(range(1, n + 1)) and "access_rank" not in ms and "market_rank" not in ms
-    for s in MK["sites"]:  # each range brackets the beta 1.5 midpoint the rank uses (nearest dollar)
-        sc = cs.loc[cs["rank"] == s["rank"], "score"].iloc[0]
-        assert s["spend_lo"] - 1 <= sc <= s["spend_hi"] + 1, s["rank"]
+    alone = {s["rank"]: s["alone_lo"] + s["alone_hi"] for s in MK["sites"]}
+    rc = S["site_selection"]["recommended"]
+    assert rc["rank"] == 1 and rc["first_pick_every_run"] and (max(alone, key=alone.get) == 1) == rc["highest_if_built_next"]
     for word in ("Market M", "Access A", "Strong on both", "Community reach</button>", "data-lens=\"access\""):
         assert word not in PAGE, word
 
 
 def test_market_numbers_quoted():
     """The README's market finding and the page quote the current analysis."""
-    top = sorted(MK["sites"], key=lambda s: s["rank"])[0]
-    assert top["spend_text"] in README
-    for s in MK["sites"]:
-        assert s["spend_text"] in PAGE, s["rank"]
+    import market
     import web_map
+    rc = S["site_selection"]["recommended"]
+    assert rc["alone_text"] in README and rc["alone_text"] in PAGE
+    for s in MK["sites"]:  # each card leads with its spending captured if built next
+        t = market.money_range(s["alone_lo"], s["alone_hi"])
+        assert t in PAGE or t.replace("–", "\\u2013") in PAGE, s["rank"]  # cards sit in the JSON site data
     tot = web_map.plain_money(sum(s["spend_lo"] for s in MK["sites"]), sum(s["spend_hi"] for s in MK["sites"]))
-    assert f"<b>{tot}</b><span>captured by the {len(MK['sites'])} sites a year" in PAGE
+    assert f"<b>{tot}</b><span>captured a year by all {len(MK['sites'])} sites, built together" in PAGE
 
 
 def test_tiers_follow_the_rule_and_reach_the_page():
@@ -113,21 +117,22 @@ def test_tiers_follow_the_rule_and_reach_the_page():
     assert "robustness runs" in MK["tier_rule"]
     lst = re.search(r'<ol class="sites mkt">(.*?)</ol>', PAGE, re.S).group(1)
     assert lst.count('class="tier"') == len(levels)
-    assert "can't be told apart by spending" in PAGE.replace("\\'", "'")
+    assert "picked under both distance-decay assumptions" in PAGE and "not the picks" in PAGE
+    assert "versions of the model" not in PAGE and "6 runs" not in PAGE and "six runs" not in README
     assert "Tables 1203 and 1800" in PAGE
     a = [s["rank"] for s in MK["sites"] if s["tier"] == 1]
-    assert "Tier A is " + ", ".join(f"#{x}" for x in a[:-1]) in README  # README names the current tiers
+    assert "Tier A (" + ", ".join(f"#{x}" for x in a[:-1]) in README  # README names the current tiers
     lo, hi = MK["total_captured"]
     assert abs(lo - sum(s["spend_lo"] for s in MK["sites"])) <= 10 and abs(hi - sum(s["spend_hi"] for s in MK["sites"])) <= 10
 
 
 def test_picks_are_at_least_a_mile_apart():
-    """Research: picks at least 1 mile apart; a gap of exactly 1 mile is allowed (#3 and #4 sit exactly 1 mile apart)."""
+    """Research: picks at least 1 mile apart; a gap of exactly 1 mile is allowed (#1 and #6 sit exactly 1 mile apart)."""
     import geopandas as gpd
     cs = gpd.read_file(ROOT / "outputs" / "nwa_retail_access.gpkg", layer="candidate_sites").set_index("rank")
     gaps = [cs.geometry[a].distance(cs.geometry[b]) / 5280 for a in cs.index for b in cs.index if a < b]
     assert min(gaps) >= 1 - 1e-6
-    assert abs(cs.geometry[3].distance(cs.geometry[4]) / 5280 - 1) < 1e-6  # the boundary case is kept
+    assert abs(cs.geometry[1].distance(cs.geometry[6]) / 5280 - 1) < 1e-6  # the boundary case is kept
 
 
 def test_cannibalization_closed_and_consistent():
@@ -162,12 +167,12 @@ def test_cannibalization_on_page_and_readme():
     for sj in sites_js:
         m = next(x for x in MK["sites"] if x["rank"] == sj["rank"])
         card = sj["card"]
-        assert "Cannibalization, if an existing chain ran it" in card
+        assert "Share from own stores, if a chain already here ran it" in card and "Cannibalization" not in card
         assert "not money a store would take in" in card and "Don't add these across sites" in card
-        assert "likely understates" in card and "Neither is a bound" in card and "beyond the USDA grocery-access cutoff" in card
+        assert "Treat it as a range, not a bound" in card and "beyond the USDA grocery-access cutoff" not in card
         f = m["from_proposed"]
         a, b = round(f[0] * 100), round(f[1] * 100)
-        assert f"so {f'{a}–{b}%' if a != b else f'{a}%'} of this site's spending captured comes from the other proposed sites" in card
+        assert f"{f'{a}–{b}%' if a != b else f'{a}%'} comes from the other proposed sites" in card
         wh = m["cannibalization"]["Walmart Inc."]["warehouse"]
         w0, w1 = round(wh[0] * 100), round(wh[1] * 100)
         assert f"the rest, {f'{w0}–{w1}%' if w0 != w1 else f'{w0}%'}, comes from its membership warehouse clubs" in card
@@ -175,12 +180,13 @@ def test_cannibalization_on_page_and_readme():
         a, b = round(own[0] * 100), round(own[1] * 100)
         assert (f"{a}–{b}%" if a != b else f"{a}%") in card
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
-    assert lst.count("own-store &middot;") == len(MK["sites"]) and lst.count("M a year &middot; ") == len(MK["sites"])
-    assert "share from its own stores if Walmart Inc. ran the site" in PAGE
-    assert "Cannibalization" in README and "no \"new demand\" share" in README and "likely understates" in README
+    assert lst.count("% share from own stores &middot;") == len(MK["sites"])
+    assert lst.count("M a year if built next &middot; ") == len(MK["sites"])
+    assert "share from own stores if Walmart Inc. ran the site" in PAGE
+    assert "Cannibalization" not in README and "Share from own stores" in README and "no \"new demand\" share" in README and "likely understates" in README
     assert "net new" not in PAGE.lower() and "net new" not in README.lower()
     assert "cannibalization rate" not in PAGE.lower() and "cannibalization rate" not in README.lower()
-    assert "aren't comparable" in README and "Neither is a bound" in README
+    assert "13–25%" not in README and "Neither is a bound" in README  # uncited figure cut (editor's pass)
 
 
 def test_chain_stores_without_brand_tag_get_their_parent():
@@ -249,7 +255,7 @@ def test_tier_groups_in_the_market_list():
     """Max: sites grouped under a header per tier, A to D, each row tagged with its tier; letters stay in text."""
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
     heads = re.findall(r'<li class="tier" role="presentation" data-tier="(\d)"><b>Tier ([A-D])</b> &middot; (\d+) sites?'
-                       r'<small class=tier-sub>Picked in (?:all \d|\d of \d) runs(?: &middot; \$[\d.]+–[\d.]+M a year per site)?</small></li>', lst)
+                       r'<small class=tier-sub>Picked (?:under both distance-decay values|only at &beta; 1\.5)(?: &middot; \$[\d.]+–[\d.]+M a year if built next)?</small></li>', lst)
     assert [int(t) for t, _, _ in heads] == sorted({s["tier"] for s in MK["sites"]})
     for t, letter, n in heads:
         ms = [s for s in MK["sites"] if s["tier"] == int(t)]

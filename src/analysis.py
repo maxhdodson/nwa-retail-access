@@ -330,7 +330,9 @@ def business_sites(bg: gpd.GeoDataFrame, cand: gpd.GeoDataFrame, st: gpd.GeoData
     are counted once in the set total)."""
     import market
     base = market.business_select(bg, st, cand, n=n, spacing_mi=SPACING_MI)
-    order = sorted(range(len(base["picks"])), key=lambda k: -base["with_all"][k])
+    # numbered in greedy pick order (Master, editor's pass): #1 is the best next store given today's stores,
+    # #2 the best after #1, and so on, so the numbers read as a build order
+    order = list(range(len(base["picks"])))
     ids = [base["picks"][k] for k in order]
     demand = bg[bg["beyond"] & (bg["pop"] > 0)]
     X, Y = cand.geometry.x.values, cand.geometry.y.values
@@ -338,7 +340,7 @@ def business_sites(bg: gpd.GeoDataFrame, cand: gpd.GeoDataFrame, st: gpd.GeoData
     for rank, i in enumerate(ids, 1):
         c = np.hypot(X[i] - demand["pw_x"].values, Y[i] - demand["pw_y"].values) / FT_PER_MI <= demand["thresh_mi"].values
         sub = demand[c]
-        rows.append({"rank": rank, "cand_id": i, "score": round(base["with_all"][order[rank - 1]]),
+        rows.append({"rank": rank, "cand_id": i, "score": round(base["marginal"][order[rank - 1]]),
                      "bg_served": int(len(sub)), "pop_served": int(sub["pop"].sum()),
                      "nocar_hh": int(sub["nocar_hh"].sum()), "pov_pop": int(sub["pov_pop"].sum()),
                      "geometry": cand.geometry.iloc[i]})
@@ -354,13 +356,66 @@ def business_sites(bg: gpd.GeoDataFrame, cand: gpd.GeoDataFrame, st: gpd.GeoData
     union = np.zeros(len(demand), bool)
     for i in ids:
         union |= np.hypot(X[i] - demand["pw_x"].values, Y[i] - demand["pw_y"].values) / FT_PER_MI <= demand["thresh_mi"].values
+    # spacing sensitivity: the same selection with picks at least 2 miles apart
+    wide = market.business_select(bg, st, cand, n=n, spacing_mi=2 * SPACING_MI)["picks"]
+    near_wide = [int(r) for r, i in zip(sites["rank"], ids)
+                 if np.hypot(X[i] - X[wide], Y[i] - Y[wide]).min() / FT_PER_MI <= STABLE_MI]
+    by_beta = {b: [k for k in runs if k.startswith(f"b{b:g}_")] for b in (1.5, 2.0)}
     info = {"runs": {k: [int(v) for v in r] for k, r in runs.items()}, "n_runs": len(runs),
+            "spending_level_changes_picks": any(len({tuple(runs[k]) for k in ks}) > 1 for ks in by_beta.values()),
+            "both_decays": int(sum(h == len(runs) for h in stable)),
+            "spacing_2mi": {"sites_kept": len(near_wide), "kept": near_wide,
+                            "dropped": [int(r) for r in sites["rank"] if int(r) not in near_wide]},
             "stable_sites": int(sum(h == len(runs) for h in stable)),
             "within_half_mile_of_store": int((sites["store_mi"] <= 0.5).sum()),
             "set_pop_served": int(demand.loc[union, "pop"].sum()),
             "set_nocar_hh": int(demand.loc[union, "nocar_hh"].sum()),
             "set_pov_pop": int(demand.loc[union, "pov_pop"].sum())}
     return sites, info
+
+
+AREA_LINK_MI = 5.0  # sites closer than this (single linkage) form one opportunity area
+
+
+def opportunity_areas(sites: gpd.GeoDataFrame) -> list[dict]:
+    """The sites grouped into opportunity areas: within an area the points are alternative pads for one or two
+    stores, not a plan to build them all. Single linkage at 5 miles."""
+    X, Y = sites.geometry.x.values, sites.geometry.y.values
+    ranks = sites["rank"].astype(int).tolist()
+    group = list(range(len(ranks)))
+    find = lambda i: i if group[i] == i else find(group[i])
+    for i in range(len(ranks)):
+        for j in range(i + 1, len(ranks)):
+            if np.hypot(X[i] - X[j], Y[i] - Y[j]) / FT_PER_MI <= AREA_LINK_MI:
+                group[find(j)] = find(i)
+    out = []
+    for g in sorted({find(i) for i in range(len(ranks))}, key=lambda g: min(r for k, r in enumerate(ranks) if find(k) == g)):
+        idx = [k for k in range(len(ranks)) if find(k) == g]
+        places = set(sites["place"].iloc[idx].str.replace("near ", "", regex=False))
+        name = ("Central Fayetteville" if places <= {"Fayetteville"} else
+                "–".join(p for p in ("Bentonville", "Rogers", "Centerton") if p in places) or " / ".join(sorted(places)))
+        hull = sites.iloc[idx].geometry.union_all().convex_hull.buffer(0.75 * FT_PER_MI)
+        outline = gpd.GeoSeries([hull], crs=PROJ).to_crs(WGS84).iloc[0].simplify(0.0005)
+        out.append({"name": name, "ranks": sorted(int(ranks[k]) for k in idx),
+                    "outline": [[round(x, 5), round(y, 5)] for x, y in outline.exterior.coords]})
+    return out
+
+
+def recommended(summary: dict) -> dict:
+    """The best next store: #1 in pick order. Why: first pick in every run, highest spending captured if built
+    next, and land that passes the parcel screen."""
+    import market
+    ms = {m["rank"]: m for m in summary["market"]["sites"]}
+    m = ms[1]
+    runs = summary["site_selection"]["robustness"]["runs"]
+    first_everywhere = all(v[0] == runs[next(iter(runs))][0] for v in runs.values())
+    best_alone = max(ms.values(), key=lambda x: x["alone_lo"] + x["alone_hi"])["rank"] == 1
+    by = (summary.get("parcels") or {}).get("by_site", {})
+    pc = by.get("1", by.get(1, {}))  # str keys once written to JSON, int before
+    return {"rank": 1, "place": m["place"], "first_pick_every_run": first_everywhere,
+            "highest_if_built_next": best_alone,
+            "alone_text": market.money_range(m["alone_lo"], m["alone_hi"]),
+            "parcels_pass": int(pc.get("candidates", 0))}
 
 
 def label_sites(sites: gpd.GeoDataFrame, st: gpd.GeoDataFrame, places: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
@@ -587,6 +642,11 @@ def run() -> dict:
     if True:
         import market  # the market screen of the business-selected sites (directional estimates)
         summary["market"], _ = market.run(bgs, st, sites)
+        if "pipeline" in summary:  # each site's spending captured with the approved projects open as stores
+            mk2, _ = market.run(b2, st2, sites)
+            summary["pipeline"]["sensitivity"]["with_approved"] = {
+                str(m["rank"]): {"spend_lo": m["spend_lo"], "spend_hi": m["spend_hi"], "alone_lo": m["alone_lo"], "alone_hi": m["alone_hi"]}
+                for m in mk2["sites"]}
         import store_load  # sensitivity: stores with high modelled spending per sq ft lose some pull
         summary["store_load"] = store_load.run(bgs, st, cand, sites, places)
         # per-tract spending and growth, for the 3D market height (estimates; same inputs as the market lens)
@@ -605,6 +665,10 @@ def run() -> dict:
             summary["parcels"] = parcels.run(searched)
         except RuntimeError as e:  # a parcel server is down: keep the rest of the build
             print(f"PARCELS SKIPPED: {e}")
+
+    if "market" in summary:
+        summary["site_selection"]["areas"] = opportunity_areas(sites)
+        summary["site_selection"]["recommended"] = recommended(summary)
 
     tract_cols = [c for c in tracts.columns if c not in ("pw_x", "pw_y")]
     bg_cols = [c for c in bgs.columns if c not in ("pw_x", "pw_y", "pop_moe")]

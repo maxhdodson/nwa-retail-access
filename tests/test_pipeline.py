@@ -50,7 +50,7 @@ def test_near_count_counts_store_projects_only():
     assert PP["store_projects_located"] == len(stores) == 5
     near = [x for x in stores if x["nearest_site_mi"] <= 2]
     assert PP["store_projects_near"] == len(near) == 2 and PP["approved_near"] == 2
-    assert [(n["site"], round(n["mi"], 1)) for n in PP["near"]] == [(5, 0.9), (1, 1.5)]
+    assert [(n["site"], round(n["mi"], 1)) for n in PP["near"]] == [(5, 0.9), (3, 1.5)]
     assert [n["id"] for n in PP["not_located"]] == ["P9"]
 
 
@@ -82,14 +82,14 @@ def test_site_cards_name_the_nearby_project():
     sites = json.loads(re.search(r"SITES = (\[.*?\]), HAS3D", PAGE).group(1).replace("<\\/", "</"))
     noted = {s["rank"] for s in sites if "pipe-note" in s["card"]}
     dropped = PP["sensitivity"]["business"]["dropped"]
-    assert noted == {5, 1} | set(dropped)  # nearby projects, plus the site replaced in the sensitivity run
+    assert noted == {5, 3} | set(dropped)  # nearby projects, plus the site replaced in the sensitivity run
     assert {s["rank"] for s in sites if "Replaced if approved projects open" in s["card"]} == set(dropped)
 
 
 def test_readme_section_and_unplaced_project():
-    assert "**Where grocers are already building.**" in README and "**2 of 5**" in README
-    assert "couldn't be placed on a map" in README and "grocery_pipeline.csv" in README
-    assert "validated" not in README.split("**Where grocers are already building.**")[1].split("\n")[0]
+    assert "Where grocers are already building.**" in README and "**2 of 5**" in README
+    assert "1 permit with an unconfirmed outcome" in README and "grocery_pipeline.csv" in README
+    assert "validated" not in README.split("Where grocers are already building.**")[1].split("\n")[0]
 
 
 def test_sensitivity_run_is_reported_and_consistent():
@@ -104,12 +104,13 @@ def test_sensitivity_run_is_reported_and_consistent():
     bz = sv["business"]
     assert bz["sites_kept"] + len(bz["dropped"]) == len(bz["top10_after"]) == 10
     sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
-    assert "projects with planning approval as open stores" in sec and "approved projects" not in sec
-    assert f"keeps {bz['sites_kept']} of the 10 sites" in sec
-    assert (f"stay at {sv['pop_beyond_after']:,}" if sv["pop_beyond_after"] == sv["pop_beyond_before"]
-            else f"from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}") in sec
-    rd = README.split("**Sensitivity run:**")[1].split("\n")[0]
-    assert f"keeps {bz['sites_kept']} of the 10 sites" in rd
+    assert "approved or rezoned projects counted as open stores" in sec
+    assert f"{bz['sites_kept']} of the 10 sites hold" in sec
+    assert "USDA cutoff" not in sec  # the access aside is gone (editor's pass)
+    for r, w in sv["with_approved"].items():  # each card carries its figure with the approved projects open
+        assert w["alone_lo"] <= next(m for m in S["market"]["sites"] if m["rank"] == int(r))["alone_lo"] + 1
+    rd = README.split("Where grocers are already building.**")[1].split("\n")[0]
+    assert f"keeps {bz['sites_kept']} of the {len(bz['top10_after'])} sites" in rd
 
 
 def test_sensitivity_recomputes_independently():

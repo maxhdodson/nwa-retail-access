@@ -278,7 +278,7 @@ def numbered_sites(ax, sites):
                     weight="bold", zorder=12)
 
 
-def store_handle(label="Full grocery store (OSM)*"):
+def store_handle(label="Full grocery store (OpenStreetMap)*"):
     return Line2D([], [], marker="o", ls="", markerfacecolor=STORE, markeredgecolor="white",
                   markersize=5.5, label=label)
 
@@ -339,7 +339,7 @@ def map_competition(L):
     g = stores_by_parent(ax, L)
     numbered_sites(ax, sites)
     h = parent_handles(g) + [Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY,
-                                    markeredgewidth=0.9, markersize=10, label="Proposed site (rank)")]
+                                    markeredgewidth=0.9, markersize=10, label="Proposed site (build order)")]
     legend(ax, h, "Today's stores", y=1.0)
     bx = fig.add_axes([0.70, 0.17, 0.27, 0.27])
     for i, (r, m, named) in enumerate(rows):
@@ -360,10 +360,11 @@ def map_competition(L):
               ncol=2, fontsize=7, frameon=False, handlelength=1.2, columnspacing=0.8, labelcolor=INK)
     cn = {op: [min(ms[r]["cannibalization"][op]["own"][0] for r in ms), max(ms[r]["cannibalization"][op]["own"][1] for r in ms)]
           for op in ("Walmart Inc.", "Harps", "ALDI")}
-    fig.text(0.68, 0.565, f"{min(wl):.0%}–{max(wl):.0%}", fontsize=21, weight="semibold", color=NAVY, va="top")
-    fig.text(0.68, 0.523, "of each site's spending captured would come from Walmart Inc.\nstores' shoppers. If the "
-             "chain ran the site, the share from its own\nstores: " + ", ".join(f"{op} {a:.0%}–{b:.0%}" for op, (a, b)
-                                                                                in cn.items()) + ".",
+    a, b = cn["Walmart Inc."]
+    fig.text(0.68, 0.565, f"{a:.0%}–{b:.0%}", fontsize=21, weight="semibold", color=NAVY, va="top")
+    fig.text(0.68, 0.523, "share from own stores, if Walmart Inc. ran the site (Harps "
+             f"{cn['Harps'][0]:.0%}–{cn['Harps'][1]:.0%},\nALDI {cn['ALDI'][0]:.0%}–{cn['ALDI'][1]:.0%}). Whoever runs it, "
+             f"{min(wl):.0%}–{max(wl):.0%} of each site's spending\ncaptured comes from Walmart Inc. stores' shoppers.",
              fontsize=8.2, color=GRAY2, va="top", linespacing=1.35)
     furniture(fig, ax, L, STORE_NOTE)
     return save(fig, "03_competition.png")
@@ -412,10 +413,11 @@ def map_sites(L):
     sig2 = lambda v: float(f"{v:.2g}")
     tot = (f"${sig2(sum(m['spend_lo'] for m in mk.values()) / 1e6):g}–"
            f"{sig2(sum(m['spend_hi'] for m in mk.values()) / 1e6):g}M")
-    fig, ax = base(L, "Where would a new grocery store capture the most spending?",
-                   f"{len(sites)} of {ss['candidates_evaluated']:,} half-mile grid points, picked one at a time for the most spending captured, at least 1 mile apart.\n"
-                   "Food-at-home spending a Huff model assigns to each site against today's stores and "
-                   f"the other sites: together {tot} a year (estimate).")
+    rc = ss.get("recommended", {})
+    fig, ax = base(L, f"Put the next grocery store at site #1, {rc.get('place', '')}",
+                   f"{len(sites)} of {ss['candidates_evaluated']:,} half-mile grid points, picked one at a time for the most spending captured, so the numbers are a build order.\n"
+                   "If built next: spending captured against today's stores (Huff model estimate). "
+                   f"All {len(sites)} built: {tot} a year.")
     # the spending ramp at 72% so the yellow sites carry the eye
     t, labels = spend_density(L)
     for i, c in enumerate(BLUES):
@@ -426,9 +428,9 @@ def map_sites(L):
     numbered_sites(ax, sites)
     h = [Patch(facecolor=c, alpha=0.72, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, labels)]
     h += [Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY, markeredgewidth=0.9,
-                 markersize=10, label="Proposed site (rank)"),
+                 markersize=10, label="Proposed site (build order)"),
           Line2D([], [], color=NAVY, ls="--", lw=0.8, label="1 mile around each site"),
-          store_handle("Existing grocery store (OSM)*")]
+          store_handle("Existing grocery store (OpenStreetMap)*")]
     legend(ax, h, "Food-at-home spending per sq mi, a year", y=0.80)
     # ranked list: numbers in the same yellow, navy-ringed circles as the map
     lst = fig.add_axes([0.665, 0.185, 0.31, 0.205])
@@ -437,7 +439,7 @@ def map_sites(L):
     lst.set_ylim(0, 1)
     rows = len(sites) + 1
     yy = [1 - (i + 0.5) / rows for i in range(rows)]
-    cols = [(0.13, "Area", "left"), (0.66, "Tier", "center"), (0.98, "Spending captured", "right")]
+    cols = [(0.13, "Site", "left"), (0.66, "Tier", "center"), (0.98, "If built next", "right")]
     for x, lab, ha in cols:
         lst.text(x, yy[0], lab, fontsize=7.6, color=GRAY2, ha=ha, va="center", weight="semibold")
     lst.add_artist(Line2D([0, 1], [1 - 1 / rows, 1 - 1 / rows], color=HAIR, lw=0.5))
@@ -448,10 +450,11 @@ def map_sites(L):
         lst.text(0.13, y, r["place"], fontsize=7.6, color=INK, va="center")
         m = mk[r["rank"]]
         lst.text(0.66, y, tiers[m["tier"] - 1], fontsize=7.6, color=INK, ha="center", va="center")
-        lst.text(0.98, y, money(m["spend_lo"], m["spend_hi"]) + " a year", fontsize=7.6, color=INK, ha="right", va="center")
-    fig.text(0.68, 0.165, "Estimates, uncalibrated Huff model, with all ten sites\nbuilt. Ranges overlap; tiers group "
-                          "sites by how\nmany of 6 model runs pick them. Blue shading: residents'\nfood-at-home spending "
-                          "per square mile (estimate).", fontsize=7.8, color=GRAY2, va="top", linespacing=1.35)
+        lst.text(0.98, y, money(m["alone_lo"], m["alone_hi"]) + " a year", fontsize=7.6, color=INK, ha="right", va="center")
+    fig.text(0.68, 0.165, "Estimates, uncalibrated Huff model. Tier A: picked under\nboth distance-decay values "
+                          "(β 1.5, 2.0); Tier B: only at 1.5.\nPicks at least 1 mile apart, a modelling choice. Blue: "
+                          "residents'\nfood-at-home spending per square mile (estimate).", fontsize=7.8, color=GRAY2,
+             va="top", linespacing=1.35)
     furniture(fig, ax, L, STORE_NOTE)
     return save(fig, "02_candidate_sites.png")
 
