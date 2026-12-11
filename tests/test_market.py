@@ -199,6 +199,11 @@ def test_one_term_for_the_spending_figure():
     for name, text in (("docs/index.html", PAGE), ("README.md", README)):
         assert not re.findall(RETIRED, text, re.I), (name, re.findall(RETIRED, text, re.I)[:5])
         assert "spending captured" in text.lower(), name
+    # the 3D tour (gis-3d's bundle) uses the same term and the same banned-word rule
+    app = (ROOT / "docs" / "3d" / "app.js").read_text(encoding="utf-8")
+    assert not re.findall(RETIRED, app, re.I), re.findall(RETIRED, app, re.I)[:5]
+    assert "spending captured" in app
+    assert not re.findall(r"\b(?:sales|revenue|revenues|profit|profits)\b", app, re.I) + re.findall(r"\bROI\b", app)
     # the definition sits next to the first use, on the page and in the README
     for text in (PAGE, README):
         i = text.lower().index("spending captured")
