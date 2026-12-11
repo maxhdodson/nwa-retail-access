@@ -229,7 +229,7 @@ def test_tier_groups_in_the_market_list():
     """Max: sites grouped under a header per tier, A to D, each row tagged with its tier; letters stay in text."""
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
     heads = re.findall(r'<li class="tier" role="presentation" data-tier="(\d)"><b>Tier ([A-D])</b> &middot; (\d+) sites?'
-                       r'(?: &middot; spending captured \$[\d.]+–[\d.]+M a year across the tier)?</li>', lst)
+                       r'(?:<small class=tier-sub>Spending captured \$[\d.]+–[\d.]+M a year across the tier</small>)?</li>', lst)
     assert [int(t) for t, _, _ in heads] == sorted({s["tier"] for s in MK["sites"]})
     for t, letter, n in heads:
         ms = [s for s in MK["sites"] if s["tier"] == int(t)]

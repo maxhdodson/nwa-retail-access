@@ -585,7 +585,7 @@ def market_parts(s: dict, sites) -> dict | None:
             # Max: each tier is a visual group (header + a subtle navy accent stepping lighter A -> D); the letter
             # stays in text, so color is never the only cue. One site: its row already shows the range (Design N6.6)
             items += (f'<li class="tier" role="presentation" data-tier="{tier}"><b>{TIERS[tier]}</b> &middot; '
-                      f'{len(ms)} site{"s" + f" &middot; spending captured {span} a year across the tier" if len(ms) > 1 else ""}</li>'
+                      f'{len(ms)} site{"s" + f"<small class=tier-sub>Spending captured {span} a year across the tier</small>" if len(ms) > 1 else ""}</li>'
                       + "".join(market_item(m, s.get("parcels")).replace("<li>", f'<li data-tier="{tier}">', 1)
                                 for m in ms))
     by_rank = {m["access_rank"]: m for m in mk["sites"]}

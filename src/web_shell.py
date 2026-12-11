@@ -200,6 +200,7 @@ CSS = """
       .sites.mkt [data-tier="4"]{--tier-c:rgba(4,30,66,.28)}  /* Design N12.1/N12.2: the accent carries the order */
       .sites.mkt li.tier{background:rgba(4,30,66,.05);padding-top:8px;padding-bottom:6px;margin-top:10px;
                          border-radius:0 6px 6px 0} .sites.mkt li.tier:first-child{margin-top:0}
+      .sites.mkt li.tier small.tier-sub{flex-basis:100%;margin:0;font-size:12px;color:var(--gray2)}  /* Design N12.3 */
       p.src{font-size:11px;line-height:1.4;color:var(--gray2);margin-top:10px}
       .bothf{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;cursor:pointer}
       .bothf input{width:18px;height:18px;accent-color:var(--blue);margin:0}
