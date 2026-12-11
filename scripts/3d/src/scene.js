@@ -380,6 +380,7 @@ export class Scene {
     // software rasterisers: use the 2D map unless 3D was asked for
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     const rname = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+    this.rendererName = rname;
     if (!opts.force && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(rname)) throw new Error('software renderer: ' + rname);
     this.gl = gl;
     gl.getExtension('KHR_parallel_shader_compile');

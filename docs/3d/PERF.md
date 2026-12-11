@@ -1,16 +1,18 @@
 # 3D view: performance record
 
 Page: `docs/3d/index.html` ("Far from the store").
-Measured on 2026-12-11 (third pass, about 04:40) against the real-data build (`python scripts/3d/build_3d.py`, stats `e37127b4e105` = first 12 hex of the SHA-256 of `outputs/summary.json`), served by `scripts/3d/serve.mjs` on 127.0.0.1:3913 with gzip, the way GitHub Pages serves it.
+Measured on 2026-12-11 (fourth pass, about 05:10; sizes and frame cost re-measured after adding `?perf=1`, Lighthouse from the third pass) against the real-data build (`python scripts/3d/build_3d.py`, stats `775d35bfc19c` = first 12 hex of the SHA-256 of `outputs/summary.json`), served by `scripts/3d/serve.mjs` on 127.0.0.1:3913 with gzip, the way GitHub Pages serves it.
 
 ## Budget vs. measured
 
-| Budget | Target | Measured |
-|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **231 KB** (237,026 B on the wire) |
-| Interactive, mid phone on 4G | < 3 s | **1.65 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.1–2.3 s** |
-| Desktop frame rate | 60 fps | display-capped; GPU frame cost **0.6 ms** median (1440×900, MSAA 4×), 1.1 ms at 2880×1800 |
-| Mid-phone frame rate | ≥ 30 fps | not measurable here (see Limits); 0.8 ms/frame on the mobile tier at 618×1373 on the desktop GPU, plus a run-time governor |
+Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA** (re-measured independently) or **EST** (an estimate, not a measurement).
+
+| Budget | Target | Measured | By |
+|---|---|---|---|
+| First load, compressed, no basemap | ≤ 2.5 MB | **232 KB** (237,975 B on the wire) | gis-3d; QA's own gzip of the committed files agrees within 0.6% |
+| Interactive, mid phone on 4G | < 3 s | **1.65 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.1–2.3 s** | gis-3d |
+| Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.6 ms** median (1440×900, MSAA 4×), 1.1 ms at 2880×1800 | gis-3d |
+| Mid-phone frame rate | ≥ 30 fps | not measured on a phone. 0.8 ms/frame on the mobile tier on the desktop GPU; on a mid phone roughly 15–30 ms a frame before the governor lowers resolution | EST (needs a real phone with `?perf=1`) |
 
 There is no third-party basemap at all, so the "excluding basemap tiles" exception is never used.
 
@@ -18,16 +20,16 @@ There is no third-party basemap at all, so the "excluding basemap tiles" excepti
 
 | File | Bytes | Loaded |
 |---|---|---|
-| `index.html` (inline CSS, boot script, 642 B blurred poster shown until the first frame) | 7,055 | first |
-| `app.js` (whole renderer and UI, esbuild-minified) | 27,146 | after first paint |
+| `index.html` (inline CSS, boot script, 642 B blurred poster shown until the first frame) | 7,105 | first |
+| `app.js` (whole renderer and UI, esbuild-minified) | 28,043 | after first paint |
 | `fonts/bricolage-700.woff2` (title font only, latin subset) | 22,576 | first |
-| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,264 | first |
+| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,266 | first |
 | `data/dem512.webp` (elevation, lossless) | 110,985 | first |
-| **First load total** | **237,026** | |
+| **First load total** | **237,975** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,469 | on idle, after the intro |
 | `preview.jpg` (social card, not loaded by the page) | 86,192 | never |
 
-Raw (uncompressed) sizes: `index.html` 18.3 KB, `app.js` 73.5 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 286 KB first load; GitHub Pages gzips them, giving the 237 KB above.
+Raw (uncompressed) sizes: `index.html` 18.4 KB, `app.js` 75.9 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 286 KB first load; GitHub Pages gzips them, giving the 238 KB above.
 
 ## Lighthouse 12 (headless Chrome, default throttling)
 
@@ -42,6 +44,31 @@ Raw (uncompressed) sizes: `index.html` 18.3 KB, `app.js` 73.5 KB; `scene.bin.gz`
 The median mobile score is 97. Both exit-bar targets hold on every run: mobile LCP 2.1–2.3 s (≤ 2.5 s) and CLS ≤ 0.014 (≤ 0.1). The LCP element is the page title (text), so it doesn't wait for any data.
 
 The score varies with total blocking time, which swings between runs from 60 to 590 ms. Every run has one long task of 0.2–0.8 s about 0.6–0.7 s in, while the WebGL context is created and the first shaders compile; whether Lighthouse counts it depends on whether it lands before or after first paint. Earlier passes the same day: 95 / 98, then 93 / 97. The only opportunity Lighthouse still lists is cache lifetime, which GitHub Pages sets (10 minutes) and the page can't change.
+
+## The `?perf=1` meter (for anyone to re-measure)
+
+Open `…/3d/?perf=1`. The page skips the intro, waits 1 s after the first 3D frame, then orbits a quarter turn over 10 s and shows a panel with:
+* **First paint**: the browser's first-contentful-paint time.
+* **Data loaded**: when `scene.bin.gz` has arrived and been decoded.
+* **First 3D frame (interactive)**: the first rendered frame after the elevation and scene are on the GPU. Input works from this point on.
+* **10 s orbit**: frame count, median and p95 interval between frames (this includes the display's refresh cap), median fps, and the median JavaScript time per frame.
+* **Settings**: canvas pixels, device pixel ratio, resolution scale, quality tier, MSAA, and the GPU name.
+
+"Copy as JSON" copies the result, and `window.__perfResult` holds the same object. The resolution governor stays on, as it is for visitors, and the panel shows the scale it settled at.
+
+To reproduce the throttled-phone numbers in desktop Chrome or the in-app browser:
+1. Open DevTools, then Performance settings (the gear): CPU 4× slowdown, Network "Fast 4G" (or Slow 4G for the budget case).
+2. In the device toolbar, pick a 412×915 phone at DPR 2.625.
+3. Check "Disable cache" in the Network tab, then load `…/3d/?perf=1`.
+
+The CPU slowdown doesn't slow the GPU, so frame rates measured this way are still a desktop GPU's.
+
+| Run (gis-3d, 2026-12-11, headed Chrome, 1440×900, DPR 1) | First paint | First 3D frame | Orbit median / p95 | fps | JS / frame |
+|---|---|---|---|---|---|
+| No throttling | 404 ms | 771 ms | 17.9 / 18.1 ms | 56 | 0.2 ms |
+| CPU 4× (warm cache) | 136 ms | 408 ms | 17.9 / 18.1 ms | 56 | 0.8 ms |
+
+QA and Max can add rows here, labelled with who measured, the device and the settings.
 
 ## Frame cost (`__bench(150)`, a GPU sync forced on every frame)
 
@@ -64,7 +91,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
   * If frames are still slow at 0.5, it offers the 2D map.
   * Gaps of more than 250 ms between frames (a background or throttled tab) are ignored, so a hidden preview pane can't trigger the 2D offer.
   * Rendering only runs while something moves; an idle scene costs nothing.
-* **Before calling the 30 fps target met, check it on a real phone:** open `…/3d/?fps`.
+* **Before calling the 30 fps target met, check it on a real phone:** open `…/3d/?perf=1` and add the panel's numbers to the table above.
 * Headless timings vary by ±20 % from run to run. The figures above are single runs, apart from the two mobile Lighthouse runs.
 
 ## Fallback, reduced motion and keyboard (verified 2026-12-11, headless Chrome)
@@ -78,7 +105,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 
 ## What makes it light and fast
 
-**No map library.** The renderer is about 2,000 lines of WebGL2 written for this page: 27.1 KB gzipped. MapLibre alone would be about 455 KB.
+**No map library.** The renderer is about 2,000 lines of WebGL2 written for this page: 27.5 KB gzipped (including the `?perf=1` meter). MapLibre alone would be about 455 KB.
 
 **Data, packed at build time** (`scripts/3d/build_scene.py`):
 * Geometry is simplified with Visvalingam weighting and kept topology-safe (mapshaper). Intervals: tracts 50 m, roads 60 m, lakes 90 m.
@@ -125,7 +152,7 @@ Everything is real. The page reads only the lead's outputs, `outputs/web/nwa_3d_
 * Tracts: `geoid`, `name`, `county`, `pop`, `hh_noveh`, `med_hhinc`, `dist_mi`, `dist_drive_mi` (shown as "by road"), the distance class, `la_pop` (column height), `nocar_far` (the alternative height), and the flags for urban, low income, low access (`la_uncert`), LILA and vehicle (`veh_flag`, `veh_uncert`). With the no-car height, the vehicle-flag tracts are orange and the uncertain ones hatched.
 * Stores: location, name, `in_study`.
 * Candidates: rank, area, new residents reached (`pop_served`, which counts only people no higher-ranked site already reaches), no-car households, score, why, `served_geoids`.
-* Headline numbers in the story, all from `outputs/summary.json`: population, full grocery stores, the population beyond the cutoff and its share, the LILA tract count and population, the vehicle-flag counts, the median road-to-straight-line ratio, and the population the 10 sites would reach. No number is typed into the page; the footer shows the summary hash (`Stats e37127b4e105`).
+* Headline numbers in the story, all from `outputs/summary.json`: population, full grocery stores, the population beyond the cutoff and its share, the LILA tract count and population, the vehicle-flag counts, the median road-to-straight-line ratio, and the population the 10 sites would reach. No number is typed into the page; the footer shows the summary hash (`Stats 775d35bfc19c`).
 
 The terrain is real elevation. The relief is exaggerated 4×, and the page says so.
 

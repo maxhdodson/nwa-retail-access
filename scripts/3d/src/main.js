@@ -6,6 +6,13 @@ import { renderFlat, renderTables, tractTip, candTip } from './flat.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
+// ?perf=1: on-screen meter (time to first paint, to first 3D frame, then a scripted 10 s orbit). Starts in explore mode.
+const PERF = params.has('perf');
+if (PERF && !params.has('explore')) params.set('explore', '1');
+let fcp = 0;
+if (PERF && window.PerformanceObserver) {
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
+}
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('still');
 const coarse = matchMedia('(pointer: coarse)').matches;
 const small = innerWidth < 720;
@@ -429,8 +436,48 @@ async function run3d(doc, scene) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { last = performance.now() / 1000; kick(); } });
   addEventListener('resize', kick);
 
+  // ---------------- ?perf=1 meter
+  const meter = PERF ? { first: 0, start: 0, yaw0: 0, iv: [], cpu: [], done: false } : null;
+  function meterFrame(cpuMs, raw) {
+    const t = performance.now();
+    if (!meter.first) { meter.first = t; meter.start = t + 1000; return true; }
+    if (meter.done) return false;
+    if (t < meter.start) return true;
+    if (!meter.yaw0) meter.yaw0 = cam.yaw || 1e-6;
+    const k = (t - meter.start) / 10000;
+    cam.yaw = meter.yaw0 + k * Math.PI / 2;          // a quarter turn in 10 s
+    if (meter.iv.length || raw < 1) { meter.iv.push(raw * 1000); meter.cpu.push(cpuMs); }
+    if (k >= 1) {
+      meter.done = true;
+      const q = (a, f) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * f))]; };
+      const m = performance.getEntriesByName('t:fetched')[0];
+      const r = {
+        first_paint_ms: Math.round(fcp), data_ms: m ? Math.round(m.startTime) : null, first_3d_frame_ms: Math.round(meter.first),
+        frames: meter.iv.length, frame_median_ms: +q(meter.iv, 0.5).toFixed(1), frame_p95_ms: +q(meter.iv, 0.95).toFixed(1),
+        fps_median: +(1000 / q(meter.iv, 0.5)).toFixed(0), cpu_median_ms: +q(meter.cpu, 0.5).toFixed(1),
+        canvas: `${canvas.width}×${canvas.height}`, dpr: +(devicePixelRatio || 1).toFixed(2), res_scale: scene.scale, tier: scene.tier, msaa: scene.msaa,
+        gpu: scene.rendererName || 'unknown', ua: navigator.userAgent,
+      };
+      window.__perfResult = r; console.log('perf', JSON.stringify(r));
+      const el = $('#perfout');
+      el.innerHTML = `<b>Performance (?perf=1)</b><br>` +
+        `First paint <span class="mono">${r.first_paint_ms} ms</span> · data loaded <span class="mono">${r.data_ms} ms</span><br>` +
+        `First 3D frame (interactive) <span class="mono">${r.first_3d_frame_ms} ms</span><br>` +
+        `10 s orbit: <span class="mono">${r.frames}</span> frames, median <span class="mono">${r.frame_median_ms} ms</span> (${r.fps_median} fps), p95 <span class="mono">${r.frame_p95_ms} ms</span><br>` +
+        `JS per frame (median) <span class="mono">${r.cpu_median_ms} ms</span><br>` +
+        `<span class="muted">${r.canvas} px · DPR ${r.dpr} · ${Math.round(r.res_scale * 100)}% res · tier ${r.tier} · MSAA ${r.msaa || 'off'}<br>${r.gpu}</span><br>` +
+        `<button class="btn" type="button" id="perfcopy">Copy as JSON</button> <button class="btn" type="button" id="perfagain">Run again</button>`;
+      el.hidden = false;
+      $('#perfcopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(r, null, 1));
+      $('#perfagain').onclick = () => { el.hidden = true; Object.assign(meter, { start: performance.now() + 500, yaw0: 0, iv: [], cpu: [], done: false }); kick(); };
+      return false;
+    }
+    return true;
+  }
+
   function frame(ts) {
     raf = 0;
+    const cpu0 = performance.now();
     now = ts / 1000;
     const raw = now - last, dt = Math.min(0.1, raw); last = now;
     let busy = false;
@@ -488,6 +535,7 @@ async function run3d(doc, scene) {
       else if (slow > 3 && scene.scale <= 0.5 && !offered) { offered = true; $('#struggle').hidden = false; }
       if (fast > 3 && scene.scale < 1) { scene.scale = Math.min(1, scene.scale + 0.1); fast = 0; }
     }
+    if (meter && meterFrame(performance.now() - cpu0, raw)) busy = true;
     if (busy || scene.pick.fence) kick();
     else if (playing && !intro && step >= 0 && steps[step].dur && !tourTimer) {   // idle but the tour clock is running: wake at step end
       tourTimer = setTimeout(() => { tourTimer = 0; kick(); }, Math.max(16, (stepT0 + steps[step].dur - now) * 1000 + 20));
