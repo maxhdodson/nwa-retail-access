@@ -1,7 +1,7 @@
 // App shell: camera, controls, story tour, labels, UI, performance governor.
 import { Scene, BASE, HMAX } from './scene.js';
 import { m4, project } from './gl.js';
-import { decodeScene, fetchBytes, CLASS_COLORS, CLASS_LABELS, CAND_COLOR, fmt } from './data.js';
+import { decodeScene, fetchBytes, CLASS_COLORS, CAND_COLOR, fmt } from './data.js';
 import { renderFlat, renderTables, tractTip, candTip } from './flat.js';
 
 const $ = (s) => document.querySelector(s);
@@ -12,6 +12,7 @@ const small = innerWidth < 720;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const pause = () => new Promise((r) => (window.scheduler && scheduler.yield ? scheduler.yield().then(r) : setTimeout(r, 0)));
 
 // ------------------------------------------------------------- camera
 class Camera {
@@ -50,7 +51,11 @@ export async function start(bootDoc) {
   const shell = $('#app');
   let doc;
   try {
-    doc = bootDoc || decodeScene(await fetchBytes('data/scene.bin.gz'));
+    const bytes = await fetchBytes('data/scene.bin.gz');
+    performance.mark('t:fetched');
+    await pause();
+    doc = bootDoc || decodeScene(bytes);
+    performance.mark('t:decoded');
   } catch (e) { $('#status').textContent = 'Could not load the map data.'; throw e; }
   window.__doc = doc;
   if (params.has('debug')) window.__params = params;
@@ -62,11 +67,17 @@ export async function start(bootDoc) {
   if (!want2d) {
     try {
       const tier = params.get('tier') || (coarse || small ? 'mid' : 'high');
-      scene = new Scene($('#gl'), doc, { tier, force: params.has('3d') });
+      await pause();
+      scene = new Scene($('#gl'), doc, { tier, force: params.has('3d') });   // context creation: its own task
+      performance.mark('t:context');
+      await pause();
+      scene.build();
+      performance.mark('t:scene');
     } catch (e) { console.warn('3D unavailable:', e.message); }
   }
   setupTables(doc, scene);
   setupLegend(doc);
+  performance.mark('t:ui');
   if (!scene) return flatMode(doc, want2d ? (weak ? 'weak' : 'chosen') : 'nogl');
   return run3d(doc, scene);
 }
@@ -80,8 +91,11 @@ function flatMode(doc, why) {
   $('#status').textContent = msg;
   $('#story').hidden = true;
   $('#loader').classList.add('done');
+  $('#title').classList.add('show', 'small');
+  $('#tools').hidden = false;
+  for (const id of ['#mode2d', '#extrude', '#motion', '#metric']) $(id).hidden = true;
   const b = $('#to3d');
-  if (why !== 'nogl') { b.hidden = false; b.onclick = () => { location.search = '?3d'; }; }
+  if (why !== 'nogl') { b.hidden = false; $('#tools').prepend(b); b.style.cssText = ''; b.onclick = () => { location.search = '?3d'; }; }
 }
 
 // ----------------------------------------------------------------- 3D
@@ -93,9 +107,17 @@ async function run3d(doc, scene) {
   const dprCap = scene.tier === 'high' ? 2 : 1.5;
   scene.pixelRatio = Math.min(devicePixelRatio || 1, dprCap);
 
-  await scene.loadDem('data/dem512.webp', 512);
+  // Start-up is split into short steps so no single task blocks input.
+  const yieldFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  const distP = scene.buildDistField();                 // worker
+  await scene.loadDem('data/dem512.webp', 512);         // worker
+  performance.mark('t:dem');
+  await scene.ready();                                  // parallel shader compile
+  performance.mark('t:ready');
   scene.buildIdMap();
-  scene.buildDistField();
+  performance.mark('t:idmap');
+  await yieldFrame();
+  await distP;
   const cands = doc.candidates.slice(0, 10);
   const tracts = doc.tracts;
   const byId = new Map(tracts.map((t) => [t.id, t]));
@@ -103,15 +125,17 @@ async function run3d(doc, scene) {
   const worst = [...tracts].sort((a, b) => (b.metric || 0) - (a.metric || 0))[0];
   scene.setStagger(worst.cx, worst.cy);
 
-  // ---------------- views
+  // ---------------- views (pulled back on tall, narrow screens so the model fits)
+  const fit = () => Math.max(1, Math.pow(1.15 / (innerWidth / innerHeight), 0.85));
+  const F = fit();
   const V = {
-    hero: { t: [0.02, 0.0, 0.0], d: 2.85, yaw: 0.42, pitch: 0.78 },
+    hero: { t: [0.02, F > 1 ? -0.12 : -0.06, 0.0], d: 3.05 * F, yaw: F > 1 ? 0.12 : 0.42, pitch: F > 1 ? 0.95 : 0.78 },
     intro0: { t: [0.25, -0.55, 0.03], d: 0.42, yaw: -0.9, pitch: 0.16 },
-    dist: { t: [0.0, 0.05, 0.0], d: 2.55, yaw: 0.12, pitch: 1.12 },
-    need: { t: [worst.cx * 0.6, worst.cy * 0.6, 0.06], d: 1.75, yaw: -0.5, pitch: 0.62 },
-    flat: { t: [0, 0, 0], d: 2.6, yaw: 0, pitch: 1.535 },
+    dist: { t: [0.0, F > 1 ? -0.1 : 0.05, 0.0], d: 2.55 * F, yaw: 0.12, pitch: 1.12 },
+    need: { t: [worst.cx * 0.6, worst.cy * 0.6, 0.06], d: 1.75 * Math.sqrt(F), yaw: -0.5, pitch: 0.62 },
+    flat: { t: [0, F > 1 ? -0.1 : 0, 0], d: 2.6 * F, yaw: 0, pitch: 1.535 },
   };
-  const candView = (c, i) => ({ t: [c.x, c.y, 0.04], d: 0.75, yaw: 0.5 - i * 0.55, pitch: 0.55 });
+  const candView = (c, i) => ({ t: [c.x, c.y, 0.04], d: 0.75 * Math.sqrt(F), yaw: 0.5 - i * 0.55, pitch: 0.55 });
 
   // ---------------- tweens
   const tweens = new Map();
@@ -134,34 +158,38 @@ async function run3d(doc, scene) {
   // ---------------- story
   const counts = [0, 0, 0, 0, 0, 0]; tracts.forEach((t) => counts[t.cls]++);
   const M = doc.meta;
+  const H = M.headline || {};
+  const pct = (v) => (v * 100).toFixed(1) + '%';
+  const br = (M.breaks || []).join(', ');
+  const top = [...cands].sort((a, b) => a.rank - b.rank);
   const steps = [
     {
       title: 'Two counties, one model',
-      body: `Benton and Washington counties in Northwest Arkansas: ${tracts.length} census tracts laid on the real terrain of the Ozarks (relief exaggerated 4×). Bentonville, Rogers, Springdale and Fayetteville line up along I-49.`,
+      body: `Benton and Washington counties in Northwest Arkansas: ${tracts.length} census tracts${H.pop ? ' and ' + fmt.int(H.pop) + ' people' : ''}, laid on the real terrain of the Ozarks (relief exaggerated 4×). Bentonville, Rogers, Springdale and Fayetteville line up along I-49.`,
       enter() { flyTo(V.hero, 2.4); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); },
       dur: 8,
     },
     {
       title: 'How far is the nearest grocery store?',
-      body: `Each tract is coloured by miles to the nearest grocery store (${M.distance_method ? M.distance_method.replace(/^PLACEHOLDER /, '') : 'see method note'}). The blue lines mark 1, 2, 5 and 10 miles from every store, and the pulse shows distance spreading out from them. ${counts[5] ? counts[5] + ' tracts are 10 miles or more away.' : ''}`,
+      body: `Each tract is coloured by the straight-line distance from where its people live (the population-weighted centre) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Glowing lines trace ${br} miles from every store; the pulse shows distance spreading outward.`,
       enter() { flyTo(V.dist, 2.4); tween('drape', 1, 1.6); tween('sonar', 1, 1.6); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); },
-      dur: 10,
+      dur: 11,
     },
     {
-      title: 'Far away, and often without a car',
-      body: `Column height shows ${M.metric_label.replace(/^PLACEHOLDER: /, '')}. ${M.metric_def || ''} The tallest is Tract ${worst.name}, ${worst.county} County: ${fmt.mi(worst.dist_mi)} from a grocery store, with ${fmt.int(worst.hh_noveh)} households that have no vehicle.`,
+      title: 'Who lives beyond the USDA cutoff',
+      body: `Column height: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (farther than 1 mile in towns, 10 miles in the country). ${H.pop_beyond_cutoff ? fmt.int(H.pop_beyond_cutoff) + ' people, ' + pct(H.pop_beyond_cutoff_share) + ' of the two counties, live beyond it. ' : ''}The tallest column is Tract ${worst.name} in ${worst.county} County: ${fmt.int(worst.metric)} people, ${fmt.mi(worst.dist_mi)} from a store.`,
       enter() { flyTo(V.need, 2.6); tween('drape', 1); tween('sonar', 0.25); tween('rise', 1, 3.2); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); },
-      dur: 10,
+      dur: 11,
     },
     {
       title: 'Where a new store would help most',
-      body: cands.length ? `The ranked candidate sites light up in order. Arcs connect each one to the tracts it would serve.` : 'Candidate sites appear here once the analysis has ranked them.',
+      body: top.length ? `${top.length} candidate sites, ranked. Each one lights up in turn, with arcs to the tracts it would serve.${H.top10_pop_served ? ' Together they would bring ' + fmt.int(H.top10_pop_served) + ' people within a mile of a grocery store.' : ''}` : 'Candidate sites appear here once the analysis has ranked them.',
       enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); candTour(); },
-      dur: 3 + cands.length * 3.2,
+      dur: 3 + cands.length * 2.6,
     },
     {
       title: 'Explore',
-      body: coarse ? 'Drag to orbit, pinch to zoom, two fingers to pan. Tap a tract or a numbered site for details.' : 'Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom. Hover a tract for details. Keys: arrows orbit, WASD pan, +/− zoom, R reset, 2 for the flat map.',
+      body: coarse ? 'Drag to orbit, pinch to zoom, two fingers to pan. Tap a tract or a numbered site for details. The data table lists every number.' : 'Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom. Hover a tract for details. Keys: arrows orbit, WASD pan, +/− zoom, R reset, 2 flat map, Esc skip.',
       enter() { flyTo(V.hero, 2.2); tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); setCands(1); candQueue = []; },
       dur: 0,
     },
@@ -170,7 +198,7 @@ async function run3d(doc, scene) {
   function setCands(v) { for (let i = 0; i < 10; i++) tween('cand' + i, v, 0.8); }
   function candTour() {
     setCands(0);
-    candQueue = cands.map((c, i) => ({ at: now + 1.5 + i * 3.2, i }));
+    candQueue = cands.map((c, i) => ({ at: now + 1.5 + i * 2.6, i }));
     if (!cands.length) return;
     flyTo(candView(cands[0], 0), 2.4);
   }
@@ -196,11 +224,12 @@ async function run3d(doc, scene) {
     $('#play').hidden = step === steps.length - 1;
     s.enter();
     $('#candcard').hidden = true;
+    requestAnimationFrame(() => document.documentElement.style.setProperty('--storyh', $('#story').offsetHeight + 12 + 'px'));
     kick();
   }
   $('#prev').onclick = () => { playing = false; go(step - 1); };
   $('#next').onclick = () => { playing = false; go(step + 1); };
-  $('#skip').onclick = () => { playing = false; S.fade = 1; S.light = 1; go(steps.length - 1); $('#title').classList.add('small'); };
+  $('#skip').onclick = () => { playing = false; if (intro) { intro = false; S.fade = 1; S.light = 1; S.sunAz = 315; S.sunAlt = 32; scene.shadowDirty = true; $('#story').hidden = false; } go(steps.length - 1); $('#title').classList.add('small'); };
   $('#play').onclick = () => { playing = !playing; if (playing && step === steps.length - 1) go(0); else go(step); };
 
   // ---------------- labels (HTML, so no font tiles and they stay crisp)
@@ -270,7 +299,7 @@ async function run3d(doc, scene) {
         const [c, d] = [...ptrs.values()];
         const d1 = Math.hypot(c.x - d.x, c.y - d.y), m1 = [(c.x + d.x) / 2, (c.y + d.y) / 2], ang1 = Math.atan2(d.y - c.y, d.x - c.x);
         userTook();
-        cam.d = clamp(cam.d * d0 / Math.max(d1, 1), 0.12, 5);
+        cam.d = clamp(cam.d * d0 / Math.max(d1, 1), 0.12, 7);
         cam.yaw -= ang1 - ang0;
         pan(m1[0] - m0[0], m1[1] - m0[1]);
       } else if (ptrs.size === 1 && drag) {
@@ -284,7 +313,7 @@ async function run3d(doc, scene) {
         ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
       kick();
-    } else if (now - lastPickAt > 0.03) { lastPickAt = now; scene.requestPick(e.clientX, e.clientY, cam); kick(); }
+    } else { const t = performance.now(); if (t - lastPickAt > 30) { lastPickAt = t; scene.requestPick(e.clientX, e.clientY, cam); kick(); } }
   });
   const up = (e) => {
     ptrs.delete(e.pointerId);
@@ -310,7 +339,7 @@ async function run3d(doc, scene) {
   canvas.addEventListener('pointerleave', () => { pointer = null; tip.hidden = true; S.hover = -1; kick(); });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault(); userTook();
-    cam.d = clamp(cam.d * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)), 0.12, 5); kick();
+    cam.d = clamp(cam.d * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)), 0.12, 7); kick();
   }, { passive: false });
   function pan(dx, dy) {
     const k = cam.d * 0.0011 * (720 / innerHeight);
@@ -322,7 +351,7 @@ async function run3d(doc, scene) {
   addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('input,textarea,select,dialog')) return;
     const k = e.key;
-    if (k === 'Escape') { if (step < steps.length - 1) $('#skip').click(); else selectTract(null); return; }
+    if (k === 'Escape') { $('#skipintro').hidden = true; if (intro || step < steps.length - 1) $('#skip').click(); else selectTract(null); return; }
     if (k === 'ArrowRight' && e.altKey) { $('#next').click(); return; }
     if (k === 'ArrowLeft' && e.altKey) { $('#prev').click(); return; }
     if (k === 'PageDown') { $('#next').click(); e.preventDefault(); return; }
@@ -343,8 +372,8 @@ async function run3d(doc, scene) {
       if (k === 'arrowleft') cam.yaw -= dt * 1.2; if (k === 'arrowright') cam.yaw += dt * 1.2;
       if (k === 'arrowup') cam.pitch = clamp(cam.pitch + dt * 0.8, 0.1, 1.535); if (k === 'arrowdown') cam.pitch = clamp(cam.pitch - dt * 0.8, 0.1, 1.535);
       if (k === 'w') pan(0, 500 * dt); if (k === 's') pan(0, -500 * dt); if (k === 'a') pan(500 * dt, 0); if (k === 'd') pan(-500 * dt, 0);
-      if (k === '+' || k === '=') cam.d = clamp(cam.d * Math.exp(-dt * 1.5), 0.12, 5);
-      if (k === '-' || k === '_') cam.d = clamp(cam.d * Math.exp(dt * 1.5), 0.12, 5);
+      if (k === '+' || k === '=') cam.d = clamp(cam.d * Math.exp(-dt * 1.5), 0.12, 7);
+      if (k === '-' || k === '_') cam.d = clamp(cam.d * Math.exp(dt * 1.5), 0.12, 7);
     }
     return !sh || true;
   }
@@ -357,6 +386,16 @@ async function run3d(doc, scene) {
     $('#mode2d').setAttribute('aria-pressed', String(flat));
     if (flat) { before = cam.get(); tween('exag', 0.0, 1.6); tween('drape', 1); flyTo(V.flat, 1.6); }
     else { tween('exag', 1, 1.6); flyTo(before || V.hero, 1.6); }
+  };
+  let metric = 1;
+  const mb = $('#metric');
+  if (!M.metric2_label) mb.hidden = true;
+  mb.onclick = () => {
+    metric = metric === 1 ? 2 : 1; scene.setMetric(metric); scene.setStagger(worst.cx, worst.cy);
+    mb.textContent = metric === 1 ? 'Height: no-car households' : 'Height: people beyond cutoff';
+    $('#colrow').textContent = 'Column height: ' + (metric === 1 ? M.metric_label : M.metric2_label);
+    if (S.rise < 0.5) tween('rise', 1, 2);
+    kick();
   };
   $('#extrude').onclick = () => {
     const on = S.extrude < 0.5; S.extrude = on ? 1 : 0; scene.shadowDirty = true;
@@ -378,7 +417,9 @@ async function run3d(doc, scene) {
   window.__perf = perf;
   const fpsEl = params.has('fps') ? $('#fps') : null;
   if (fpsEl) fpsEl.hidden = false;
-  let slow = 0, fast = 0;
+  let slow = 0, fast = 0, offered = false, tourTimer = 0;
+  $('#struggle-2d').onclick = () => { location.search = '?2d'; };
+  $('#struggle-x').onclick = () => { $('#struggle').hidden = true; };
   function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { last = performance.now() / 1000; kick(); } });
   addEventListener('resize', kick);
@@ -433,11 +474,18 @@ async function run3d(doc, scene) {
     const fdt = dt * 1000;
     perf.ms = perf.ms * 0.9 + fdt * 0.1;
     if (now - perf.t0 >= 1) { perf.fps = perf.frames / (now - perf.t0); perf.frames = 0; perf.t0 = now; if (fpsEl) fpsEl.textContent = `${perf.fps.toFixed(0)} fps · ${perf.ms.toFixed(1)} ms · ${(scene.scale * 100).toFixed(0)}% res`; }
-    if (busy && !params.has('fixedres')) {
-      if (perf.ms > 24) { if (++slow > 30) { scene.scale = Math.max(0.5, scene.scale * 0.85); slow = 0; } } else slow = 0;
-      if (perf.ms < 17.5 && scene.scale < 1) { if (++fast > 120) { scene.scale = Math.min(1, scene.scale + 0.1); fast = 0; } } else fast = 0;
+    // time-based governor: step resolution down after 0.5 s of slow frames,
+    // back up after 3 s of fast ones; offer the 2D map if even 50% is too slow
+    if (busy && !params.has('fixedres') && dt > 0) {
+      if (perf.ms > 24) { slow += dt; fast = 0; } else if (perf.ms < 17.5) { fast += dt; slow = 0; } else { slow = fast = 0; }
+      if (slow > 0.5 && scene.scale > 0.5) { scene.scale = Math.max(0.5, scene.scale * 0.75); slow = 0; }
+      else if (slow > 3 && scene.scale <= 0.5 && !offered) { offered = true; $('#struggle').hidden = false; }
+      if (fast > 3 && scene.scale < 1) { scene.scale = Math.min(1, scene.scale + 0.1); fast = 0; }
     }
     if (busy || scene.pick.fence) kick();
+    else if (playing && !intro && step >= 0 && steps[step].dur && !tourTimer) {   // idle but the tour clock is running: wake at step end
+      tourTimer = setTimeout(() => { tourTimer = 0; kick(); }, Math.max(16, (stepT0 + steps[step].dur - now) * 1000 + 20));
+    }
   }
 
   function placeLabels(w, h) {
@@ -464,7 +512,7 @@ async function run3d(doc, scene) {
   let introT0 = 0;
   function introFrame() {
     const k = (now - introT0) / 7.5;
-    if (k >= 1) { intro = false; $('#title').classList.add('small'); go(0); return true; }
+    if (k >= 1) { intro = false; $('#skipintro').hidden = true; $('#title').classList.add('small'); $('#story').hidden = false; go(0); return true; }
     const e = ease(clamp(k, 0, 1));
     S.light = clamp((now - introT0 - 0.4) / 2.6, 0, 1);
     S.fade = clamp((now - introT0) / 1.2, 0, 1);
@@ -477,7 +525,9 @@ async function run3d(doc, scene) {
 
   // ---------------- go
   $('#loader').classList.add('done');
-  $('#story').hidden = false;
+  $('#story').hidden = !!intro;
+  $('#skipintro').hidden = !intro;
+  $('#skipintro').onclick = () => { $('#skipintro').hidden = true; $('#skip').click(); };
   $('#tools').hidden = false;
   $('#title').classList.add('show');
   if (intro) { S.light = 0; S.fade = 0; introT0 = performance.now() / 1000 + 0.1; cam.set(V.intro0); }
@@ -494,6 +544,22 @@ async function run3d(doc, scene) {
   };
   setTimeout(() => (window.requestIdleCallback || setTimeout)(upgrade), intro ? 8000 : 1500);
 
+  // Benchmark: render n frames, each forced to finish on the GPU (readPixels),
+  // and report the real per-frame cost. Used by scripts/3d/measure.mjs.
+  window.__bench = (n = 120) => {
+    const gl = scene.gl, px = new Uint8Array(4), ts = [];
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    for (let i = 0; i < n; i++) {
+      const t = performance.now();
+      cam.yaw += 0.01; cam.update(cw / ch);
+      scene.render(cam, effectT += 1 / 60);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      ts.push(performance.now() - t);
+    }
+    ts.sort((a, b) => a - b);
+    return { n, median_ms: +ts[n >> 1].toFixed(2), p95_ms: +ts[Math.floor(n * 0.95)].toFixed(2), w: scene.W, h: scene.H, scale: scene.scale, tier: scene.tier, msaa: scene.msaa };
+  };
+
   // public hooks for the data table
   window.__focusTract = (t) => selectTract(t, true);
   window.__focusCand = (c) => { const i = cands.indexOf(c); if (i >= 0) { S.cand[i] = Math.max(S.cand[i], 1); showCand(i, true); kick(); } };
@@ -501,20 +567,26 @@ async function run3d(doc, scene) {
 
 // ------------------------------------------------------------ chrome
 function setupLegend(doc) {
-  const L = $('#legend');
-  const rows = [1, 2, 3, 4, 5].map((c) => `<li><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${CLASS_LABELS[c]}</li>`).join('');
+  const L = $('#legend'), lab = doc.meta.class_labels;
+  const rows = [1, 2, 3, 4, 5].map((c) => `<li><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${lab[c]}</li>`).join('');
   L.innerHTML = `<h2>Miles to nearest grocery store</h2><ul class="classes">${rows}</ul>` +
-    `<ul class="sym"><li><i class="col"></i>Column height: ${doc.meta.metric_label}</li>` +
+    `<ul class="sym"><li><i class="col"></i><span id="colrow">Column height: ${doc.meta.metric_label}</span></li>` +
     `<li><i class="dot"></i>Grocery store</li><li><i class="pinl">1</i>Candidate site (rank)</li>` +
-    `<li><i class="ring"></i>1, 2, 5, 10 mi from a store</li></ul>`;
+    `<li><i class="ring"></i>${(doc.meta.breaks || []).join(', ')} mi from a store</li></ul>`;
 }
 
 function setupTables(doc, scene) {
   const dlg = $('#tables');
-  renderTables($('#tablehost'), doc, {
-    onTract: (t) => { dlg.close(); window.__focusTract && window.__focusTract(t); },
-    onCand: (c) => { dlg.close(); window.__focusCand && window.__focusCand(c); },
-  });
-  $('#opentables').onclick = () => dlg.showModal();
+  let built = false;                       // built on first open (keeps the start-up DOM small)
+  $('#opentables').onclick = () => {
+    if (!built) {
+      built = true;
+      renderTables($('#tablehost'), doc, {
+        onTract: (t) => { dlg.close(); window.__focusTract && window.__focusTract(t); },
+        onCand: (c) => { dlg.close(); window.__focusCand && window.__focusCand(c); },
+      });
+    }
+    dlg.showModal();
+  };
   $('#closetables').onclick = () => dlg.close();
 }

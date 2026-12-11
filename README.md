@@ -2,6 +2,8 @@
 
 A spatial analysis of how far people in Benton and Washington counties live from a full grocery store, which neighborhoods are "low access" under the USDA's food-access definitions, and where a new store would reach the most underserved residents. Python and GeoPandas do the analysis, Leaflet shows the interactive map, and every layer exports to GeoPackage and shapefile for ArcGIS Pro.
 
+> **In short:** 154,627 people in Benton and Washington counties (27.6%) live farther from a full grocery store than the USDA cutoff, almost all of them in fast-growing suburban edges rather than poor or rural areas. Ten well-placed stores would bring 76,477 of them within a mile. The need is sharpest in five Springdale tracts that are both low access and low income.
+
 **Interactive map:** [`docs/index.html`](docs/index.html) (hosted on GitHub Pages once published)
 
 ![Interactive map](docs/webmap-preview.jpg)
@@ -21,7 +23,7 @@ Northwest Arkansas is one of the fastest-growing regions in the country, and it 
 The pipeline found 81 full grocery stores in OpenStreetMap: 70 inside the two counties and 11 just across the line. Half of all residents live within 1.2 miles (straight line) of one. But **154,627 residents (27.6%)** live farther than the USDA cutoff: more than 1 mile from a store in urban tracts, more than 10 miles in rural ones. By the USDA test (at least 500 people, or a third of the tract, beyond the cutoff), **45 of 111 census tracts are low access**: 26 in Benton County and 19 in Washington County.
 
 **2. Low access in Northwest Arkansas mostly comes from growth.**
-All 45 low-access tracts are urban. No one in the two counties lives more than 10 miles from a store (the farthest block group is 9.7 miles away), so no rural tract fails. The low-access tracts cluster where the region has grown fastest: Springdale (11 tracts), Fayetteville (8), Rogers (7), Bella Vista (6) and Bentonville (4). Most are not poor neighborhoods. Their poverty rate (10.1%) is just under the two-county rate (10.7%), and slightly fewer of their households lack a car (3.1% vs. 3.4%).
+All 45 low-access tracts are urban. No one in the two counties lives more than 10 miles from a store (the farthest block group is 9.7 miles away), so no rural tract fails. The low-access tracts cluster where the region has grown fastest. Counting each tract by the city that contains its population-weighted centroid: Springdale 11, Fayetteville 8, Rogers 6, Bella Vista 6 and Bentonville 4. Most are not poor neighborhoods. Their poverty rate (10.1%) is just under the two-county rate (10.7%), and slightly fewer of their households lack a car (3.1% vs. 3.4%).
 
 **3. Ten tracts are both low access and low income (46,414 residents).**
 These are the neighborhoods where distance hurts most. Five are in Springdale, three in Fayetteville, one in Rogers and one in Siloam Springs. They are hatched on [map 2](maps/02_low_access_no_vehicle.png). Low income uses the USDA test: a poverty rate of at least 20%, or median family income at or below 80% of the Arkansas or metro-area median. The three Fayetteville tracts all lie within 2 miles of the University of Arkansas campus, where student households probably raise the measured poverty rate.
@@ -51,7 +53,16 @@ The three Springdale sites (3 to 5) have the strongest community-need case: toge
 **The ranking holds when the weights change.** Scoring on population alone, with no extra weight for poverty or car-free households, picks the same 10 locations.
 
 **6. Counting people instead of tract centers matters.**
-A simpler shortcut, which flags a tract when its population-weighted center is past the cutoff, finds only 26 low-access tracts. Counting people in each tract's block groups, as the USDA does, finds 45. Many tracts have a well-served core and an underserved edge.
+A simpler shortcut, which flags a tract when its population-weighted center is past the cutoff, finds only 26 low-access tracts. Counting people in each tract's block groups, as the USDA does, finds 45. Many tracts have a well-served core and an underserved edge. This is the modifiable areal unit problem in practice: the answer depends on the unit you count with.
+
+**7. On real roads, the gap is wider.**
+Over the OpenStreetMap road network, the trip to the nearest store is a median 1.52 times the straight-line distance (Boscoe et al. 2012 found about 1.4 nationally; lakes, creeks and cul-de-sac subdivisions add detours here). Applying the same USDA rules to driving distance makes 72 tracts low access instead of 45 and puts 300,578 people (53.6%) beyond the cutoff. All 45 straight-line tracts stay low access; 27 more join them. The USDA itself uses straight-line distance, so this project reports that as the headline and keeps driving distance as the reality check.
+
+**8. Weighting for need changes the order, not the places.**
+Scoring sites by population alone picks the same 10 locations as the need-weighted score (4 of the top 5 are the same, and 5 sites change rank). The reason is in the data: people beyond the cutoff here are no poorer than the region (8.6% below poverty vs. 10.7% overall), so need weights have little to push on. The equity case for a site rests on a few specific tracts (findings 3 and 4), not on the low-access population as a whole.
+
+**9. A new store would draw from many stores, nearby Walmarts most of all.**
+An uncalibrated Huff gravity model puts the top three sites at roughly 7,400 to 11,200 resident-equivalents of grocery trips each, about 1.3% to 2% of the region's. The largest single sources are nearby Walmart Supercenters and Neighborhood Markets in the same city, but the draw is spread across many stores (site 1's top three sources supply about a fifth of its trips). The model's higher attractiveness for Supercenters drives part of that. For Walmart, the overlap is cannibalization; for a competitor, it's the opening. These figures show direction, not a sales forecast.
 
 ## Maps
 
@@ -98,16 +109,20 @@ OpenStreetMap stores ──> clean to full grocery, de-duplicate ─────
    - **Score:** each candidate scores the block groups now beyond the cutoff that it would bring within reach. A resident counts 1 point, a resident below poverty 1 more, and a household with no vehicle 2 more.
    - **Selection:** pick the best site, remove the people it reaches, and repeat ten times.
 
-   This is the greedy approach to the *maximal covering location problem*, a standard method for siting retail stores and public facilities.
+   This is a need-weighted greedy heuristic for the *maximal covering location problem* (MCLP; Church & ReVelle 1974), a standard operations-research method for siting stores and public facilities. Greedy picks are fast and easy to explain but are not guaranteed optimal; an exact solver (e.g. PySAL `spopt`) is the natural cross-check.
+9. **Huff gravity check (top 3 sites).** Distance alone says who a site *could* reach; Huff's (1963) model estimates who would actually shop there. Each block group splits its trips across all stores in proportion to attractiveness × distance^−β. Attractiveness is set by store type because OSM has no floor area: Walmart Supercenter 2, warehouse club 1.5, supermarket and the new site 1, Target 0.5. β is 1.5 and 2.0, a common range in retail studies. Nothing is calibrated to sales or visit data.
 
 ## Limits
 
 - **OpenStreetMap is volunteer-mapped and may be incomplete.** It covers the big chains here well, but a missing store would make a nearby area look worse than it is. The store list was not checked in full against company store locators. An independent QA pass spot-checked 10 stores against public listings: none were wrong, and two could not be confirmed. Before acting on a candidate site, check it against current store locators or a commercial point-of-interest dataset. The store data is a snapshot from the download date in `data/raw/MANIFEST.json`.
-- **Straight-line distance, not drive or walk time.** Beaver Lake, rivers and highways without crossings make some real trips longer. A road-network version (OSMnx or ArcGIS Network Analyst) is the natural next step.
+- **Distance, not travel time.** The headline uses straight-line distance, like the USDA. The driving comparison (finding 7) uses road length with every street treated as two-way and no speeds or traffic, so it is a distance check, not a drive-time model. Walking and transit are not modeled.
 - **One point per block group.** Everyone in a block group is treated as living at its population-weighted centroid. USDA works from a half-kilometer grid, so its counts will differ somewhat.
 - **ACS figures are 5-year survey estimates with margins of error.** The vehicle flag shows how much that matters. The centroids come from the 2020 Census, so they predate some newer subdivisions.
 - **Poverty near campus.** College students count in ACS poverty figures, so low-income flags near the University of Arkansas may overstate need.
-- **The site score is a screening tool, not a business case.** It ignores land cost, zoning, competition, traffic counts and spending power.
+- **The site score is a screening tool, not a business case.** It ignores land cost, zoning, traffic counts and spending power, and the Huff check is uncalibrated.
+- **People don't shop at the nearest store.** In USDA's national FoodAPS survey, the nearest supermarket averaged about 2.1 miles away, but the store households actually used averaged 3.8 miles ([ERS EIB-138](https://www.ers.usda.gov/sites/default/files/_laserfiche/publications/43953/eib138_errata.pdf)). Distance to the nearest store measures opportunity, not behavior.
+- **Access isn't diet.** Allcott et al. (*QJE* 2019) found that equalizing local supply would close only about a tenth of nutritional inequality, and new supermarkets barely changed what nearby households bought ([NBER w24094](https://nber.org/papers/w24094)). Areas dense with fast food and convenience stores ("food swamps") predicted county adult obesity rates better than distance to supermarkets did ([Cooksey-Stowers et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5708005)). This project measures distance to full grocery stores only.
+- **The unit changes the answer (MAUP).** Finding 6 shows the same data gives 26 or 45 low-access tracts depending on whether people are counted at tract or block-group level.
 - **USDA cross-check not run.** The USDA Food Access Research Atlas blocks scripted downloads. The comparison code is in `analysis.usda_check()` and runs automatically if the file is saved by hand to `data/raw/usda/food_access_research_atlas_2019.zip`. It uses 2010 tract boundaries, so the comparison is at county level.
 
 ## Quality checks
@@ -153,7 +168,14 @@ All sources were downloaded on 2026-12-11. Exact URLs are in [`data/raw/MANIFEST
 - U.S. Census Bureau, **American Community Survey 2020-2024 5-year estimates**: tables B01003 (population), B19013 (median household income), B19113 (median family income), C17002 (income to poverty ratio) and B25044 (vehicles available), with their margins of error. From the keyless table-based summary files, filtered to the two counties plus the Arkansas and metro-area rows.
 - U.S. Census Bureau, **TIGER/Line 2024**: census tracts, block groups, places, primary and secondary roads, and area water. Also **2020 urban areas**.
 - U.S. Census Bureau, **2020 Centers of Population** by tract and block group.
-- **OpenStreetMap** contributors, via the Overpass API (one query). © OpenStreetMap contributors, available under the [ODbL](https://www.openstreetmap.org/copyright).
+- **OpenStreetMap** contributors, via the Overpass API: one store query, plus the drive network through OSMnx. © OpenStreetMap contributors, available under the [ODbL](https://www.openstreetmap.org/copyright).
 - Definitions: USDA Economic Research Service, Food Access Research Atlas documentation (renamed the Large Retailer and SNAP Retailer Access Maps in 2026).
 
 Web map basemap: © OpenStreetMap contributors, standard tiles, shown in grayscale.
+
+## Licenses
+
+- **Code:** MIT ([`LICENSE`](LICENSE)).
+- **Data derived from OpenStreetMap** (the store list, the drive-network snapshot, and any layer built from them) is © OpenStreetMap contributors and available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Share-alike applies to those derived databases.
+- **Census, TIGER/Line and USDA data** are U.S. government works in the public domain.
+- **Basemap and terrain tiles** used by the web and 3D views remain under their providers' terms, which are credited on each page.

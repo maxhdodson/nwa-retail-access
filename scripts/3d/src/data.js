@@ -4,10 +4,22 @@ export const CLASS_COLORS = ['#d9d9d9', '#ffffcc', '#a1dab4', '#41b6c4', '#2c7fb
 export const CLASS_LABELS = ['No data', 'Under 1', '1–2', '2–5', '5–10', '10 or more'];
 export const CAND_COLOR = '#d9480f';
 
+// Fetch a file's bytes, retrying once: a body read can fail if a preloaded
+// response is dropped mid-stream on a throttled connection.
+export async function get(url) {
+  let err;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(url, i ? { cache: 'reload' } : undefined);
+      if (!r.ok) throw new Error(url + ' ' + r.status);
+      return await r.arrayBuffer();
+    } catch (e) { err = e; console.warn('retry', url, e.message); }
+  }
+  throw err;
+}
+
 export async function fetchBytes(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(url + ' ' + res.status);
-  let buf = new Uint8Array(await res.arrayBuffer());
+  let buf = new Uint8Array(await get(url));
   if (buf[0] === 0x1f && buf[1] === 0x8b) {
     const s = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
     buf = new Uint8Array(await new Response(s).arrayBuffer());

@@ -44,7 +44,7 @@
     "lila_pop_beyond_cutoff": 20133,
     "veh_flag_units": 16,
     "veh_flag_units_uncertain": 14,
-    "veh_possible_units": 21,
+    "veh_near_miss_units": 21,
     "nocar_hh_total": 7074,
     "nocar_hh_beyond_half_mile": 5700,
     "nocar_hh_in_low_access_tracts": 2766,
@@ -239,7 +239,183 @@
     "top10_pop_served": 76477,
     "top10_nocar_hh": 750,
     "top10_pov_pop": 6690,
-    "same_sites_if_population_only_weights": 10
+    "same_sites_if_population_only_weights": 10,
+    "method": "Greedy heuristic for the maximal covering location problem (Church & ReVelle 1974), need-weighted",
+    "equity_comparison": {
+      "same_locations": 10,
+      "top5_same_locations": 4,
+      "sites_ranked_differently": 5,
+      "pop_only_top10_pop_served": 76477,
+      "need_top10_pov_share": 0.087,
+      "region_pov_share": 0.107,
+      "beyond_cutoff_pov_share": 0.086,
+      "need_top10_nocar_per_1000": 9.8,
+      "region_nocar_hh_share": 0.034
+    }
   },
-  "usda_check": null
+  "usda_check": null,
+  "network_comparison": {
+    "method": "OSMnx drive network, two-way, shortest path from the population-weighted centroid",
+    "network_nodes": 42088,
+    "median_drive_to_straight_ratio": 1.52,
+    "median_dist_drive_mi_pop_weighted": 1.89,
+    "pop_beyond_cutoff_drive": 300578,
+    "pop_beyond_cutoff_drive_share": 0.536,
+    "low_access_units_drive": 72,
+    "low_access_both": 45,
+    "low_access_straight_only": 0,
+    "low_access_drive_only": 27,
+    "lila_units_drive": 20
+  },
+  "huff_check": {
+    "attractiveness": {
+      "supercenter": 2.0,
+      "supermarket": 1.0,
+      "warehouse club": 1.5,
+      "general merchandise w/ grocery": 0.5,
+      "new site": 1.0
+    },
+    "distance": "straight-line miles, floor 0.25",
+    "note": "Uncalibrated: decay and attractiveness are assumptions, not fitted to sales or visits.",
+    "sites": [
+      {
+        "rank": 1,
+        "place": "Bentonville",
+        "beta_1.5": {
+          "expected_shoppers": 9187,
+          "share_of_region": 0.0164,
+          "top_sources": [
+            {
+              "store": "Walmart Supercenter",
+              "city": "Bentonville",
+              "shoppers_drawn": 585
+            },
+            {
+              "store": "Walmart Neighborhood Market",
+              "city": "Bentonville",
+              "shoppers_drawn": 569
+            },
+            {
+              "store": "Walmart Neighborhood Market",
+              "city": "Bentonville",
+              "shoppers_drawn": 559
+            }
+          ]
+        },
+        "beta_2.0": {
+          "expected_shoppers": 11152,
+          "share_of_region": 0.0199,
+          "top_sources": [
+            {
+              "store": "Walmart Neighborhood Market",
+              "city": "Bentonville",
+              "shoppers_drawn": 1270
+            },
+            {
+              "store": "Walmart Neighborhood Market",
+              "city": "Bentonville",
+              "shoppers_drawn": 1108
+            },
+            {
+              "store": "Walmart Supercenter",
+              "city": "Bentonville",
+              "shoppers_drawn": 876
+            }
+          ]
+        }
+      },
+      {
+        "rank": 2,
+        "place": "Rogers",
+        "beta_1.5": {
+          "expected_shoppers": 7374,
+          "share_of_region": 0.0132,
+          "top_sources": [
+            {
+              "store": "Walmart Supercenter",
+              "city": "Rogers",
+              "shoppers_drawn": 446
+            },
+            {
+              "store": "Walmart Neighborhood Market",
+              "city": "Rogers",
+              "shoppers_drawn": 357
+            },
+            {
+              "store": "Walmart Supercenter",
+              "city": "Rogers",
+              "shoppers_drawn": 244
+            }
+          ]
+        },
+        "beta_2.0": {
+          "expected_shoppers": 8289,
+          "share_of_region": 0.0148,
+          "top_sources": [
+            {
+              "store": "Walmart Neighborhood Market",
+              "city": "Rogers",
+              "shoppers_drawn": 846
+            },
+            {
+              "store": "Walmart Supercenter",
+              "city": "Rogers",
+              "shoppers_drawn": 739
+            },
+            {
+              "store": "The Fresh Market",
+              "city": "Rogers",
+              "shoppers_drawn": 415
+            }
+          ]
+        }
+      },
+      {
+        "rank": 3,
+        "place": "Springdale",
+        "beta_1.5": {
+          "expected_shoppers": 8076,
+          "share_of_region": 0.0144,
+          "top_sources": [
+            {
+              "store": "Walmart Supercenter",
+              "city": "Springdale",
+              "shoppers_drawn": 689
+            },
+            {
+              "store": "Walmart Neighborhood Market",
+              "city": "Springdale",
+              "shoppers_drawn": 431
+            },
+            {
+              "store": "Walmart Supercenter",
+              "city": "Fayetteville",
+              "shoppers_drawn": 408
+            }
+          ]
+        },
+        "beta_2.0": {
+          "expected_shoppers": 8601,
+          "share_of_region": 0.0153,
+          "top_sources": [
+            {
+              "store": "Walmart Supercenter",
+              "city": "Springdale",
+              "shoppers_drawn": 1096
+            },
+            {
+              "store": "Walmart Neighborhood Market",
+              "city": "Springdale",
+              "shoppers_drawn": 819
+            },
+            {
+              "store": "ALDI",
+              "city": "Springdale",
+              "shoppers_drawn": 702
+            }
+          ]
+        }
+      }
+    ]
+  }
 }

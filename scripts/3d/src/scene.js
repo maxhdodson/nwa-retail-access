@@ -3,6 +3,7 @@
 // tract prisms, draped lines, light beacons, arcs, shadows and bloom.
 import { program, use, buffer, vao, texture, fbo, m4, hex } from './gl.js';
 import { CLASS_COLORS, eachRun } from './data.js';
+import { decodeDem, distField } from './worker.js';
 
 const MILE = 1609.344;
 export const BASE = -0.045;          // bottom of the model slab (world units)
@@ -55,7 +56,7 @@ void main(){ vP = aPos; vW = vec3(aPos, groundZ(aPos)); gl_Position = uVP * vec4
 
 const TERRAIN_FS = COMMON + SHADOW + LIGHT + `
 in vec2 vP; in vec3 vW; out vec4 o;
-uniform sampler2D uId, uDist, uColors; uniform float uEmin, uDemTexel, uDrape, uSonar, uTime, uHover, uSel, uPick, uFocusR;
+uniform sampler2D uId, uDist, uColors; uniform vec4 uBreaks; uniform float uEmin, uDemTexel, uDrape, uSonar, uTime, uHover, uSel, uPick, uFocusR;
 uniform vec4 uCand[10]; uniform int uNC; uniform vec3 uEye;
 void main(){
   vec2 uv = uvOf(vP);
@@ -101,15 +102,13 @@ void main(){
     float d = texture(uDist, uv).r;
     float fw = max(fwidth(d), 1e-4);
     float iso = 0.;
-    iso += 1. - min(abs(d - 1.)/(fw*1.3), 1.);
-    iso += 1. - min(abs(d - 2.)/(fw*1.3), 1.);
-    iso += 1. - min(abs(d - 5.)/(fw*1.3), 1.);
-    iso += 1. - min(abs(d - 10.)/(fw*1.3), 1.);
-    float w = mod(uTime*2.2, 16.) - 1.;
-    float front = exp(-pow((d - w)/0.35, 2.)) * smoothstep(-1., 0., w) * (1. - smoothstep(10., 15., w));
-    float wake = smoothstep(w, w - 3., d) * step(d, w) * .10;
-    gcol += vec3(.48,.66,1.) * (iso*.55 + front*1.1 + wake) * uSonar;
-    glow += (iso*.35 + front) * uSonar;
+    for (int k = 0; k < 4; k++) if (uBreaks[k] > 0.) iso += 1. - min(abs(d - uBreaks[k])/(fw*1.3), 1.);
+    float span = uBreaks.w*1.6;
+    float w = mod(uTime*span/7., span + 2.) - 1.;
+    float front = exp(-pow((d - w)/max(0.01*span, fw*2.5), 2.)) * smoothstep(-1., 0., w) * (1. - smoothstep(span*.75, span, w));
+    float wake = smoothstep(w, w - .2*span, d) * step(d, w) * .10;
+    gcol += vec3(.48,.66,1.) * (iso*.55 + front*.6 + wake) * uSonar;
+    glow += (iso*.3 + front*.4) * uSonar;
   }
   // candidate catchment ripples
   for (int i = 0; i < 10; i++) {
@@ -322,7 +321,7 @@ void main(){
     o = vec4(mix(oc, vec3(1.,.9,.7), core*.6) * a * vOn, a*vOn);
   } else {
     float r = length(vQ);
-    a = exp(-r*r*6.) + exp(-r*r*60.)*.8;
+    a = (exp(-r*r*7.)*.55 + exp(-r*r*60.)*.7);
     o = vec4(mix(oc, vec3(1.), exp(-r*r*40.)) * a * vOn, a * vOn);
   }
 }`;
@@ -363,25 +362,34 @@ export class Scene {
     this.canvas = canvas; this.doc = doc; this.opts = opts;
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: !opts.force });
     if (!gl) throw new Error('webgl2');
+    // software rasterisers: use the 2D map unless 3D was asked for
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const rname = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+    if (!opts.force && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(rname)) throw new Error('software renderer: ' + rname);
     this.gl = gl;
     gl.getExtension('KHR_parallel_shader_compile');
     this.tier = opts.tier;                        // 'high' | 'mid' | 'low'
     const HQ = this.tier === 'high' ? '#define HQ\n' : '';
-    const P = (vs, fs, d, at) => program(gl, vs, fs, HQ + (d || ''), at || []);
+    const P = (vs, fs, d, at) => () => program(gl, vs, fs, HQ + (d || ''), at || []);
     const POS = ['aPos'], SK = ['aPos', 'aSide', 'aN'], PR = ['aPos', 'aId', 'aSide', 'aN'];
     const CO = ['aLocal', 'aSide', 'aNrm', 'aInst'];
     const LN = ['aCorner', 'aA', 'aB', 'aId', 'aT'], GL = ['aCorner', 'aBase', 'aIdx'];
-    this.p = {
-      terrain: P(TERRAIN_VS, TERRAIN_FS, '', POS), terrainPick: P(TERRAIN_VS, TERRAIN_FS, '#define PICK', POS), terrainDepth: P(TERRAIN_VS, TERRAIN_FS, '#define DEPTH', POS),
-      skirt: P(SKIRT_VS, SKIRT_FS, '', SK), skirtDepth: P(SKIRT_VS, SKIRT_FS, '#define DEPTH', SK),
-      floor: P(FLOOR_VS, FLOOR_FS, '', POS),
-      prism: P(PRISM_VS, PRISM_FS, '', PR), prismPick: P(PRISM_VS, PRISM_FS, '#define PICK', PR), prismDepth: P(PRISM_VS, PRISM_FS, '#define DEPTH', PR),
-      line: P(LINE_VS, LINE_FS, '', LN),
-      column: P(COLUMN_VS, PRISM_FS, '', CO), columnPick: P(COLUMN_VS, PRISM_FS, '#define PICK', CO), columnDepth: P(COLUMN_VS, PRISM_FS, '#define DEPTH', CO), point: P(POINT_VS, POINT_FS, '', POS),
-      glow: P(GLOW_VS, GLOW_FS, '', GL), glowPick: P(GLOW_VS, GLOW_FS, '#define PICK', GL),
+    // Programs are compiled one per task (Chrome validates WebGL shaders on
+    // the main thread), in the order the opening shot needs them.
+    this.defs = {
       idmap: P(IDMAP_VS, IDMAP_FS, '', ['aPos', 'aId']),
+      terrain: P(TERRAIN_VS, TERRAIN_FS, '', POS), terrainDepth: P(TERRAIN_VS, TERRAIN_FS, '#define DEPTH', POS),
+      skirt: P(SKIRT_VS, SKIRT_FS, '', SK), skirtDepth: P(SKIRT_VS, SKIRT_FS, '#define DEPTH', SK),
+      floor: P(FLOOR_VS, FLOOR_FS, '', POS), line: P(LINE_VS, LINE_FS, '', LN),
       bg: P(QUAD_VS, BG_FS), down: P(QUAD_VS, DOWN_FS), up: P(QUAD_VS, UP_FS), comp: P(QUAD_VS, COMP_FS),
+      column: P(COLUMN_VS, PRISM_FS, '', CO), columnDepth: P(COLUMN_VS, PRISM_FS, '#define DEPTH', CO),
+      point: P(POINT_VS, POINT_FS, '', POS), glow: P(GLOW_VS, GLOW_FS, '', GL),
+      terrainPick: P(TERRAIN_VS, TERRAIN_FS, '#define PICK', POS), columnPick: P(COLUMN_VS, PRISM_FS, '#define PICK', CO),
+      glowPick: P(GLOW_VS, GLOW_FS, '#define PICK', GL),
+      prism: P(PRISM_VS, PRISM_FS, '', PR), prismPick: P(PRISM_VS, PRISM_FS, '#define PICK', PR), prismDepth: P(PRISM_VS, PRISM_FS, '#define DEPTH', PR),
     };
+    // any program not compiled yet is compiled on first use
+    this.p = new Proxy({}, { get: (c, k) => c[k] || (c[k] = this.defs[k]()) });
     this.emptyVao = gl.createVertexArray();
     this.state = {
       light: 1, sunAz: 315, sunAlt: 32, drape: 0, sonar: 0, rise: 0, exag: 1, roads: 1, stores: 0, arcs: 0,
@@ -392,7 +400,6 @@ export class Scene {
     this.shadowDirty = true;
     this.scale = 1;                               // dynamic resolution
     this.pick = { pending: null, result: -1 };
-    this.build();
   }
 
   // --------------------------------------------------------- geometry
@@ -446,7 +453,7 @@ export class Scene {
       cm.push(0, 0, 1, 0, 0, 1, c0, s0, 1, 0, 0, 1, c1, s1, 1, 0, 0, 1);
     }
     const cmb = buffer(gl, new Float32Array(cm));
-    const inst = doc.tracts.filter((t) => t.h > 0).flatMap((t) => [t.cx, t.cy, t.id]);
+    const inst = doc.tracts.filter((t) => t.h > 0 || t.h2 > 0).flatMap((t) => [t.cx, t.cy, t.id]);
     this.nCol = inst.length / 3;
     this.colVao = vao(gl, [
       { buf: cmb, loc: 0, size: 2, stride: 24, off: 0 }, { buf: cmb, loc: 1, size: 1, stride: 24, off: 8 },
@@ -567,6 +574,12 @@ export class Scene {
     this.shadowDirty = true;
   }
 
+  // which height: 1 = the lead's metric, 2 = no-car households far from a store
+  setMetric(which) {
+    for (const t of this.doc.tracts) this.tractData[t.id * 4] = (which === 2 ? t.h2 : t.h) || 0;
+    this.uploadTract();
+  }
+
   // stagger: 0..1 per tract, controls when it rises (wave from a point)
   setStagger(fx, fy) {
     let mx = 0;
@@ -578,20 +591,7 @@ export class Scene {
   // --------------------------------------------------------- textures
   async loadDem(url, size) {
     const gl = this.gl;
-    const blob = await (await fetch(url)).blob();
-    const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size) : Object.assign(document.createElement('canvas'), { width: size, height: size });
-    const cx = cv.getContext('2d', { willReadFrequently: true });
-    cx.drawImage(bmp, 0, 0);
-    const px = cx.getImageData(0, 0, size, size).data;
-    const h = new Float32Array(size * size);
-    for (let i = 0; i < h.length; i++) h[i] = px[i * 4] * 256 + px[i * 4 + 1];
-    // local relief = height minus a wide box blur (cheap ambient occlusion)
-    const r = Math.round(size / 64), tmp = new Float32Array(h.length), blur = new Float32Array(h.length);
-    for (let y = 0; y < size; y++) { let s = 0; const row = y * size; for (let x = -r; x <= r; x++) s += h[row + Math.min(Math.max(x, 0), size - 1)]; for (let x = 0; x < size; x++) { tmp[row + x] = s / (2 * r + 1); s += h[row + Math.min(x + r + 1, size - 1)] - h[row + Math.max(x - r, 0)]; } }
-    for (let x = 0; x < size; x++) { let s = 0; for (let y = -r; y <= r; y++) s += tmp[Math.min(Math.max(y, 0), size - 1) * size + x]; for (let y = 0; y < size; y++) { blur[y * size + x] = s / (2 * r + 1); s += tmp[Math.min(y + r + 1, size - 1) * size + x] - tmp[Math.max(y - r, 0) * size + x]; } }
-    const rg = new Float32Array(h.length * 2);
-    for (let i = 0; i < h.length; i++) { rg[i * 2] = h[i]; rg[i * 2 + 1] = h[i] - blur[i]; }
+    const { h, rg } = await decodeDem(url, size);
     const tex = texture(gl, size, size, gl.RG16F, gl.RG, gl.FLOAT, rg, gl.LINEAR);
     if (this.demTex) gl.deleteTexture(this.demTex);
     this.demTex = tex; this.demSize = size; this.heights = h;
@@ -643,40 +643,49 @@ export class Scene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(f); gl.deleteFramebuffer(mf); gl.deleteTexture(mt);
     // keep grid cells whose (dilated) mask cell is inside
-    const inside = (x, y) => { // x,y in [-1,1]; mask row 0 = north (clip y flipped)
-      const i = Math.floor((x * 0.5 + 0.5) * M), j = Math.floor((-y * 0.5 + 0.5) * M);
+    const dil = new Uint8Array(M * M);
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+      if (!px[(j * M + i) * 4]) continue;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const ii = i + di, jj = j + dj;
-        if (ii >= 0 && jj >= 0 && ii < M && jj < M && px[(jj * M + ii) * 4] > 0) return true;
+        if (ii >= 0 && jj >= 0 && ii < M && jj < M) dil[jj * M + ii] = 1;
       }
-      return false;
-    };
-    const N = this.gridN, gi = this.gridIdx, kept = [];
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x = (i + 0.5) / N * 2 - 1, y = (j + 0.5) / N * 2 - 1;
-      if (inside(x, y)) { const k = (j * N + i) * 6; for (let q = 0; q < 6; q++) kept.push(gi[k + q]); }
+    }
+    const N = this.gridN, gi = this.gridIdx, kept = new Uint32Array(gi.length);
+    let nk = 0;
+    for (let j = 0; j < N; j++) {
+      const mj = Math.floor((1 - ((j + 0.5) / N * 2 - 1)) * 0.5 * M) * M;
+      for (let i = 0; i < N; i++) {
+        if (!dil[mj + Math.floor((i + 0.5) / N * M)]) continue;
+        const k = (j * N + i) * 6;
+        for (let q = 0; q < 6; q++) kept[nk++] = gi[k + q];
+      }
     }
     gl.bindVertexArray(this.terrainVao);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.gridIbo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(kept), gl.STATIC_DRAW);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, kept.subarray(0, nk), gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    this.nGrid = kept.length;
+    this.nGrid = nk; this.gridIdx = null;
   }
 
   // straight-line miles to the nearest store, as a texture (computed, not shipped)
-  buildDistField() {
-    const gl = this.gl, N = 256, st = this.doc.stores, d = new Float32Array(N * N);
-    const k = 43500 / MILE;
-    for (let j = 0; j < N; j++) {
-      const y = 1 - (j + 0.5) / N * 2;
-      for (let i = 0; i < N; i++) {
-        const x = (i + 0.5) / N * 2 - 1;
-        let m = 1e9;
-        for (const s of st) { const dx = s.x - x, dy = s.y - y, v = dx * dx + dy * dy; if (v < m) m = v; }
-        d[j * N + i] = Math.sqrt(m) * k;
-      }
+  async buildDistField() {
+    const N = 256, d = await distField(this.doc.stores, N);
+    this.distTex = texture(this.gl, N, N, this.gl.R16F, this.gl.RED, this.gl.FLOAT, d, this.gl.LINEAR);
+  }
+
+  // Compile every program, one per task, then wait (without blocking) for
+  // the driver's parallel compile to finish the ones the first frame needs.
+  async ready(maxMs = 3000) {
+    const gl = this.gl, ext = gl.getExtension('KHR_parallel_shader_compile');
+    const pause = () => new Promise((r) => (window.scheduler && scheduler.yield ? scheduler.yield().then(r) : setTimeout(r, 0)));
+    for (const k of Object.keys(this.defs)) { this.p[k]; await pause(); }
+    if (!ext) return;
+    const t0 = performance.now();
+    const need = ['terrain', 'terrainDepth', 'skirt', 'skirtDepth', 'floor', 'column', 'columnDepth', 'line', 'point', 'glow', 'idmap', 'bg', 'down', 'up', 'comp'];
+    while (performance.now() - t0 < maxMs && !need.every((k) => gl.getProgramParameter(this.p[k], ext.COMPLETION_STATUS_KHR))) {
+      await new Promise((r) => requestAnimationFrame(r));
     }
-    this.distTex = texture(gl, N, N, gl.R16F, gl.RED, gl.FLOAT, d, gl.LINEAR);
   }
 
   setArcs(arcs) {          // arcs: [{cand, x0,y0, x1,y1}]
@@ -847,6 +856,7 @@ export class Scene {
     this.bindCommon(u, vp, eye);
     if (!pick) {
       gl.uniform1f(u.uDemTexel, 1 / this.demSize); gl.uniform1f(u.uEmin, this.doc.meta.emin);
+      const br = (this.doc.meta.breaks || [1, 2, 5, 10]).concat([0, 0, 0, 0]).slice(0, 4); gl.uniform4fv(u.uBreaks, br);
       gl.uniform1f(u.uDrape, s.drape); gl.uniform1f(u.uSonar, s.sonar);
       gl.uniform4fv(u.uCand, this.candUniform); gl.uniform1i(u.uNC, this.nCand);
     }
@@ -907,14 +917,14 @@ export class Scene {
     }
     // additive light: arcs + beacons
     gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE);
-    if (this.arcSet && s.arcs > 0) this.drawLines(this.arcSet, 2, [1.0, 0.55, 0.2, 0.9 * s.arcs], 2.2, { flow: true, glow: 1 });
+    if (this.arcSet && s.arcs > 0) this.drawLines(this.arcSet, 2, [1.0, 0.55, 0.2, 0.55 * s.arcs], 1.8, { flow: true, glow: 1 });
     if (this.nCand) {
       u = use(gl, this.p.glow); this.bindCommon(u, this.vp, this.eye);
       gl.uniform1fv(u.uCandOn, s.cand);
       gl.bindVertexArray(this.glowVao);
       gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.42); gl.uniform1f(u.uW, 0.012);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
-      gl.uniform1f(u.uKind, 1); gl.uniform1f(u.uW, 0.035);
+      gl.uniform1f(u.uKind, 1); gl.uniform1f(u.uW, 0.028);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
     }
     gl.disable(gl.BLEND); gl.depthMask(true);
@@ -956,7 +966,7 @@ export class Scene {
     u = use(gl, this.p.comp);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sceneTex); gl.uniform1i(u.uScene, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.bloomTex[0]); gl.uniform1i(u.uBloom, 1);
-    gl.uniform1f(u.uBloomK, s.bloom > 0 ? 1.0 * s.bloom : 0);
+    gl.uniform1f(u.uBloomK, s.bloom > 0 ? 0.85 * s.bloom : 0);
     gl.uniform1f(u.uFade, s.fade); gl.uniform1f(u.uTime, time); gl.uniform2f(u.uRes, w, h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.resolvePick();

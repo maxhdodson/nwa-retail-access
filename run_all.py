@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import analysis  # noqa: E402
 import download  # noqa: E402
+import network  # noqa: E402
 import static_maps  # noqa: E402
 import web_export  # noqa: E402
 import web_map  # noqa: E402
@@ -20,6 +21,7 @@ import web_map  # noqa: E402
 if __name__ == "__main__":
     print("1/5 Downloading public data")
     download.main(force="--refresh" in sys.argv)
+    network.fetch(force="--refresh" in sys.argv)
     print("2/5 Running the access analysis")
     analysis.run()
     print("3/5 Rendering static maps")

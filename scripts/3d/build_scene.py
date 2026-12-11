@@ -192,7 +192,7 @@ def placeholder_values():
         cands.append({"rank": i + 1, "lon": r.cx, "lat": r.cy, "area": f"Tract {tr.set_index('GEOID').loc[r.geoid, 'NAME']}",
                       "score": None, "pop_served": None, "nearest_mi": None, "why": "Placeholder site (not a result).",
                       "served_geoids": v.geoid[dd < 4].tolist()})
-    meta = {"placeholder": True,
+    meta = {"placeholder": True, "class_labels": ["No data", "Under 1", "1–2", "2–5", "5–10", "10 or more"], "breaks": [1, 2, 5, 10],
             "metric_label": "PLACEHOLDER: no-vehicle households × miles",
             "metric_def": "Prototype value only. The study's own need measure replaces this.",
             "distance_method": "PLACEHOLDER straight-line miles from the 2020 population-weighted tract centroid to the nearest OSM supermarket",
@@ -201,14 +201,51 @@ def placeholder_values():
 
 
 def load_real(path):
-    """The lead's web export. Expected keys agreed by message; adjust here."""
+    """The GIS lead's web export (outputs/web/nwa_3d_export.json) plus the
+    headline numbers in outputs/summary.json. Nothing here is computed except
+    re-labelling: every value shown on the page is the lead's."""
     import pandas as pd
     d = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
-    feats = d["tracts"]["features"] if "tracts" in d else d["features"]
-    v = pd.DataFrame([f["properties"] for f in feats])
+    m = d["meta"]
+    v = pd.DataFrame([f["properties"] for f in d["tracts"]["features"]])
     v["geoid"] = v.geoid.astype(str)
-    v["metric"] = v[d.get("meta", {}).get("metric_field", "need")]
-    return v, d.get("stores", []), d.get("candidates", []), {**d.get("meta", {}), "placeholder": False}
+    order = m["dist_classes"]                      # lead's class order, nearest first
+    v["cls"] = v.dist_class.map(lambda c: order.index(c) + 1 if c in order else 0)
+    v["metric"] = v[m.get("metric_field", "la_pop")]
+    v["metric2"] = v["nocar_far"] if "nocar_far" in v else None
+
+    def pretty(c):
+        c = c.replace("under ", "Under ").replace(" mi", "").replace("-", "–")
+        return c.replace("+", " or more")
+    nums = sorted({float(x) for c in order for x in __import__("re").findall(r"[\d.]+", c)})
+    summ = json.loads((pathlib.Path(path).parents[1] / "summary.json").read_text(encoding="utf-8"))
+    t, ss = summ["tracts"], summ["site_selection"]
+    stores = [{"lon": s_["lon"], "lat": s_["lat"], "name": s_["name"], "type": s_["type"], "city": s_.get("city", ""),
+               "in": int(bool(s_.get("in_study", True)))} for s_ in d["stores"]]
+    cands = []
+    for c in d["candidates"]:
+        c = dict(c)
+        c["radius_mi"] = 1.0            # the score counts people newly within 1 mile
+        c["score_def"] = None
+        cands.append(c)
+    meta = {
+        "placeholder": False,
+        "metric_label": m["metric_label"], "metric_def": m["metric_def"],
+        "metric2_label": "Households without a car beyond 0.5 mi",
+        "metric2_def": "Households with no vehicle living more than half a mile from a full grocery store (the USDA vehicle measure's distance).",
+        "score_def": m.get("score_def"), "distance_method": m["distance_method"],
+        "class_labels": ["No data"] + [pretty(c) for c in order], "breaks": nums,
+        "vintages": m.get("vintages", {}), "built_from": m.get("built_from"), "export_built": m.get("built"),
+        "headline": {
+            "pop": t["pop"], "pop_beyond_cutoff": t["pop_beyond_cutoff"], "pop_beyond_cutoff_share": t["pop_beyond_cutoff_share"],
+            "low_access_units": t["low_access_units"], "units": t["units"], "lila_units": t["lila_units"],
+            "nocar_hh_total": t["nocar_hh_total"], "nocar_hh_beyond_half_mile": t["nocar_hh_beyond_half_mile"],
+            "top10_pop_served": ss["top10_pop_served"], "full_grocery_stores": summ["stores"]["full_grocery_stores"],
+            "stores_in_study_area": summ["stores"]["in_study_area"],
+        },
+        "sources": "U.S. Census Bureau TIGER/Line 2024, ACS 2020–2024 5-year, 2020 centers of population and urban areas; stores © OpenStreetMap contributors (ODbL), retrieved " + m.get("vintages", {}).get("osm_retrieved", "") + "; elevation USGS 3DEP via AWS Terrain Tiles.",
+    }
+    return v, stores, cands, meta
 
 
 vals, stores, cands, meta = load_real(args.real) if args.real else placeholder_values()
@@ -358,6 +395,7 @@ for i in range(len(tr)):
 
 # ------------------------------------------------------------ attributes
 mx = float(np.nanmax(vals.metric.values)) or 1.0
+mx2 = float(np.nanmax(vals.metric2.values)) if "metric2" in vals and vals.metric2.notna().any() else 1.0
 tracts = []
 for i, r in vals.iterrows():
     cx, cy = to_norm(float(r.cx), float(r.cy))
@@ -367,16 +405,19 @@ for i, r in vals.iterrows():
         "pop": None if r["pop"] is None else int(r["pop"]),
         "hh_noveh": None if r.hh_noveh is None else int(r.hh_noveh),
         "med_hhinc": None if r.med_hhinc is None or (isinstance(r.med_hhinc, float) and math.isnan(r.med_hhinc)) else int(r.med_hhinc),
-        "dist_mi": d, "cls": dist_class(d),
+        "dist_mi": d, "cls": int(r["cls"]) if "cls" in r and r["cls"] == r["cls"] else dist_class(d),
         "metric": None if r.metric is None or math.isnan(float(r.metric)) else round(float(r.metric), 2),
         "h": 0 if r.metric is None or math.isnan(float(r.metric)) else round(float(r.metric) / mx, 4),
         "cx": round(cx, 4), "cy": round(cy, 4),
         "emax": round(tract_elev[i + 1][0] - emin, 1), "emean": round(tract_elev[i + 1][1] - emin, 1),
-        **{k: r[k] for k in ("urban", "low_income", "low_access") if k in r and r[k] is not None},
+        **({"m2": int(r["metric2"]), "h2": round(float(r["metric2"]) / mx2, 4)} if "metric2" in r and r["metric2"] == r["metric2"] and r["metric2"] is not None else {}),
+        **{k: bool(r[k]) for k in ("urban", "low_income", "low_access", "lila", "veh_flag", "veh_uncert") if k in r and r[k] is not None and r[k] == r[k]},
     })
 
+from shapely.geometry import Point
 for s in stores:
     s["x"], s["y"] = [round(float(v), 4) for v in to_norm(s["lon"], s["lat"])]
+    s["in"] = int(island.buffer(0.002).contains(Point(s["lon"], s["lat"])))  # shown on the map only inside the two counties
 for c in cands:
     c["x"], c["y"] = [round(float(v), 4) for v in to_norm(c["lon"], c["lat"])]
     gi = {t["geoid"]: t["id"] for t in tracts}
@@ -384,7 +425,7 @@ for c in cands:
 
 doc = {
     "meta": {**meta, "frame": {"lon0": LON0, "lat0": LAT0, "half_side_m": S, "kx": KX, "ky": KY},
-             "emin": emin, "metric_max": mx},
+             "emin": emin, "metric_max": mx, "metric2_max": mx2},
     "tracts": tracts, "stores": stores, "candidates": cands, "cities": cities,
 }
 

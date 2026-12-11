@@ -164,3 +164,19 @@ def test_candidate_sites_are_ranked_and_non_overlapping(summary, bgs):
     # every site sits inside the two counties
     study = gpd.read_file(GPKG, layer="counties").union_all()
     assert sites.within(study).all()
+
+
+def test_drive_distance_not_shorter_than_straight(tracts, summary):
+    """A road path can't beat the straight line (allow 1% for node snapping)."""
+    if "dist_drive_mi" not in tracts.columns:
+        pytest.skip("no drive-network snapshot")
+    assert (tracts["dist_drive_mi"] >= 0.99 * tracts["dist_mi"]).all()
+    nc = summary["network_comparison"]
+    assert nc["low_access_both"] + nc["low_access_straight_only"] == summary["tracts"]["low_access_units"]
+    assert nc["low_access_both"] + nc["low_access_drive_only"] == int(tracts["low_access_drive"].sum())
+
+
+def test_huff_shares_are_probabilities(summary):
+    for site in summary["huff_check"]["sites"]:
+        for k in ("beta_1.5", "beta_2.0"):
+            assert 0 < site[k]["share_of_region"] < 1

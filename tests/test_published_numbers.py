@@ -49,3 +49,13 @@ def test_3d_export_matches_layers():
     assert [c["pop_served"] for c in d["candidates"]] == [s["pop_served"] for s in SS["sites"]]
     xs = [x for f in feats for ring in f["geometry"]["coordinates"] for x in (ring if f["geometry"]["type"] == "Polygon" else ring[0])]
     assert all(-95.5 < p[0] < -93 and 35 < p[1] < 37 for p in xs[:2000]), "export must be lon/lat (EPSG:4326)"
+
+
+def test_network_numbers_quoted():
+    nc = S.get("network_comparison")
+    if not nc:
+        pytest.skip("no drive-network snapshot")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for v in (f"{nc['median_drive_to_straight_ratio']:.2f}", f"{nc['pop_beyond_cutoff_drive']:,}",
+              f"{nc['pop_beyond_cutoff_drive_share']:.1%}", f"{nc['low_access_units_drive']} tracts"):
+        assert v in readme, v

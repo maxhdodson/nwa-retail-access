@@ -200,7 +200,7 @@ def map_low_access(L):
                    f"are also low income. {s['veh_flag_units']} tracts have an estimated 100+ households without a car\n"
                    f"more than half a mile from a store; for {s['veh_flag_units_uncertain']} of them the survey margin of "
                    f"error spans 100 ({s['veh_flag_units'] - s['veh_flag_units_uncertain']} clear, "
-                   f"{s['veh_flag_units_uncertain']} possible). USDA ERS definitions.")
+                   f"{s['veh_flag_units_uncertain']} uncertain). USDA ERS definitions.")
     t[~t["low_access"]].plot(ax=ax, color=ACCESS_OK, edgecolor="white", linewidth=0.3, zorder=1)
     t[t["low_access"]].plot(ax=ax, color=LOW_ACCESS, edgecolor="white", linewidth=0.3, zorder=1)
     plt.rcParams["hatch.color"] = LILA_HATCH

@@ -35,27 +35,27 @@ for (const [name, p] of Object.entries(profiles)) {
   const urls = {};
   cdp.on('Network.responseReceived', (e) => { urls[e.requestId] = e.response.url; });
   const t0 = Date.now();
-  await page.goto(url + (url.includes('?') ? '&' : '?') + 'fps', { waitUntil: 'load' });
+  await page.goto(url + (url.includes('?') ? '&' : '?') + 'fps&fixedres', { waitUntil: 'load' });
   // interactive = renderer started and first frame drawn (window.__perf exists)
   await page.waitForFunction(() => window.__perf && window.__perf.frames + (window.__perf.fps > 0 ? 1 : 0) > 0, { timeout: 30000 });
   const tti = Date.now() - t0;
-  const samples = [];
-  for (let i = 0; i < 16; i++) { await sleep(1000); samples.push(await page.evaluate(() => ({ fps: +window.__perf.fps.toFixed(1), ms: +window.__perf.ms.toFixed(1), scale: window.__scene ? window.__scene.scale : null }))); }
-  await page.screenshot({ path: `${out}/shot-${name}-tour.jpg`, type: 'jpeg', quality: 82 });
-  // explore mode with all layers on
+  // screenshots through the opening + tour
+  for (const [t, tag] of [[3500, 'intro'], [9000, 'step1'], [14000, 'step2']]) {
+    await sleep(t - (Date.now() - t0)); await page.screenshot({ path: `${out}/shot-${name}-${tag}.jpg`, type: 'jpeg', quality: 82 });
+  }
+  // jump to explore (all layers on: drape, columns, beacons, arcs) and benchmark
   await page.keyboard.press('Escape');
   await sleep(4000);
-  const ex = [];
-  for (let i = 0; i < 6; i++) { await sleep(1000); ex.push(await page.evaluate(() => ({ fps: +window.__perf.fps.toFixed(1), ms: +window.__perf.ms.toFixed(1), scale: window.__scene ? window.__scene.scale : null }))); }
   await page.screenshot({ path: `${out}/shot-${name}-explore.jpg`, type: 'jpeg', quality: 82 });
+  const bench = await page.evaluate(() => window.__bench(150));
+  const benchFlat = await page.evaluate(() => { window.__scene.state.extrude = 1; window.__scene.shadowDirty = true; return window.__bench(150); });
   const renderer = await page.evaluate(() => { const gl = window.__scene && window.__scene.gl; const e = gl && gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : null; });
   const files = Object.entries(bytes).map(([id, b]) => [urls[id], b]).filter(([u]) => u);
-  results[name] = { tti_ms: tti, renderer, tour: samples, explore: ex, files, total_bytes: files.reduce((a, [, b]) => a + b, 0) };
+  results[name] = { tti_ms: tti, renderer, bench_columns: bench, bench_extruded: benchFlat, files, total_bytes: files.reduce((a, [, b]) => a + b, 0) };
   await page.close();
 }
 await browser.close();
 fs.writeFileSync(`${out}/measure.json`, JSON.stringify(results, null, 1));
 for (const [k, r] of Object.entries(results)) {
-  const med = (a) => { const v = a.map((s) => s.fps).filter((x) => x > 0).sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
-  console.log(k, 'tti', r.tti_ms, 'ms; bytes', r.total_bytes, '; tour median fps', med(r.tour.slice(2)), '; explore median fps', med(r.explore), '; renderer', r.renderer);
+  console.log(k, 'tti', r.tti_ms, 'ms; bytes', r.total_bytes, '; frame cost (columns)', JSON.stringify(r.bench_columns), '; (extruded)', JSON.stringify(r.bench_extruded));
 }

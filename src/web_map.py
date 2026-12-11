@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from pathlib import Path
 
 import folium
@@ -75,11 +76,30 @@ def tract_tip(r) -> str:
     ])
 
 
+def scene_is_real() -> bool:
+    """Link the 3D view only when its scene was built from this project's export,
+    not the renderer's placeholder values."""
+    import gzip
+    import struct
+    scene = DOCS / "3d" / "data" / "scene.bin.gz"
+    if not (DOCS / "3d" / "index.html").exists() or not scene.exists():
+        return False
+    raw = gzip.decompress(scene.read_bytes())
+    if raw[:4] != b"NWA3":
+        return False
+    (n,) = struct.unpack("<I", raw[4:8])
+    return not json.loads(raw[8:8 + n]).get("meta", {}).get("placeholder", True)
+
+
 def main() -> Path:
     DOCS.mkdir(exist_ok=True)
     web_figures()
     s = json.loads((ROOT / "outputs" / "summary.json").read_text())
     t, ss = s["tracts"], s["site_selection"]
+    nc = s.get("network_comparison")
+    drive_p = (f"<p>On real roads the gap is wider: driving distance is a median {nc['median_drive_to_straight_ratio']:.2f} "
+               f"times the straight line, and the same USDA rules applied to driving distance flag "
+               f"{nc['low_access_units_drive']} tracts instead of {t['low_access_units']}.</p>") if nc else ""
     tracts = load("tracts_access", 0.0004)
     bgs = load("blockgroups_access", 0.0003)
     stores = load("grocery_stores")
@@ -169,7 +189,7 @@ def main() -> Path:
                    f"<td>{int(r['nocar_hh']):,}</td><td>{int(r['pov_pop']):,}</td><td>{r['store_mi']:.1f}</td></tr>"
                    for _, r in sites.iterrows())
     link3d = ('\n      <p><a href="3d/">See the same data in 3D &rarr;</a></p>'
-              if (DOCS / "3d" / "index.html").exists() else "")
+              if scene_is_real() else "")
     figs = "".join(f'<a href="img/{n.replace(".png", ".jpg")}"><img src="img/{n.replace(".png", ".jpg")}" '
                    f'alt="{alt}" loading="lazy"></a>' for n, alt in FIGS)
     page = f"""
@@ -234,14 +254,17 @@ def main() -> Path:
          {t['median_dist_mi_pop_weighted']:.1f} miles of one. <b>{t['low_access_units']} of {t['units']}</b> tracts are
          low access by the USDA rule (at least 500 people, or a third of the tract, beyond 1 mile in town or 10 miles in
          the country). <b>{t['lila_units']}</b> are also low income ({t['lila_pop']:,} residents), and
-         <b>{t['veh_flag_units']}</b> have 100 or more households without a car living more than half a mile from a
-         store.</p>
+         <b>{t['veh_flag_units']}</b> have an estimated 100 or more households without a car living more than half a
+         mile from a store ({t['veh_flag_units'] - t['veh_flag_units_uncertain']} clear,
+         {t['veh_flag_units_uncertain']} uncertain within the survey margin of error).</p>
+      {drive_p}
       <h3>Top 10 candidate sites for a new store</h3>
       <table><thead><tr><th>Rank</th><th>Area</th><th>New residents reached</th><th>No-car households</th>
         <th>Below poverty</th><th>Nearest store today (mi)</th></tr></thead><tbody>{rows}</tbody></table>
       <p>Together the ten sites would bring <b>{ss['top10_pop_served']:,}</b> residents who now live beyond the
          cutoff within a mile of a store, including {ss['top10_nocar_hh']:,} households without a car.</p>
-      <p class="src">Each site counts only people that a higher-ranked site doesn't already reach. Ranks follow need:
+      <p class="src">Method: a need-weighted greedy heuristic for the maximal covering location problem (Church &amp;
+         ReVelle 1974). Each site counts only people that a higher-ranked site doesn't already reach. Ranks follow need:
          a resident counts 1, a resident below poverty 1 more, a household without a car 2 more. Population-only
          scoring picks the same {ss['same_sites_if_population_only_weights']} locations.</p>
       <h3>Print maps</h3>
@@ -272,6 +295,10 @@ def main() -> Path:
         "<title>Grocery & Retail Access in Northwest Arkansas</title>"))
     out = DOCS / "index.html"
     m.save(str(out))
+    # folium names every element with a random uuid; renumber them so rebuilds diff cleanly
+    text, ids = out.read_text(encoding="utf-8"), {}
+    text = re.sub(r"_[0-9a-f]{32}\b", lambda mo: ids.setdefault(mo.group(0), f"_{len(ids):04d}"), text)
+    out.write_text(text, encoding="utf-8")
     return out
 
 

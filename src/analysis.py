@@ -29,6 +29,7 @@ Everything is written to data/processed/ and outputs/.
 from __future__ import annotations
 
 import json
+import os
 import re
 import zipfile
 from pathlib import Path
@@ -44,6 +45,8 @@ OUT = ROOT / "outputs"
 
 COUNTIES = {"05007": "Benton", "05143": "Washington"}
 STATE_GEO, METRO_GEO = "0400000US05", "310M700US22220"  # Arkansas; Fayetteville-Springdale-Rogers MSA
+# Fixed GeoPackage timestamp so rebuilds are byte-stable (GDAL stamps last_change otherwise)
+os.environ.setdefault("OGR_CURRENT_DATE", "2026-12-11T00:00:00Z")
 WGS84 = "EPSG:4326"
 PROJ = "EPSG:3433"  # NAD83 / Arkansas North (ftUS): the local standard
 FT_PER_MI = 5280.0
@@ -323,6 +326,108 @@ def select_sites(bg: gpd.GeoDataFrame, cand: gpd.GeoDataFrame,
     return sites
 
 # --------------------------------------------------------------------------
+# Comparisons: road-network distance, Huff gravity check, equity weighting
+# --------------------------------------------------------------------------
+
+def add_drive_distance(t: gpd.GeoDataFrame, b: gpd.GeoDataFrame, st: gpd.GeoDataFrame) -> dict | None:
+    """Driving distance over the OSM road network, as a comparison column.
+    The USDA rules are rerun on it; the headline numbers stay straight-line."""
+    import network
+    if not network.SNAP.exists():
+        return None
+    net = network.DriveNetwork()
+    t["dist_drive_mi"] = net.nearest_store_miles(t.pw_x.values, t.pw_y.values, st)
+    b["dist_drive_mi"] = net.nearest_store_miles(b.pw_x.values, b.pw_y.values, st)
+    b["beyond_drive"] = b["dist_drive_mi"] > b["thresh_mi"]
+    far = b[b["beyond_drive"]].groupby("tract")["pop"].sum()
+    t["la_pop_drive"] = t["GEOID"].map(far).fillna(0).astype(int)
+    share = (t["la_pop_drive"] / t["pop"]).where(t["pop"] > 0, 0)
+    t["low_access_drive"] = (t["la_pop_drive"] >= LA_MIN_POP) | (share >= LA_MIN_SHARE)
+    ok = b["dist_mi"] > 0.05
+    ratio = weighted_median(b.loc[ok, "dist_drive_mi"] / b.loc[ok, "dist_mi"], b.loc[ok, "pop"])
+    pop = int(t["pop"].sum())
+    pb = int(b.loc[b["beyond_drive"], "pop"].sum())
+    return {
+        "method": "OSMnx drive network, two-way, shortest path from the population-weighted centroid",
+        "network_nodes": int(net.g.number_of_nodes()),
+        "median_drive_to_straight_ratio": round(ratio, 2),
+        "median_dist_drive_mi_pop_weighted": round(weighted_median(t["dist_drive_mi"], t["pop"]), 2),
+        "pop_beyond_cutoff_drive": pb,
+        "pop_beyond_cutoff_drive_share": round(pb / pop, 3),
+        "low_access_units_drive": int(t["low_access_drive"].sum()),
+        "low_access_both": int((t["low_access"] & t["low_access_drive"]).sum()),
+        "low_access_straight_only": int((t["low_access"] & ~t["low_access_drive"]).sum()),
+        "low_access_drive_only": int((~t["low_access"] & t["low_access_drive"]).sum()),
+        "lila_units_drive": int((t["low_access_drive"] & t["low_income"]).sum()),
+    }
+
+
+HUFF_ATTRACT = {"supercenter": 2.0, "supermarket": 1.0, "warehouse club": 1.5,
+                "general merchandise w/ grocery": 0.5, "new site": 1.0}
+
+
+def store_attract(st: gpd.GeoDataFrame) -> np.ndarray:
+    sup = st["name"].fillna("").str.contains("Supercenter", case=False)
+    return np.where(sup, HUFF_ATTRACT["supercenter"], st["store_type"].map(HUFF_ATTRACT).fillna(1.0).values)
+
+
+def huff_check(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame,
+               betas=(1.5, 2.0), top: int = 3) -> dict:
+    """Uncalibrated Huff (1963) gravity check: if each top site opened alone, what
+    share of the region's grocery trips might it draw, and from which stores?
+    P(i shops at j) = A_j d_ij^-b / sum_k A_k d_ik^-b, straight-line miles (floor 0.25)."""
+    dem = b[b["pop"] > 0]
+    w = dem["pop"].values.astype(float)
+    a = store_attract(st)
+    d = np.hypot(dem.pw_x.values[:, None] - st.geometry.x.values,
+                 dem.pw_y.values[:, None] - st.geometry.y.values) / FT_PER_MI
+    d = np.maximum(d, 0.25)
+    out = {"attractiveness": HUFF_ATTRACT, "distance": "straight-line miles, floor 0.25",
+           "note": "Uncalibrated: decay and attractiveness are assumptions, not fitted to sales or visits.",
+           "sites": []}
+    for r in sites.sort_values("rank").head(top).itertuples():
+        ds = np.maximum(np.hypot(dem.pw_x.values - r.geometry.x, dem.pw_y.values - r.geometry.y) / FT_PER_MI, 0.25)
+        row = {"rank": int(r.rank), "place": r.place}
+        for beta in betas:
+            u = a * d ** -beta
+            us = HUFF_ATTRACT["new site"] * ds ** -beta
+            before = u / u.sum(axis=1, keepdims=True)
+            tot = u.sum(axis=1) + us
+            p_new = us / tot
+            after = u / tot[:, None]
+            drawn = (w[:, None] * (before - after)).sum(axis=0)
+            order = np.argsort(drawn)[::-1][:3]
+            row[f"beta_{beta}"] = {
+                "expected_shoppers": int(round((w * p_new).sum())),
+                "share_of_region": round(float((w * p_new).sum() / w.sum()), 4),
+                "top_sources": [{"store": st["name"].iloc[j], "city": st["city"].iloc[j] or "",
+                                 "shoppers_drawn": int(round(drawn[j]))} for j in order],
+            }
+        out["sites"].append(row)
+    return out
+
+
+def equity_comparison(sites: gpd.GeoDataFrame, sites_pop: gpd.GeoDataFrame, b: gpd.GeoDataFrame) -> dict:
+    """Need-weighted vs population-only greedy picks, and who the picks reach."""
+    rank_need = dict(zip(sites["cand_id"], sites["rank"]))
+    rank_pop = dict(zip(sites_pop["cand_id"], sites_pop["rank"]))
+    common = set(rank_need) & set(rank_pop)
+    pov = b["pov_pop"].sum() / b["pov_univ"].sum()
+    nocar = b["nocar_hh"].sum() / b["hh"].sum()
+    beyond = b[b["beyond"]]
+    return {
+        "same_locations": len(common),
+        "top5_same_locations": len(set(sites.head(5)["cand_id"]) & set(sites_pop.head(5)["cand_id"])),
+        "sites_ranked_differently": int(sum(rank_need[c] != rank_pop[c] for c in common)),
+        "pop_only_top10_pop_served": int(sites_pop["pop_served"].sum()),
+        "need_top10_pov_share": round(float(sites["pov_pop"].sum() / sites["pop_served"].sum()), 3),
+        "region_pov_share": round(float(pov), 3),
+        "beyond_cutoff_pov_share": round(float(beyond["pov_pop"].sum() / beyond["pov_univ"].sum()), 3),
+        "need_top10_nocar_per_1000": round(float(1000 * sites["nocar_hh"].sum() / sites["pop_served"].sum()), 1),
+        "region_nocar_hh_share": round(float(nocar), 3),
+    }
+
+# --------------------------------------------------------------------------
 # Optional USDA check
 # --------------------------------------------------------------------------
 
@@ -368,6 +473,7 @@ def run() -> dict:
     med = comparison_medians(acs)
     st, store_stats = stores()
     tracts, bgs = access(areas("tract", acs), areas("bg", acs), st, med)
+    drive = add_drive_distance(tracts, bgs, st)
 
     study = tracts.dissolve(by="county", as_index=False)[["county", "geometry"]]
     places = gpd.read_file(RAW / "tiger" / "tl_2024_05_place.zip").to_crs(PROJ)
@@ -384,6 +490,11 @@ def run() -> dict:
 
     summary = build_summary(tracts, bgs, st_in, store_stats, county, med, sites, sites_popnly, len(cand))
     summary["usda_check"] = usda_check()
+    summary["network_comparison"] = drive
+    summary["huff_check"] = huff_check(bgs, st, sites)
+    summary["site_selection"]["method"] = ("Greedy heuristic for the maximal covering location problem "
+                                           "(Church & ReVelle 1974), need-weighted")
+    summary["site_selection"]["equity_comparison"] = equity_comparison(sites, sites_popnly, bgs)
 
     tract_cols = [c for c in tracts.columns if c not in ("pw_x", "pw_y")]
     bg_cols = [c for c in bgs.columns if c not in ("pw_x", "pw_y", "pop_moe")]
@@ -437,7 +548,7 @@ def build_summary(t, b, st, store_stats, county, med, sites, sites_pop, n_cand) 
         "lila_pop_beyond_cutoff": int(lila["la_pop"].sum()),
         "veh_flag_units": int(t["veh_flag"].sum()),
         "veh_flag_units_uncertain": int(t["veh_uncert"].sum()),
-        "veh_possible_units": int(t["veh_possible"].sum()),
+        "veh_near_miss_units": int(t["veh_possible"].sum()),
         "nocar_hh_total": int(t["nocar_hh"].sum()),
         "nocar_hh_beyond_half_mile": int(t["nocar_far"].sum()),
         "nocar_hh_in_low_access_tracts": int(la["nocar_hh"].sum()),

@@ -9,7 +9,9 @@
 Every number is copied from the analysis layers in outputs/nwa_retail_access.gpkg;
 nothing is recomputed here.
 """
+import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
 
 import geopandas as gpd
@@ -52,8 +54,12 @@ def build() -> Path:
                 "dist_mi": _num(r.dist_mi, 2), "dist_class": dist_class(r.dist_mi),
                 "near_store": r.near_store, "thresh_mi": _num(r.thresh_mi, 1),
                 "urban": bool(r.urban), "low_income": bool(r.low_income),
-                "low_access": bool(r.low_access), "lila": bool(r.lila), "veh_flag": bool(r.veh_flag),
+                "low_access": bool(r.low_access), "la_uncert": bool(r.la_uncert), "lila": bool(r.lila),
+                "veh_flag": bool(r.veh_flag), "veh_uncert": bool(r.veh_uncert), "veh_possible": bool(r.veh_possible),
+                "nocar_far": _num(r.nocar_far), "nocar_far_moe": _num(r.nocar_far_moe, 0),
                 "la_pop": _num(r.la_pop), "la_share": _num(r.la_share, 3),
+                "dist_drive_mi": _num(getattr(r, "dist_drive_mi", None), 2),
+                "low_access_drive": bool(getattr(r, "low_access_drive", False)),
                 "cx": round(r.pw_lon, 6), "cy": round(r.pw_lat, 6),
             },
         })
@@ -95,6 +101,9 @@ def build() -> Path:
                          "osm_retrieved": osm_date},
             "headline": summary["block_groups"] if "block_groups" in summary else {},
             "crs": "EPSG:4326",
+            "summary_sha256": hashlib.sha256((ROOT / "outputs" / "summary.json").read_bytes()).hexdigest()[:12],
+            "built": datetime.now().isoformat(timespec="seconds"),
+            "stats": "outputs/summary.json (same source as the README and the 2D map)",
             "built_from": "outputs/nwa_retail_access.gpkg",
         },
         "tracts": {"type": "FeatureCollection", "features": feats},

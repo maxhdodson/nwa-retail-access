@@ -1,21 +1,25 @@
 // 2D fallback (SVG, no WebGL) + the accessible data tables used by both views.
-import { CLASS_COLORS, CLASS_LABELS, CAND_COLOR, eachRun, fmt } from './data.js';
+import { CLASS_COLORS, CAND_COLOR, eachRun, fmt } from './data.js';
 
 const Q = 32767;
 const P = (v) => (v / Q * 500 + 500).toFixed(1);       // x -> 0..1000
 const PY = (v) => (500 - v / Q * 500).toFixed(1);      // y (north up)
 
 export function tractTip(t, meta) {
+  const flags = [t.low_access && 'Low access (USDA rule)', t.lila && 'Low income & low access', t.veh_flag && ('Vehicle flag' + (t.veh_uncert ? ' (uncertain)' : ''))].filter(Boolean);
   return `<b>Tract ${t.name}, ${t.county} County</b>` +
     `<span class="mono">${fmt.mi(t.dist_mi)}</span> to nearest grocery<br>` +
     `Population <span class="mono">${fmt.int(t.pop)}</span> · Median household income <span class="mono">${fmt.usd(t.med_hhinc)}</span><br>` +
-    `<span class="muted">${meta.metric_label}: <span class="mono">${t.metric == null ? 'No data' : (+t.metric).toLocaleString('en-US')}</span></span>`;
+    `${meta.metric_label}: <span class="mono">${t.metric == null ? 'No data' : fmt.int(t.metric)}</span>` +
+    (t.m2 != null ? `<br>${meta.metric2_label}: <span class="mono">${fmt.int(t.m2)}</span>` : '') +
+    (flags.length ? `<br><span class="flag">${flags.join(' · ')}</span>` : '');
 }
 
 export function candTip(c) {
-  const rows = [`<b>#${c.rank} · ${c.area}</b>`];
-  if (c.score != null) rows.push(`Score <span class="mono">${c.score}</span>${c.score_def ? ' <span class="muted">(' + c.score_def + ')</span>' : ''}`);
-  if (c.pop_served != null) rows.push(`People served <span class="mono">${fmt.int(c.pop_served)}</span>`);
+  const rows = [`<b>Candidate site #${c.rank} · ${c.area}</b>`];
+  if (c.pop_served != null) rows.push(`People newly within 1 mile <span class="mono">${fmt.int(c.pop_served)}</span>`);
+  if (c.nocar_hh_served != null) rows.push(`Of them, households without a car <span class="mono">${fmt.int(c.nocar_hh_served)}</span>`);
+  if (c.score != null) rows.push(`Score <span class="mono">${fmt.int(c.score)}</span>`);
   if (c.nearest_store) rows.push(`Nearest store today: ${c.nearest_store}${c.nearest_mi != null ? ' (' + fmt.mi(c.nearest_mi) + ')' : ''}`);
   if (c.why) rows.push(`<span class="muted">${c.why}</span>`);
   return rows.join('<br>');
@@ -83,7 +87,7 @@ export function renderFlat(host, doc, { onTract } = {}) {
   eachRun(g.isl_len, (s, n) => { isl += ringsPath(g.isl_pos, s, n); });
   svg.appendChild(svgEl('path', { d: isl, fill: 'none', stroke: '#1f2937', 'stroke-width': 1.4, 'pointer-events': 'none' }));
   // stores
-  for (const st of doc.stores) svg.appendChild(svgEl('circle', { cx: P(st.x * Q), cy: PY(st.y * Q), r: 3.2, fill: '#1f2937', stroke: '#fff', 'stroke-width': 1.2, 'pointer-events': 'none' }));
+  for (const st of doc.stores) if (st.in !== 0) svg.appendChild(svgEl('circle', { cx: P(st.x * Q), cy: PY(st.y * Q), r: 3.2, fill: '#1f2937', stroke: '#fff', 'stroke-width': 1.2, 'pointer-events': 'none' }));
   // cities
   for (const c of doc.cities) {
     const t = svgEl('text', { x: P(c.x * Q), y: PY(c.y * Q), class: 'city' }); t.textContent = c.name; svg.appendChild(t);
@@ -101,28 +105,38 @@ export function renderFlat(host, doc, { onTract } = {}) {
     gg.addEventListener('pointerleave', () => { tip.hidden = true; });
     svg.appendChild(gg);
   }
+  // fit the view box to the two counties
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < g.isl_pos.length; i += 2) {
+    const x = +P(g.isl_pos[i]), y = +PY(g.isl_pos[i + 1]);
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  svg.setAttribute('viewBox', `${x0 - 12} ${y0 - 12} ${x1 - x0 + 24} ${y1 - y0 + 24}`);
   host.prepend(svg);
   return svg;
 }
 
 // Accessible tables: every tract and every candidate site, sortable.
 export function renderTables(host, doc, { onTract, onCand } = {}) {
+  const CLASS_LABELS = doc.meta.class_labels;
   const cols = [
     ['name', 'Tract', t => t.name], ['county', 'County', t => t.county],
     ['dist_mi', 'Miles to grocery', t => t.dist_mi == null ? '—' : t.dist_mi.toFixed(1)],
     ['cls', 'Class', t => CLASS_LABELS[t.cls]],
     ['pop', 'Population', t => fmt.int(t.pop)], ['hh_noveh', 'No-vehicle households', t => fmt.int(t.hh_noveh)],
     ['med_hhinc', 'Median household income', t => fmt.usd(t.med_hhinc)],
-    ['metric', doc.meta.metric_label, t => t.metric == null ? '—' : (+t.metric).toLocaleString('en-US')],
+    ['metric', doc.meta.metric_label, t => t.metric == null ? '—' : fmt.int(t.metric)],
+    ...(doc.meta.metric2_label ? [['m2', doc.meta.metric2_label, t => t.m2 == null ? '—' : fmt.int(t.m2)]] : []),
+    ['low_access', 'Low access', t => t.low_access == null ? '—' : t.low_access ? 'Yes' : 'No'],
   ];
   let sortKey = 'metric', dir = -1;
   const wrap = document.createElement('div');
   const ct = document.createElement('table');
-  ct.innerHTML = `<caption>Candidate store sites (ranked)</caption><thead><tr><th scope="col">Rank</th><th scope="col">Area</th><th scope="col">Score</th><th scope="col">People served</th><th scope="col">Why</th></tr></thead>`;
+  ct.innerHTML = `<caption>Candidate store sites (ranked)</caption><thead><tr><th scope="col">Rank</th><th scope="col">Area</th><th scope="col">People newly within 1 mile</th><th scope="col">Households without a car</th><th scope="col">Score</th><th scope="col">Why</th></tr></thead>`;
   const cb = ct.createTBody();
   for (const c of doc.candidates) {
     const r = cb.insertRow();
-    r.innerHTML = `<td><button type="button" class="linkish">#${c.rank}</button></td><td>${c.area}</td><td class="mono">${c.score ?? '—'}</td><td class="mono">${fmt.int(c.pop_served)}</td><td>${c.why || ''}</td>`;
+    r.innerHTML = `<td><button type="button" class="linkish">#${c.rank}</button></td><td>${c.area}</td><td class="mono">${fmt.int(c.pop_served)}</td><td class="mono">${c.nocar_hh_served == null ? '—' : fmt.int(c.nocar_hh_served)}</td><td class="mono">${c.score == null ? '—' : fmt.int(c.score)}</td><td>${c.why || ''}</td>`;
     r.querySelector('button').onclick = () => onCand && onCand(c);
   }
   const tt = document.createElement('table');
@@ -147,12 +161,14 @@ export function renderTables(host, doc, { onTract, onCand } = {}) {
       cols.forEach(([k, , f], i) => {
         const td = r.insertCell();
         if (i === 0) { const b = document.createElement('button'); b.type = 'button'; b.className = 'linkish'; b.textContent = f(t); b.onclick = () => onTract && onTract(t); td.appendChild(b); }
-        else { td.textContent = f(t); if (i > 1 && i !== 3) td.className = 'mono'; }
+        else { td.textContent = f(t); if (i > 1 && i !== 3 && k !== 'low_access') td.className = 'mono'; }
       });
       if (t.cls) r.cells[3].insertAdjacentHTML('afterbegin', `<i class="sw" style="background:${CLASS_COLORS[t.cls]}"></i>`);
     }
   };
   draw();
-  wrap.append(ct, tt);
+  const note = document.createElement('p'); note.className = 'muted';
+  note.textContent = [doc.meta.score_def && 'Score: ' + doc.meta.score_def, 'Distance: ' + doc.meta.distance_method, doc.meta.metric_label + ': ' + doc.meta.metric_def, doc.meta.sources].filter(Boolean).join(' ');
+  wrap.append(ct, tt, note);
   host.appendChild(wrap);
 }

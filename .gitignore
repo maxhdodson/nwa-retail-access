@@ -11,3 +11,4 @@ data/processed/
 helpers/
 # 3D build cache
 scripts/3d/.cache/
+data/raw/osm/.osmnx_cache/
