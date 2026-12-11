@@ -580,6 +580,22 @@ export async function mount(container, opts = {}) {
     return [x, y, o[2] + d[2] * hi];
   }
   // keep the world point `a` under screen point (cx, cy)
+  // phones: a selected site or project that lands under the page's bottom sheet (or the top controls) slides into the free band
+  function frameSel() {
+    if (!sel || !small() || sel.type === 'tract') return;
+    let x, y, z;
+    if (sel.type === 'site') { const i = byRank.get(+sel.rank); if (i == null) return; const c = cands[i]; x = c.x; y = c.y; z = scene.surfaceAt(c.tract || 0, x, y); }
+    else { const q = pipe.find((q) => q.x.id === sel.id); if (!q) return; x = q.px; y = q.py; z = scene.groundZ(x, y); }
+    const W = canvas.clientWidth, Hc = canvas.clientHeight;
+    const peek = parseFloat(getComputedStyle(container).getPropertyValue('--peek')) || 0;
+    const top = 120, bottom = Hc - peek - 40;   // the ring with its chip (~60 px above it) stays clear of both
+    cam.update(W / Math.max(1, Hc));
+    const p = project(cam.vp, x, y, z, W, Hc);
+    if (p && p[1] >= top && p[1] <= bottom && p[0] > 20 && p[0] < W - 20) return;
+    if (bottom - top < 60) return;   // sheet raised: no room to show it
+    keepUnder([x, y, z], W / 2, (top + bottom) / 2);
+    kick();
+  }
   function keepUnder(a, cx, cy) {
     cam.update(canvas.clientWidth / Math.max(1, canvas.clientHeight));
     const p = groundAt(cx, cy, a[2]);
@@ -857,7 +873,7 @@ export async function mount(container, opts = {}) {
   // the intro (direct ?view=3d loads only) lands on the same place the 2D map shows
   if (opts.intro && !reduced && !PERF) { intro = true; S.fade = 0; introT0 = performance.now() / 1000 + 0.05; cam.set(V.intro0); }
   applySel(opts.selected || null);
-  if (opts.selected) { const v = viewFor(opts.selected); if (v) cam.set(v); }
+  if (opts.selected) { const v = viewFor(opts.selected); if (v) cam.set(v); frameSel(); }
   canvas.setAttribute('aria-label', '3D model of Benton and Washington counties. Census tracts are colored by miles to the nearest grocery store and raised by need. Drag to rotate, Shift + drag to pan, scroll to zoom; with the map focused, arrow keys rotate, W A S D pan, plus and minus zoom, R resets. The same data is in the panel and the data table.');
   kick();
   // sharper elevation later, on capable desktops
@@ -884,7 +900,7 @@ export async function mount(container, opts = {}) {
 
   const handle = {
     legendHTML: legendHTML(),
-    select(s) { applySel(s); },
+    select(s) { applySel(s); if (!camAnim) frameSel(); },
     flyTo(s, ins) { stopAuto(); applySel(s); const v = viewFor(s); if (v) flyTo(withInset(v, ins)); },
     // the page moved in 2D while 3D was paused: put the camera over the same place, keeping its angle
     setView(view) {
