@@ -345,7 +345,12 @@
                         white-space:normal;font-variant-numeric:tabular-nums}
       .leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before,.leaflet-tooltip-bottom:before{display:none}
       .muted{color:var(--gray2)}
-      .panel{position:absolute;z-index:1000;padding:14px 16px}
+      /* panels sit above markers (600) but below tooltips (650) and popups (700) */
+      .panel{position:absolute;z-index:640;padding:14px 16px}
+      .leaflet-tooltip{opacity:1!important}
+      .chip{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--sun);color:var(--navy);
+             border:2px solid var(--navy);box-sizing:border-box;font:700 11px/18px var(--text);text-align:center;
+             font-variant-numeric:tabular-nums}
       .title{top:12px;left:12px;max-width:372px}
       .title summary{list-style:none;cursor:pointer} .title summary::-webkit-details-marker{display:none}
       .title h1{font:700 19px/1.15 var(--display);letter-spacing:-.02em;margin:0;display:inline;color:var(--navy)}
@@ -405,7 +410,7 @@
       @media (max-width:640px){
         .title{right:58px;max-width:none;padding:10px 12px} .title h1{font-size:16px}
         .legend{display:none;bottom:76px} .legend.show{display:block}
-        .legend-btn{display:block;position:absolute;z-index:1000;bottom:24px;left:12px;min-height:44px;padding:0 18px;
+        .legend-btn{display:block;position:absolute;z-index:640;bottom:24px;left:12px;min-height:44px;padding:0 18px;
                      border-radius:22px;font:600 14px var(--text);color:var(--navy);cursor:pointer}
         main{padding:20px 16px 40px}
         main table{font-size:12px} main th,main td{padding:5px 4px}
@@ -453,7 +458,7 @@
       <p>On real roads the gap is wider: driving distance is a median 1.52 times the straight line, and the same USDA rules applied to driving distance flag 72 tracts instead of 45.</p>
       <h3>Top 10 candidate sites for a new store</h3>
       <table><thead><tr><th>Rank</th><th>Area</th><th>New residents reached</th><th>No-car households</th>
-        <th>Below poverty</th><th>Nearest store today (mi)</th></tr></thead><tbody><tr><td>1</td><td>Bentonville</td><td>12,718</td><td>137</td><td>434</td><td>1.8</td></tr><tr><td>2</td><td>Rogers</td><td>11,976</td><td>26</td><td>232</td><td>1.2</td></tr><tr><td>3</td><td>Springdale</td><td>8,243</td><td>123</td><td>1,246</td><td>1.6</td></tr><tr><td>4</td><td>Springdale</td><td>7,566</td><td>107</td><td>1,694</td><td>1.7</td></tr><tr><td>5</td><td>Springdale</td><td>6,160</td><td>85</td><td>1,205</td><td>0.9</td></tr><tr><td>6</td><td>Rogers</td><td>6,720</td><td>60</td><td>681</td><td>1.1</td></tr><tr><td>7</td><td>Rogers</td><td>6,168</td><td>111</td><td>772</td><td>1.2</td></tr><tr><td>8</td><td>Rogers</td><td>5,651</td><td>56</td><td>193</td><td>1.8</td></tr><tr><td>9</td><td>Fayetteville</td><td>5,669</td><td>45</td><td>61</td><td>1.4</td></tr><tr><td>10</td><td>Bella Vista</td><td>5,606</td><td>0</td><td>172</td><td>2.0</td></tr></tbody></table>
+        <th>Below poverty</th><th>Nearest store today (mi)</th></tr></thead><tbody><tr><td><span class="chip">1</span></td><td>Bentonville</td><td>12,718</td><td>137</td><td>434</td><td>1.8</td></tr><tr><td><span class="chip">2</span></td><td>Rogers</td><td>11,976</td><td>26</td><td>232</td><td>1.2</td></tr><tr><td><span class="chip">3</span></td><td>Springdale</td><td>8,243</td><td>123</td><td>1,246</td><td>1.6</td></tr><tr><td><span class="chip">4</span></td><td>Springdale</td><td>7,566</td><td>107</td><td>1,694</td><td>1.7</td></tr><tr><td><span class="chip">5</span></td><td>Springdale</td><td>6,160</td><td>85</td><td>1,205</td><td>0.9</td></tr><tr><td><span class="chip">6</span></td><td>Rogers</td><td>6,720</td><td>60</td><td>681</td><td>1.1</td></tr><tr><td><span class="chip">7</span></td><td>Rogers</td><td>6,168</td><td>111</td><td>772</td><td>1.2</td></tr><tr><td><span class="chip">8</span></td><td>Rogers</td><td>5,651</td><td>56</td><td>193</td><td>1.8</td></tr><tr><td><span class="chip">9</span></td><td>Fayetteville</td><td>5,669</td><td>45</td><td>61</td><td>1.4</td></tr><tr><td><span class="chip">10</span></td><td>Bella Vista</td><td>5,606</td><td>0</td><td>172</td><td>2.0</td></tr></tbody></table>
       <p>Together the ten sites would bring <b>76,477</b> residents who now live beyond the
          cutoff within a mile of a store, including 750 households without a car.</p>
       <p class="src">Method: a need-weighted greedy heuristic for the maximal covering location problem (Church &amp;
@@ -487,7 +492,8 @@
           c.classList.remove('has-popup'); if (wasOpen) title.open = true; });
         map.invalidateSize();
         // keep the north-west corner clear of the title box on wide screens
-        var left = window.innerWidth >= 900 ? c.querySelector('.title').offsetWidth + 24 : 12;
+        var card = c.querySelector('.title');
+        var left = window.innerWidth > 640 && card.open ? card.offsetWidth + 24 : 12;
         map.fitBounds([[35.750327, -94.617857], [36.499749, -93.814885]],
                       {paddingTopLeft: [left, 12], paddingBottomRight: [12, 12]});
       });
@@ -855,7 +861,7 @@
     
             circle_marker_0008.bindTooltip(
                 `<div>
-                     <b>The Fresh Market</b><br>supermarket<br>Rogers
+                     <b>The Fresh Market</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -871,7 +877,7 @@
     
             circle_marker_0009.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Gentry
+                     <b>Harps</b><br>Supermarket<br>Gentry
                  </div>`,
                 {
   "sticky": true,
@@ -887,7 +893,7 @@
     
             circle_marker_0010.bindTooltip(
                 `<div>
-                     <b>Aldi</b><br>supermarket<br>Springdale
+                     <b>Aldi</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -903,7 +909,7 @@
     
             circle_marker_0011.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Rogers
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -919,7 +925,7 @@
     
             circle_marker_0012.bindTooltip(
                 `<div>
-                     <b>Whole Foods Market</b><br>supermarket<br>Rogers
+                     <b>Whole Foods Market</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -935,7 +941,7 @@
     
             circle_marker_0013.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Bentonville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -951,7 +957,7 @@
     
             circle_marker_0014.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Seligman
+                     <b>Harps</b><br>Supermarket<br>Seligman
                  </div>`,
                 {
   "sticky": true,
@@ -967,7 +973,7 @@
     
             circle_marker_0015.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Rogers
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -983,7 +989,7 @@
     
             circle_marker_0016.bindTooltip(
                 `<div>
-                     <b>Target</b><br>general merchandise w/ grocery<br>Fayetteville
+                     <b>Target</b><br>General merchandise w/ grocery<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -999,7 +1005,7 @@
     
             circle_marker_0017.bindTooltip(
                 `<div>
-                     <b>Natural Grocers</b><br>supermarket<br>Fayetteville
+                     <b>Natural Grocers</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1015,7 +1021,7 @@
     
             circle_marker_0018.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Centerton
+                     <b>Harps</b><br>Supermarket<br>Centerton
                  </div>`,
                 {
   "sticky": true,
@@ -1031,7 +1037,7 @@
     
             circle_marker_0019.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Huntsville
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Huntsville
                  </div>`,
                 {
   "sticky": true,
@@ -1047,7 +1053,7 @@
     
             circle_marker_0020.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Rogers
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1063,7 +1069,7 @@
     
             circle_marker_0021.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Rogers
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1079,7 +1085,7 @@
     
             circle_marker_0022.bindTooltip(
                 `<div>
-                     <b>Sam&#x27;s Club</b><br>warehouse club<br>Bentonville
+                     <b>Sam&#x27;s Club</b><br>Warehouse club<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1095,7 +1101,7 @@
     
             circle_marker_0023.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Bentonville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1111,7 +1117,7 @@
     
             circle_marker_0024.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Bentonville
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1127,7 +1133,7 @@
     
             circle_marker_0025.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Siloam Springs
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Siloam Springs
                  </div>`,
                 {
   "sticky": true,
@@ -1143,7 +1149,7 @@
     
             circle_marker_0026.bindTooltip(
                 `<div>
-                     <b>ALDI</b><br>supermarket<br>Siloam Springs
+                     <b>ALDI</b><br>Supermarket<br>Siloam Springs
                  </div>`,
                 {
   "sticky": true,
@@ -1159,7 +1165,7 @@
     
             circle_marker_0027.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Fayetteville
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1175,7 +1181,7 @@
     
             circle_marker_0028.bindTooltip(
                 `<div>
-                     <b>Target</b><br>general merchandise w/ grocery<br>Rogers
+                     <b>Target</b><br>General merchandise w/ grocery<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1191,7 +1197,7 @@
     
             circle_marker_0029.bindTooltip(
                 `<div>
-                     <b>Grocery Outlet</b><br>supermarket<br>outside the two counties
+                     <b>Grocery Outlet</b><br>Supermarket<br>outside the two counties
                  </div>`,
                 {
   "sticky": true,
@@ -1207,7 +1213,7 @@
     
             circle_marker_0030.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Bentonville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1223,7 +1229,7 @@
     
             circle_marker_0031.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Bentonville
+                     <b>Harps</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1239,7 +1245,7 @@
     
             circle_marker_0032.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Fayetteville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1255,7 +1261,7 @@
     
             circle_marker_0033.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Fayetteville
+                     <b>Harps</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1271,7 +1277,7 @@
     
             circle_marker_0034.bindTooltip(
                 `<div>
-                     <b>Whole Foods Market</b><br>supermarket<br>Fayetteville
+                     <b>Whole Foods Market</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1287,7 +1293,7 @@
     
             circle_marker_0035.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Rogers
+                     <b>Harps</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1303,7 +1309,7 @@
     
             circle_marker_0036.bindTooltip(
                 `<div>
-                     <b>Sam&#x27;s Club</b><br>warehouse club<br>Fayetteville
+                     <b>Sam&#x27;s Club</b><br>Warehouse club<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1319,7 +1325,7 @@
     
             circle_marker_0037.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Fayetteville
+                     <b>Harps</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1335,7 +1341,7 @@
     
             circle_marker_0038.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Fayetteville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1351,7 +1357,7 @@
     
             circle_marker_0039.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Bentonville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1367,7 +1373,7 @@
     
             circle_marker_0040.bindTooltip(
                 `<div>
-                     <b>ALDI</b><br>supermarket<br>Fayetteville
+                     <b>ALDI</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1383,7 +1389,7 @@
     
             circle_marker_0041.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Fayetteville
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1399,7 +1405,7 @@
     
             circle_marker_0042.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Siloam Springs
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Siloam Springs
                  </div>`,
                 {
   "sticky": true,
@@ -1415,7 +1421,7 @@
     
             circle_marker_0043.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Grove
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Grove
                  </div>`,
                 {
   "sticky": true,
@@ -1431,7 +1437,7 @@
     
             circle_marker_0044.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Bentonville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1447,7 +1453,7 @@
     
             circle_marker_0045.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Bentonville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1463,7 +1469,7 @@
     
             circle_marker_0046.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket
+                     <b>Harps</b><br>Supermarket
                  </div>`,
                 {
   "sticky": true,
@@ -1479,7 +1485,7 @@
     
             circle_marker_0047.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Farmington
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Farmington
                  </div>`,
                 {
   "sticky": true,
@@ -1495,7 +1501,7 @@
     
             circle_marker_0048.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Rogers
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1511,7 +1517,7 @@
     
             circle_marker_0049.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Pea Ridge
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Pea Ridge
                  </div>`,
                 {
   "sticky": true,
@@ -1527,7 +1533,7 @@
     
             circle_marker_0050.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Fayetteville
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1543,7 +1549,7 @@
     
             circle_marker_0051.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Springdale
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1559,7 +1565,7 @@
     
             circle_marker_0052.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Springdale
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1575,7 +1581,7 @@
     
             circle_marker_0053.bindTooltip(
                 `<div>
-                     <b>ALDI</b><br>supermarket<br>Springdale
+                     <b>ALDI</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1591,7 +1597,7 @@
     
             circle_marker_0054.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Springdale
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1607,7 +1613,7 @@
     
             circle_marker_0055.bindTooltip(
                 `<div>
-                     <b>Sam&#x27;s Club</b><br>warehouse club<br>Springdale
+                     <b>Sam&#x27;s Club</b><br>Warehouse club<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1623,7 +1629,7 @@
     
             circle_marker_0056.bindTooltip(
                 `<div>
-                     <b>Walmart Neighborhood Market</b><br>supermarket<br>Springdale
+                     <b>Walmart Neighborhood Market</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1639,7 +1645,7 @@
     
             circle_marker_0057.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>West Fork
+                     <b>Harps</b><br>Supermarket<br>West Fork
                  </div>`,
                 {
   "sticky": true,
@@ -1655,7 +1661,7 @@
     
             circle_marker_0058.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Pineville
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Pineville
                  </div>`,
                 {
   "sticky": true,
@@ -1671,7 +1677,7 @@
     
             circle_marker_0059.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Springdale
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1687,7 +1693,7 @@
     
             circle_marker_0060.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Springdale
+                     <b>Harps</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1703,7 +1709,7 @@
     
             circle_marker_0061.bindTooltip(
                 `<div>
-                     <b>Walmart Supercenter</b><br>supermarket<br>Stilwell
+                     <b>Walmart Supercenter</b><br>Supermarket<br>Stilwell
                  </div>`,
                 {
   "sticky": true,
@@ -1719,7 +1725,7 @@
     
             circle_marker_0062.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Springdale
+                     <b>Harps</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -1735,7 +1741,7 @@
     
             circle_marker_0063.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Lowell
+                     <b>Harps</b><br>Supermarket<br>Lowell
                  </div>`,
                 {
   "sticky": true,
@@ -1751,7 +1757,7 @@
     
             circle_marker_0064.bindTooltip(
                 `<div>
-                     <b>Aldi</b><br>supermarket<br>Rogers
+                     <b>Aldi</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1767,7 +1773,7 @@
     
             circle_marker_0065.bindTooltip(
                 `<div>
-                     <b>Aldi</b><br>supermarket<br>Bentonville
+                     <b>Aldi</b><br>Supermarket<br>Bentonville
                  </div>`,
                 {
   "sticky": true,
@@ -1783,7 +1789,7 @@
     
             circle_marker_0066.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Fayetteville
+                     <b>Harps</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -1799,7 +1805,7 @@
     
             circle_marker_0067.bindTooltip(
                 `<div>
-                     <b>Akin&#x27;s Natural Foods</b><br>supermarket<br>Rogers
+                     <b>Akin&#x27;s Natural Foods</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1815,7 +1821,7 @@
     
             circle_marker_0068.bindTooltip(
                 `<div>
-                     <b>Marvin&#x27;s Food Store</b><br>supermarket<br>Lowell
+                     <b>Marvin&#x27;s Food Store</b><br>Supermarket<br>Lowell
                  </div>`,
                 {
   "sticky": true,
@@ -1831,7 +1837,7 @@
     
             circle_marker_0069.bindTooltip(
                 `<div>
-                     <b>Encarnation Market</b><br>supermarket<br>Rogers
+                     <b>Encarnation Market</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1847,7 +1853,7 @@
     
             circle_marker_0070.bindTooltip(
                 `<div>
-                     <b>10 Box</b><br>supermarket<br>Rogers
+                     <b>10 Box</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1863,7 +1869,7 @@
     
             circle_marker_0071.bindTooltip(
                 `<div>
-                     <b>La Villita Supermercado</b><br>supermarket<br>Rogers
+                     <b>La Villita Supermercado</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1879,7 +1885,7 @@
     
             circle_marker_0072.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket
+                     <b>Harps</b><br>Supermarket
                  </div>`,
                 {
   "sticky": true,
@@ -1895,7 +1901,7 @@
     
             circle_marker_0073.bindTooltip(
                 `<div>
-                     <b>Harps Food Store</b><br>supermarket
+                     <b>Harps Food Store</b><br>Supermarket
                  </div>`,
                 {
   "sticky": true,
@@ -1911,7 +1917,7 @@
     
             circle_marker_0074.bindTooltip(
                 `<div>
-                     <b>Harter House</b><br>supermarket<br>outside the two counties
+                     <b>Harter House</b><br>Supermarket<br>outside the two counties
                  </div>`,
                 {
   "sticky": true,
@@ -1927,7 +1933,7 @@
     
             circle_marker_0075.bindTooltip(
                 `<div>
-                     <b>World Food</b><br>supermarket
+                     <b>World Food</b><br>Supermarket
                  </div>`,
                 {
   "sticky": true,
@@ -1943,7 +1949,7 @@
     
             circle_marker_0076.bindTooltip(
                 `<div>
-                     <b>Cook&#x27;s Natural Food Market</b><br>supermarket<br>Rogers
+                     <b>Cook&#x27;s Natural Food Market</b><br>Supermarket<br>Rogers
                  </div>`,
                 {
   "sticky": true,
@@ -1959,7 +1965,7 @@
     
             circle_marker_0077.bindTooltip(
                 `<div>
-                     <b>Allen&#x27;s Food Market</b><br>supermarket<br>Bella Vista
+                     <b>Allen&#x27;s Food Market</b><br>Supermarket<br>Bella Vista
                  </div>`,
                 {
   "sticky": true,
@@ -1975,7 +1981,7 @@
     
             circle_marker_0078.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Siloam Springs
+                     <b>Harps</b><br>Supermarket<br>Siloam Springs
                  </div>`,
                 {
   "sticky": true,
@@ -1991,7 +1997,7 @@
     
             circle_marker_0079.bindTooltip(
                 `<div>
-                     <b>Ozark Natural Foods</b><br>supermarket<br>Fayetteville
+                     <b>Ozark Natural Foods</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -2007,7 +2013,7 @@
     
             circle_marker_0080.bindTooltip(
                 `<div>
-                     <b>Harps</b><br>supermarket<br>Fayetteville
+                     <b>Harps</b><br>Supermarket<br>Fayetteville
                  </div>`,
                 {
   "sticky": true,
@@ -2023,7 +2029,7 @@
     
             circle_marker_0081.bindTooltip(
                 `<div>
-                     <b>Harp&#x27;s Food Store</b><br>supermarket<br>outside the two counties
+                     <b>Harp&#x27;s Food Store</b><br>Supermarket<br>outside the two counties
                  </div>`,
                 {
   "sticky": true,
@@ -2039,7 +2045,7 @@
     
             circle_marker_0082.bindTooltip(
                 `<div>
-                     <b>10Box Cost Plus</b><br>supermarket<br>Springdale
+                     <b>10Box Cost Plus</b><br>Supermarket<br>Springdale
                  </div>`,
                 {
   "sticky": true,
@@ -2055,7 +2061,7 @@
     
             circle_marker_0083.bindTooltip(
                 `<div>
-                     <b>Harp&#x27;s Grocery Store</b><br>supermarket
+                     <b>Harp&#x27;s Grocery Store</b><br>Supermarket
                  </div>`,
                 {
   "sticky": true,
@@ -2071,7 +2077,7 @@
     
             circle_marker_0084.bindTooltip(
                 `<div>
-                     <b>Hart&#x27;s Family Center</b><br>supermarket<br>outside the two counties
+                     <b>Hart&#x27;s Family Center</b><br>Supermarket<br>outside the two counties
                  </div>`,
                 {
   "sticky": true,
@@ -2087,7 +2093,7 @@
     
             circle_marker_0085.bindTooltip(
                 `<div>
-                     <b>(unnamed)</b><br>supermarket<br>Elkins
+                     <b>(unnamed)</b><br>Supermarket<br>Elkins
                  </div>`,
                 {
   "sticky": true,
@@ -2103,7 +2109,7 @@
     
             circle_marker_0086.bindTooltip(
                 `<div>
-                     <b>(unnamed)</b><br>supermarket<br>outside the two counties
+                     <b>(unnamed)</b><br>Supermarket<br>outside the two counties
                  </div>`,
                 {
   "sticky": true,
@@ -2119,7 +2125,7 @@
     
             circle_marker_0087.bindTooltip(
                 `<div>
-                     <b>(unnamed)</b><br>supermarket
+                     <b>(unnamed)</b><br>Supermarket
                  </div>`,
                 {
   "sticky": true,
@@ -2135,7 +2141,7 @@
     
             circle_marker_0088.bindTooltip(
                 `<div>
-                     <b>(unnamed)</b><br>supermarket<br>outside the two counties
+                     <b>(unnamed)</b><br>Supermarket<br>outside the two counties
                  </div>`,
                 {
   "sticky": true,
@@ -2161,6 +2167,7 @@
             var marker_0091 = L.marker(
                 [36.32831738099303, -94.2536574417106],
                 {
+  "zIndexOffset": 1900,
 }
             ).addTo(feature_group_0089);
         
@@ -2221,6 +2228,7 @@
             var marker_0096 = L.marker(
                 [36.27871488782664, -94.18954618566534],
                 {
+  "zIndexOffset": 1800,
 }
             ).addTo(feature_group_0089);
         
@@ -2281,6 +2289,7 @@
             var marker_0101 = L.marker(
                 [36.14932623480145, -94.1233916169868],
                 {
+  "zIndexOffset": 1700,
 }
             ).addTo(feature_group_0089);
         
@@ -2341,6 +2350,7 @@
             var marker_0106 = L.marker(
                 [36.185888760434906, -94.10646886986679],
                 {
+  "zIndexOffset": 1600,
 }
             ).addTo(feature_group_0089);
         
@@ -2401,6 +2411,7 @@
             var marker_0111 = L.marker(
                 [36.19203678322455, -94.16927070292873],
                 {
+  "zIndexOffset": 1500,
 }
             ).addTo(feature_group_0089);
         
@@ -2461,6 +2472,7 @@
             var marker_0116 = L.marker(
                 [36.294012537430376, -94.1451664054979],
                 {
+  "zIndexOffset": 1400,
 }
             ).addTo(feature_group_0089);
         
@@ -2521,6 +2533,7 @@
             var marker_0121 = L.marker(
                 [36.35201044495792, -94.14672869402675],
                 {
+  "zIndexOffset": 1300,
 }
             ).addTo(feature_group_0089);
         
@@ -2581,6 +2594,7 @@
             var marker_0126 = L.marker(
                 [36.29997735277733, -94.21701266673445],
                 {
+  "zIndexOffset": 1200,
 }
             ).addTo(feature_group_0089);
         
@@ -2641,6 +2655,7 @@
             var marker_0131 = L.marker(
                 [36.096815257303064, -94.22031307095337],
                 {
+  "zIndexOffset": 1100,
 }
             ).addTo(feature_group_0089);
         
@@ -2701,6 +2716,7 @@
             var marker_0136 = L.marker(
                 [36.46687774707738, -94.2126863212377],
                 {
+  "zIndexOffset": 1000,
 }
             ).addTo(feature_group_0089);
         

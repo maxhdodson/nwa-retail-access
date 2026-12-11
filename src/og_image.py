@@ -57,10 +57,11 @@ def main() -> Path | None:
     y += 40
     d.text((left, y), "Interactive map and 10 candidate store sites", font=small, fill=GRAY2)
 
-    # right: map 3 around the city corridor, where the candidate sites are
+    # right: map 3 around the city corridor, where the candidate sites are. The window sits
+    # inside the study area (all map, no white outside it) and clear of the edge city labels.
     m = Image.open(ROOT / "maps" / "03_candidate_sites.png").convert("RGB")
     mw, mh = m.size
-    crop = m.crop((int(mw * 0.115), int(mh * 0.165), int(mw * 0.50), int(mh * 0.66)))
+    crop = m.crop((int(mw * 0.150), int(mh * 0.185), int(mw * 0.420), int(mh * 0.620)))
     box_h = H - 2 * 48
     box_w = round(crop.width * box_h / crop.height)
     crop = crop.resize((box_w, box_h), Image.LANCZOS)

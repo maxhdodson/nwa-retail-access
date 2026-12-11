@@ -88,7 +88,7 @@ def base(L, title, subtitle):
     return fig, ax
 
 
-def context(ax, L, labels=True):
+def context(ax, L, labels=True, county_on_dark=False):
     # water is neutral grey, never blue: on a blue ramp blue water would read as the best class
     L["water"].plot(ax=ax, facecolor=WATER, edgecolor=SHORE, linewidth=0.4, zorder=2)
     L["roads"].plot(ax=ax, color=ROAD, linewidth=0.5, zorder=3)
@@ -103,8 +103,9 @@ def context(ax, L, labels=True):
         bx = r.geometry.bounds
         y = bx[3] - 5000 if r["county"] == "Benton" else bx[1] + 26000
         x = bx[0] + 3000 if r["county"] == "Benton" else bx[0] + 26000
-        ax.annotate(f"{r['county'].upper()} CO.", (x, y), fontsize=8.5, color=MUTED, weight="semibold",
-                    path_effects=HALO, zorder=12)
+        # plain label, no halo: white where it sits on the dark ramp classes, grey on light fills
+        ax.annotate(f"{r['county'].upper()} CO.", (x, y), fontsize=8.5, weight="semibold", zorder=12,
+                    color="white" if county_on_dark else MUTED)
 
 
 def stores(ax, L, size=10):
@@ -208,7 +209,7 @@ def map_distance(L):
     for i, c in enumerate(BLUES):
         t[t["cls"] == i].plot(ax=ax, color=c, edgecolor="white", linewidth=0.3, zorder=1)
     t[t["low_access"]].boundary.plot(ax=ax, color=NAVY, linewidth=1.2, zorder=4)
-    context(ax, L)
+    context(ax, L, county_on_dark=True)
     stores(ax, L)
     h = [Patch(facecolor=c, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, DIST_LABELS)]
     h += [Patch(facecolor="none", edgecolor=NAVY, linewidth=1.2, label="Low-access tract (USDA)"),
@@ -278,20 +279,20 @@ def map_sites(L):
                    f"Top {len(sites)} of {ss['candidates_evaluated']:,} candidate points on a half-mile grid, ranked by "
                    f"low-access residents brought within reach, weighted\ntoward households without a car. Together they "
                    f"reach {ss['top10_pop_served']:,} residents who live beyond the USDA cutoff today.")
-    # the distance ramp at 55% so the yellow sites carry the eye
+    # the distance ramp at 72% so the yellow sites carry the eye
     bg = bg.copy()
     bg["cls"] = pd.cut(bg["dist_mi"], DIST_BINS, labels=False)
     for i, c in enumerate(BLUES):
-        bg[bg["cls"] == i].plot(ax=ax, color=c, alpha=0.55, edgecolor="white", linewidth=0.25, zorder=1)
+        bg[bg["cls"] == i].plot(ax=ax, color=c, alpha=0.72, edgecolor="white", linewidth=0.25, zorder=1)
     bg[bg["beyond"]].boundary.plot(ax=ax, color=NAVY, linewidth=0.5, zorder=4)
-    context(ax, L)
+    context(ax, L, county_on_dark=True)
     stores(ax, L, size=6)
     sites.buffer(FT_PER_MI).boundary.plot(ax=ax, color=NAVY, linewidth=0.8, linestyle="--", zorder=7)
     site_marks(ax, sites.geometry.x, sites.geometry.y)
     for _, r in sites.iterrows():
         ax.annotate(str(r["rank"]), (r.geometry.x, r.geometry.y), ha="center", va="center",
                     fontsize=7, color=NAVY, weight="bold", zorder=12)
-    h = [Patch(facecolor=c, alpha=0.55, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, DIST_LABELS)]
+    h = [Patch(facecolor=c, alpha=0.72, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, DIST_LABELS)]
     h += [Patch(facecolor="none", edgecolor=NAVY, linewidth=0.6, label="Block group beyond the USDA cutoff"),
           Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY, markeredgewidth=0.9,
                  markersize=10, label="Candidate site (rank)"),

@@ -146,7 +146,7 @@ The pipeline runs the tests in `tests/` on every build. `test_reconciliation.py`
 - **Candidate sites:** they are ranked, their scores never increase, they don't double count people, and all of them fall inside the study area.
 - **Comparisons:** road distance is never shorter than the straight line, the straight-line vs. road low-access counts reconcile, and Huff shares are valid probabilities.
 
-`test_published_numbers.py` fails the build if the README, the web map or the 3D export quote a number that no longer matches `outputs/summary.json`.
+`test_published_numbers.py` fails the build if the README, the web map or the 3D export quote a number that no longer matches `outputs/summary.json`. `test_web_truth_fields.py` checks that every tract's hover text and popup on the web map still state its distance, its USDA status, how many people live beyond the cutoff, and the vehicle flag with its margin-of-error status.
 
 ## Outputs
 

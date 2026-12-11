@@ -197,7 +197,7 @@ def main() -> Path:
         where = r["city"] or ("" if r["in_study"] else "outside the two counties")
         folium.CircleMarker([r.geometry.y, r.geometry.x], radius=4, color="white", weight=1.5,
                             fill=True, fill_color=STORE, fill_opacity=1,
-                            tooltip=f"<b>{html.escape(r['name'])}</b><br>{r['store_type']}"
+                            tooltip=f"<b>{html.escape(r['name'])}</b><br>{str(r['store_type']).capitalize()}"
                                     + (f"<br>{html.escape(where)}" if where else "")).add_to(fg)
     fg.add_to(m)
 
@@ -214,6 +214,7 @@ def main() -> Path:
             [r.geometry.y, r.geometry.x],
             icon=folium.DivIcon(html=f'<div class="site-pin">{r["rank"]}</div>', icon_size=(26, 26),
                                 icon_anchor=(13, 13), class_name="site-icon"),
+            z_index_offset=(20 - int(r["rank"])) * 100,  # rank 1 on top where pins overlap
             tooltip=folium.Tooltip(f"<b>Site #{r['rank']}: {html.escape(r['place'])}</b> &middot; "
                                    f"{int(r['pop_served']):,} new residents reached<br>"
                                    "<span class='muted'>Click for details</span>"),
@@ -234,7 +235,7 @@ def main() -> Path:
 
     legend_rows = "".join(f'<div><span class="sw" style="background:{c}"></span>{l}</div>'
                           for c, l in zip(BLUES, LABELS))
-    rows = "".join(f"<tr><td>{r['rank']}</td><td>{html.escape(r['place'])}</td><td>{int(r['pop_served']):,}</td>"
+    rows = "".join(f"<tr><td><span class=\"chip\">{r['rank']}</span></td><td>{html.escape(r['place'])}</td><td>{int(r['pop_served']):,}</td>"
                    f"<td>{int(r['nocar_hh']):,}</td><td>{int(r['pov_pop']):,}</td><td>{r['store_mi']:.1f}</td></tr>"
                    for _, r in sites.iterrows())
     link3d = ('\n      <p><a href="3d/">See the same data in 3D &rarr;</a></p>'
@@ -280,7 +281,12 @@ def main() -> Path:
                         white-space:normal;font-variant-numeric:tabular-nums}}
       .leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before,.leaflet-tooltip-bottom:before{{display:none}}
       .muted{{color:var(--gray2)}}
-      .panel{{position:absolute;z-index:1000;padding:14px 16px}}
+      /* panels sit above markers (600) but below tooltips (650) and popups (700) */
+      .panel{{position:absolute;z-index:640;padding:14px 16px}}
+      .leaflet-tooltip{{opacity:1!important}}
+      .chip{{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--sun);color:var(--navy);
+             border:2px solid var(--navy);box-sizing:border-box;font:700 11px/18px var(--text);text-align:center;
+             font-variant-numeric:tabular-nums}}
       .title{{top:12px;left:12px;max-width:372px}}
       .title summary{{list-style:none;cursor:pointer}} .title summary::-webkit-details-marker{{display:none}}
       .title h1{{font:700 19px/1.15 var(--display);letter-spacing:-.02em;margin:0;display:inline;color:var(--navy)}}
@@ -340,7 +346,7 @@ def main() -> Path:
       @media (max-width:640px){{
         .title{{right:58px;max-width:none;padding:10px 12px}} .title h1{{font-size:16px}}
         .legend{{display:none;bottom:76px}} .legend.show{{display:block}}
-        .legend-btn{{display:block;position:absolute;z-index:1000;bottom:24px;left:12px;min-height:44px;padding:0 18px;
+        .legend-btn{{display:block;position:absolute;z-index:640;bottom:24px;left:12px;min-height:44px;padding:0 18px;
                      border-radius:22px;font:600 14px var(--text);color:var(--navy);cursor:pointer}}
         main{{padding:20px 16px 40px}}
         main table{{font-size:12px}} main th,main td{{padding:5px 4px}}
@@ -421,7 +427,8 @@ def main() -> Path:
           c.classList.remove('has-popup'); if (wasOpen) title.open = true; }});
         map.invalidateSize();
         // keep the north-west corner clear of the title box on wide screens
-        var left = window.innerWidth >= 900 ? c.querySelector('.title').offsetWidth + 24 : 12;
+        var card = c.querySelector('.title');
+        var left = window.innerWidth > 640 && card.open ? card.offsetWidth + 24 : 12;
         map.fitBounds([[{miny}, {minx}], [{maxy}, {maxx}]],
                       {{paddingTopLeft: [left, 12], paddingBottomRight: [12, 12]}});
       }});
