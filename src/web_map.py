@@ -109,7 +109,7 @@ def main() -> Path:
                    '<meta property="og:image:width" content="800"><meta property="og:image:height" content="410">'
                    ) if site else ""
     nc = s.get("network_comparison")
-    kpi_road = (f"; {nc['pop_beyond_cutoff_drive']:,} by road" if nc else "")
+    kpi_road = (f"<em>{nc['pop_beyond_cutoff_drive']:,} by road</em>" if nc else "")
     drive_p = (f"<p>On real roads the gap is wider: driving distance is a median {nc['median_drive_to_straight_ratio']:.2f} "
                f"times the straight line, and the same USDA rules applied to driving distance flag "
                f"{nc['low_access_units_drive']} tracts instead of {t['low_access_units']}.</p>") if nc else ""
@@ -230,6 +230,7 @@ def main() -> Path:
       .title summary{{list-style:none;cursor:pointer}} .title summary::-webkit-details-marker{{display:none}}
       .kpis{{display:flex;gap:12px;margin:8px 0 2px}} .kpis div{{flex:1;min-width:0}}
       .kpis b{{display:block;font-size:20px;line-height:1.1;color:#111827;letter-spacing:-.01em}}
+      .kpis em{{display:block;font-style:normal;font-size:10.5px;color:#6b7280;margin-top:1px}}
       .kpis span{{display:block;font-size:11.5px;line-height:1.3;color:#4b5563;margin-top:2px}}
       .title h1{{font-size:17px;margin:0;display:inline}} .title p{{margin:6px 0 0;color:#374151;font-size:13px}}
       .legend{{bottom:24px;left:10px;padding:9px 12px;font-size:12.5px}}
@@ -257,8 +258,8 @@ def main() -> Path:
     <details class="panel title" open>
       <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
       <div class="kpis">
-        <div><b>{t['pop_beyond_cutoff']:,}</b><span>residents ({t['pop_beyond_cutoff_share']:.1%}) beyond the USDA
-          cutoff{kpi_road}</span></div>
+        <div><b>{t['pop_beyond_cutoff']:,}</b><span>residents ({t['pop_beyond_cutoff_share']:.1%}) beyond the
+          USDA cutoff</span>{kpi_road}</div>
         <div><b>{t['low_access_units']} of {t['units']}</b><span>tracts low access</span></div>
         <div><b>{ss['top10_pop_served']:,}</b><span>reachable by 10 new stores</span></div>
       </div>
