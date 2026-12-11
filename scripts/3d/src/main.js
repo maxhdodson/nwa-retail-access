@@ -328,7 +328,7 @@ export async function mount(container, opts = {}) {
   const showHint = () => { try {
     if (!localStorage.getItem('n3d-hint') && panels.story.hidden) {
       localStorage.setItem('n3d-hint', '1');
-      panels.hint.textContent = coarse ? 'Drag to rotate · Two fingers to pan · Pinch to zoom' : 'Drag to rotate · Shift+drag to pan · Scroll to zoom · ? for help';
+      panels.hint.textContent = coarse ? 'Drag to rotate · Pinch to zoom' : 'Drag to rotate · Scroll to zoom · ? for help';
       panels.hint.hidden = false;
       hintTimer = setTimeout(() => { panels.hint.hidden = true; }, 4000);
     }
@@ -340,7 +340,7 @@ export async function mount(container, opts = {}) {
   if (!M.metric2_label) mb.hidden = true;
   const legendHTML = () => '<b>Miles to nearest grocery store</b>' +
     [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('') +
-    `<div class="muted">Straight line from where each tract's people live. The map colors are lighter while columns are shown</div>` +
+    `<div class="muted">Straight line from where each tract's people live (shown lighter while columns are up)</div>` +
     (metric === 1
       ? `<div><i class="n3d-col"></i>Column height: ${M.metric_label}</div>` + (tracts.some((t) => t.la_uncert) ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '')
       : `<div><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</div>` + (H.veh_flag_units_uncertain ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '') + '<div><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</div>');
