@@ -407,11 +407,14 @@
                  transition:transform .2s var(--ease)}
       .figs a:hover img{transform:translateY(-2px)}
       .src{font-size:12px;color:var(--gray2)!important}
-      @media (max-width:640px){
-        .title{right:58px;max-width:none;padding:10px 12px} .title h1{font-size:16px}
+      /* below 1000 px the legend folds into a pill so it doesn't sit on the western tracts */
+      @media (max-width:999px){
         .legend{display:none;bottom:76px} .legend.show{display:block}
         .legend-btn{display:block;position:absolute;z-index:640;bottom:24px;left:12px;min-height:44px;padding:0 18px;
                      border-radius:22px;font:600 14px var(--text);color:var(--navy);cursor:pointer}
+      }
+      @media (max-width:640px){
+        .title{right:58px;max-width:none;padding:10px 12px} .title h1{font-size:16px}
         main{padding:20px 16px 40px}
         main table{font-size:12px} main th,main td{padding:5px 4px}
       }
