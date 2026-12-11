@@ -164,9 +164,18 @@ Requires Python 3.12. No API keys or accounts.
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python run_all.py            # download (cached) -> analysis -> maps -> web map -> tests
-.venv\Scripts\python run_all.py --refresh  # re-download everything, including fresh OSM data
+.venv\Scripts\python build.py            # download (cached) -> analysis -> maps -> web map -> 3D export -> tests
+.venv\Scripts\python build.py --refresh  # re-download everything, including fresh OSM stores and road network
 ```
+
+The 3D view ships with its scene already built (`docs/3d/data`). To rebuild it from the current analysis too, install the optional extras and Node.js (for `npx mapshaper`), then add `--3d`:
+
+```powershell
+.venv\Scripts\pip install -r requirements-3d.txt
+.venv\Scripts\python build.py --3d
+```
+
+The first `--3d` run downloads elevation tiles (AWS Terrain Tiles, keyless) into `scripts/3d/.cache`. `scripts/3d/build_js.sh` re-bundles the 3D app's JavaScript and needs esbuild; it's only needed when changing the app's code.
 
 To view the web map locally, run `.venv\Scripts\python -m http.server 8000 --directory docs` and open http://localhost:8000.
 
