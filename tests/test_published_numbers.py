@@ -65,5 +65,5 @@ def test_detour_slope_quoted():
     nc = S.get("network_comparison")
     if not nc:
         pytest.skip("no drive-network snapshot")
-    assert f"the same slope fitted to this project's tracts is {nc['tract_detour_slope']:.2f}" in \
+    assert f"a regression slope over tract centroids, the ratio here is {nc['tract_detour_slope']:.2f}" in \
         (ROOT / "README.md").read_text(encoding="utf-8")
