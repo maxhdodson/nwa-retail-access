@@ -38,9 +38,10 @@ LABELS = ["Under 0.5", "0.5 to 1", "1 to 2", "2 to 5", "5 or more"]
 INK = STORE = "#1D1D1F"
 CITIES = ["Bella Vista", "Bentonville", "Rogers", "Springdale", "Fayetteville", "Siloam Springs",
           "Prairie Grove", "Gentry"]
-FIGS = [("01_distance_to_grocery.png", "Distance to the nearest grocery store by tract"),
-        ("02_low_access_no_vehicle.png", "Low-access, low-income and vehicle-flag tracts"),
-        ("03_candidate_sites.png", "Top 10 candidate store sites")]
+FIGS = [("01_market_potential.png", "Market potential: food-at-home spending per square mile, with today's stores"),
+        ("02_candidate_sites.png", "The 10 proposed sites, their tiers and spending captured"),
+        ("03_competition.png", "Competition: whose shoppers each site would draw"),
+        ("04_community_reach.png", "Community reach: distance to the nearest grocery store")]
 
 
 GREYS = ["#F4F4F5", "#D4D4D8", "#A1A1AA", "#71717A", "#3F3F46"]  # community reach overlay (Design R1)
@@ -82,6 +83,10 @@ def web_figures() -> None:
     """Web-size copies of the print maps inside docs/ (GitHub Pages serves only docs/)."""
     out = DOCS / "img"
     out.mkdir(exist_ok=True)
+    keep = {n.replace(".png", ".jpg") for n, _ in FIGS}
+    for old in out.glob("*.jpg"):  # drop copies of maps no longer in the set
+        if old.name not in keep:
+            old.unlink()
     for name, _ in FIGS:
         im = Image.open(MAPS / name).convert("RGB")
         im.thumbnail((1650, 1650))

@@ -1,7 +1,7 @@
 """Link-preview (Open Graph) card, 1200 x 630: docs/og-image.jpg.
 
-Navy headline on a light band at left; a crop of print map 3 (the yellow candidate
-sites) at right with rounded corners and a soft shadow. Built from maps/03 and
+Navy headline on a light band at left; a crop of print map 2 (the yellow candidate
+sites) at right with rounded corners and a soft shadow. Built from maps/02 and
 outputs/summary.json. It needs Segoe UI (ships with Windows); without it the step is
 skipped and the committed image stays.
 """
@@ -57,9 +57,9 @@ def main() -> Path | None:
     y += 40
     d.text((left, y), "Interactive map and 10 candidate store sites", font=small, fill=GRAY2)
 
-    # right: map 3 around the city corridor, where the candidate sites are. The window sits
+    # right: map 2 around the city corridor, where the candidate sites are. The window sits
     # inside the study area (all map, no white outside it) and clear of the edge city labels.
-    m = Image.open(ROOT / "maps" / "03_candidate_sites.png").convert("RGB")
+    m = Image.open(ROOT / "maps" / "02_candidate_sites.png").convert("RGB")
     mw, mh = m.size
     crop = m.crop((int(mw * 0.150), int(mh * 0.185), int(mw * 0.420), int(mh * 0.620)))
     box_h = H - 2 * 48

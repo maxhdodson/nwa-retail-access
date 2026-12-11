@@ -53,7 +53,7 @@ The pipeline found 81 full grocery stores in OpenStreetMap: 70 inside the two co
 All 45 low-access tracts are urban. No one in the two counties lives more than 10 miles from a store (the farthest block group is 9.7 miles away), so no rural tract fails. The low-access tracts cluster where the region has grown fastest. Counting each tract by the city that contains its population-weighted centroid: Springdale 11, Fayetteville 8, Rogers 6, Bella Vista 6 and Bentonville 4. Most are not poor neighborhoods. Their poverty rate (10.1%) is just under the two-county rate (10.7%), and slightly fewer of their households lack a car (3.1% vs. 3.4%).
 
 **Ten tracts are both low access and low income (46,414 residents).**
-Five are in Springdale, three in Fayetteville, one in Rogers and one in Siloam Springs. They are hatched on [map 2](maps/02_low_access_no_vehicle.png). Low income uses the USDA test: a poverty rate of at least 20%, or median family income at or below 80% of the Arkansas or metro-area median. The three Fayetteville tracts all lie within 2 miles of the University of Arkansas campus, where student households probably raise the measured poverty rate.
+Five are in Springdale, three in Fayetteville, one in Rogers and one in Siloam Springs. They are hatched on [map 4](maps/04_community_reach.png). Low income uses the USDA test: a poverty rate of at least 20%, or median family income at or below 80% of the Arkansas or metro-area median. The three Fayetteville tracts all lie within 2 miles of the University of Arkansas campus, where student households probably raise the measured poverty rate.
 
 **Most households without a car live more than half a mile from a store.**
 **5,700 of the 7,074 households with no vehicle (81%)** live more than half a mile from a full grocery store. Sixteen tracts meet the USDA vehicle flag (100 or more such households beyond half a mile). ACS margins of error are wide for counts this small, though: in **14 of those 16 tracts the margin of error dips below 100**. Only two tracts, both in Bentonville, clear the bar with confidence. Map 2 draws the uncertain ones as hollow squares, so readers don't take a survey estimate as exact.
@@ -70,10 +70,10 @@ Over the OpenStreetMap road network, the trip to the nearest store is a median 1
 
 | | |
 |---|---|
-| [![Distance](maps/01_distance_to_grocery.png)](maps/01_distance_to_grocery.png) | [![Low access](maps/02_low_access_no_vehicle.png)](maps/02_low_access_no_vehicle.png) |
-| **1. Distance to the nearest store** by tract, with low-access tracts outlined | **2. Low access, low income** and the vehicle flag |
-| [![Sites](maps/03_candidate_sites.png)](maps/03_candidate_sites.png) | |
-| **3. The 10 sites with the most spending captured** (estimates) | |
+| [![Market potential](maps/01_market_potential.png)](maps/01_market_potential.png) | [![Sites](maps/02_candidate_sites.png)](maps/02_candidate_sites.png) |
+| **1. Market potential:** residents' food-at-home spending per square mile, with today's stores by parent company | **2. The 10 proposed sites:** tiers and spending captured (estimates) |
+| [![Competition](maps/03_competition.png)](maps/03_competition.png) | [![Community reach](maps/04_community_reach.png)](maps/04_community_reach.png) |
+| **3. Competition:** whose shoppers each site would draw, and the share from a chain's own stores | **4. Community reach:** distance to the nearest store, with low-access and low-income tracts |
 
 The print maps are 11 × 8.5 in at 300 dpi, in NAD83 / Arkansas North (EPSG:3433), the state plane system local governments here use. Each one has a legend, north arrow, scale bar, locator inset and a source note.
 
@@ -176,7 +176,7 @@ The pipeline runs the tests in `tests/` on every build. `test_reconciliation.py`
 | Path | What |
 |---|---|
 | `docs/index.html` | Interactive Leaflet map with a findings table (GitHub Pages ready) |
-| `maps/*.png` | Three print-quality static maps (300 dpi) |
+| `maps/*.png` | Four print-quality static maps (300 dpi): market, sites, competition, community reach |
 | `outputs/nwa_retail_access.gpkg` | All layers in one GeoPackage, for ArcGIS Pro or QGIS |
 | `outputs/shapefiles/` | The same layers as shapefiles (field names cut to 10 characters) |
 | `outputs/*.csv` | Tract results (including residents' food-at-home spending a year, `fah_lo`–`fah_hi`, and population growth 2015–19 to 2020–24, estimates), candidate sites, store list, market lens, candidate parcels (no owner names or addresses) |

@@ -1,6 +1,7 @@
 """Print-quality static maps (PNG, 11 x 8.5 in at 300 dpi) with title, legend,
 north arrow, scale bar, locator inset and source note. Style follows the
-project's map style guide v2 (single-hue blue distance ramp; yellow, navy-ringed candidate sites).
+project's map style guide v2 (single-hue blue ramps; yellow, navy-ringed candidate sites).
+The set leads with the market: 01 market potential, 02 the 10 sites, 03 competition, 04 community reach.
 Every number printed on a map is read from outputs/summary.json."""
 from __future__ import annotations
 
@@ -185,6 +186,58 @@ def site_marks(ax, xs, ys, size=150):
     ax.scatter(xs, ys, s=size, color=SUN, edgecolors=NAVY, linewidths=0.9, zorder=11)
 
 
+PARENT_MARKS = [  # plain markers by parent company (no logos); the rest share one grey dot
+    ("Walmart Inc.", dict(marker="o", color=NAVY, edgecolor="white", s=26, linewidths=0.6)),
+    ("Harps", dict(marker="s", color="white", edgecolor=NAVY, s=20, linewidths=1.0)),
+    ("ALDI", dict(marker="^", color=NAVY, edgecolor="white", s=30, linewidths=0.6)),
+]
+
+
+def store_parents(L):
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    import market
+    g = L["grocery_stores"].copy()
+    g["parent"] = [market.parent_of(b or "", n or "") for b, n in zip(g["brand"], g["name"])]
+    return g
+
+
+def stores_by_parent(ax, L):
+    g = store_parents(L)
+    named = [n for n, _ in PARENT_MARKS]
+    rest = g[~g["parent"].isin(named)]
+    ax.scatter(rest.geometry.x, rest.geometry.y, s=12, color=GRAY2, edgecolor="white", linewidths=0.5, zorder=9)
+    for n, kw in PARENT_MARKS:
+        sub = g[g["parent"] == n]
+        ax.scatter(sub.geometry.x, sub.geometry.y, zorder=9, **kw)
+    return g
+
+
+def parent_handles(g):
+    h = []
+    for n, kw in PARENT_MARKS:
+        h.append(Line2D([], [], marker=kw["marker"], ls="", markerfacecolor=kw["color"],
+                        markeredgecolor=kw["edgecolor"], markersize=6, label=f"{n} store ({(g['parent'] == n).sum()})"))
+    other = (~g["parent"].isin([n for n, _ in PARENT_MARKS])).sum()
+    h.append(Line2D([], [], marker="o", ls="", markerfacecolor=GRAY2, markeredgecolor="white", markersize=5,
+                    label=f"Other grocery store ({other})*"))
+    return h
+
+
+def spend_density(L):
+    """Residents' food-at-home spending per sq mi by tract (midpoint of the lo/hi estimate), 5 quantile classes:
+    the same classes as the web map's base layer."""
+    t = L["tracts_access"].copy()
+    t["spend_sqmi"] = (t["fah_lo"] + t["fah_hi"]) / 2 / (t.geometry.area / FT_PER_MI ** 2)
+    cuts = list(t["spend_sqmi"].quantile([.2, .4, .6, .8]))
+    t["cls"] = pd.cut(t["spend_sqmi"], [-1] + cuts + [float("inf")], labels=False)
+    r = lambda v: (f"\\${float(f'{v / 1e6:.2g}'):g}M" if v >= 1e6  # \$: a bare $ starts matplotlib math text
+                   else f"\\${float(f'{v / 1e3:.2g}'):g}K")
+    labels = ([f"Under {r(cuts[0])}"] + [f"{r(a)} to {r(b)}" for a, b in zip(cuts, cuts[1:])]
+              + [f"{r(cuts[-1])} or more"])
+    return t, labels
+
+
 def store_handle(label="Full grocery store (OSM)*"):
     return Line2D([], [], marker="o", ls="", markerfacecolor=STORE, markeredgecolor="white",
                   markersize=5.5, label=label)
@@ -197,32 +250,119 @@ def save(fig, name):
     return out
 
 
+def map_market(L):
+    s = L["summary"]
+    mk = s["market"]
+    t, labels = spend_density(L)
+    lo, hi = mk["region_food_at_home"]["lo"], mk["region_food_at_home"]["hi"]
+    cg = mk["growth"]["county_estimates_v2025"]["Both counties"]  # the same figure as the web page
+    fig, ax = base(L, "Where Northwest Arkansas spends on groceries",
+                   "Residents' food-at-home spending per square mile by census tract (estimate: household counts from the "
+                   "ACS\ntimes BLS Consumer Expenditure Survey spending), with today's full grocery stores by parent company.")
+    for i, c in enumerate(BLUES):
+        t[t["cls"] == i].plot(ax=ax, color=c, edgecolor="white", linewidth=0.3, zorder=1)
+    context(ax, L)
+    g = stores_by_parent(ax, L)
+    h = [Patch(facecolor=c, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, labels)]
+    h += parent_handles(g) + [Line2D([], [], color=ROAD, lw=1, label="Interstate / U.S. highway")]
+    legend(ax, h, "Food-at-home spending per sq mi, a year")
+    key_numbers(fig, y0=0.33, items=[
+        (f"${lo / 1e9:.1f}–{hi / 1e9:.1f} billion", "residents' food-at-home spending a year\nin the two counties (estimate)"),
+        (f"+{cg['growth_pct']:.0%}", f"residents since 2020 ({cg['jul_2025']:,} in July 2025,\nCensus population estimates)"),
+    ])
+    furniture(fig, ax, L, STORE_NOTE)
+    return save(fig, "01_market_potential.png")
+
+
+def map_competition(L):
+    s = L["summary"]
+    mk = s["market"]
+    sites = L["candidate_sites"].sort_values("rank")
+    ms = {m["rank"]: m for m in mk["sites"]}
+    groups = [("Walmart Inc.", NAVY), ("Harps", "#0A63B8"), ("ALDI", "#4F9BDB"),
+              ("Other operators", "#A8CDEF"), ("Other proposed sites", SUN)]
+    mid = lambda m, k: (m["share_b15"].get(k, 0) + m["share_b2"].get(k, 0)) / 2
+    rows = []
+    for r in sites["rank"]:
+        m = ms[r]
+        named = {k: mid(m, k) for k in ("Walmart Inc.", "Harps", "ALDI", "Other proposed sites")}
+        named["Other operators"] = max(0.0, 1 - sum(named.values()))
+        rows.append((r, m, named))
+    wl = [m[k]["Walmart Inc."] for _, m, _ in rows for k in ("share_b15", "share_b2")]  # full range, as on the page
+    fig, ax = base(L, "Whose shoppers would the new stores draw?",
+                   "Where each site's spending captured would come from, by today's operator (Huff model estimate, midpoint "
+                   "of the model runs),\nand the share that would come from a chain's own stores if it ran the site.")
+    t, _ = spend_density(L)
+    for i, c in enumerate(BLUES):
+        t[t["cls"] == i].plot(ax=ax, color=c, alpha=0.45, edgecolor="white", linewidth=0.25, zorder=1)
+    context(ax, L)
+    g = stores_by_parent(ax, L)
+    site_marks(ax, sites.geometry.x, sites.geometry.y)
+    for _, r in sites.iterrows():
+        ax.annotate(str(r["rank"]), (r.geometry.x, r.geometry.y), ha="center", va="center",
+                    fontsize=7, color=NAVY, weight="bold", zorder=12)
+    h = parent_handles(g) + [Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY,
+                                    markeredgewidth=0.9, markersize=10, label="Proposed site (rank)")]
+    legend(ax, h, "Today's stores", y=1.0)
+    bx = fig.add_axes([0.70, 0.17, 0.27, 0.27])
+    for i, (r, m, named) in enumerate(rows):
+        x0 = 0
+        for k, c in groups:
+            v = named[k]
+            bx.barh(i, v, left=x0, color=c, height=0.62, edgecolor="white", linewidth=0.6)
+            x0 += v
+    bx.set_yticks(range(len(rows)), [f"#{r}" for r, _, _ in rows], fontsize=7.5, color=INK)
+    bx.invert_yaxis()
+    bx.set_xlim(0, 1)
+    bx.set_xticks([0, .25, .5, .75, 1], ["0", "25%", "50%", "75%", "100%"], fontsize=7, color=GRAY2)
+    for sp in bx.spines.values():
+        sp.set_visible(False)
+    bx.tick_params(length=0)
+    bx.set_title("Share of spending captured, by source", fontsize=8.5, color=NAVY, weight="semibold", loc="left")
+    bx.legend(handles=[Patch(facecolor=c, label=k) for k, c in groups], loc="upper left", bbox_to_anchor=(0, -0.08),
+              ncol=2, fontsize=7, frameon=False, handlelength=1.2, columnspacing=0.8, labelcolor=INK)
+    cn = {op: [min(ms[r]["cannibalization"][op]["own"][0] for r in ms), max(ms[r]["cannibalization"][op]["own"][1] for r in ms)]
+          for op in ("Walmart Inc.", "Harps", "ALDI")}
+    fig.text(0.68, 0.565, f"{min(wl):.0%}–{max(wl):.0%}", fontsize=21, weight="semibold", color=NAVY, va="top")
+    fig.text(0.68, 0.523, "of each site's spending captured would come from Walmart Inc.\nstores' shoppers. If the "
+             "chain ran the site, the share from its own\nstores: " + ", ".join(f"{op} {a:.0%}–{b:.0%}" for op, (a, b)
+                                                                                in cn.items()) + ".",
+             fontsize=8.2, color=GRAY2, va="top", linespacing=1.35)
+    furniture(fig, ax, L, STORE_NOTE)
+    return save(fig, "03_competition.png")
+
+
 def map_distance(L):
     s = L["summary"]
     tr = s["tracts"]
     t = L["tracts_access"].copy()
     t["cls"] = pd.cut(t["dist_mi"], DIST_BINS, labels=False)
-    fig, ax = base(L, "Where Northwest Arkansas is far from groceries",
+    fig, ax = base(L, "Community reach: who lives far from a grocery store",
                    f"Half of residents live within {tr['median_dist_mi_pop_weighted']:.1f} miles of a full grocery "
-                   f"store. Outlined tracts are low access by the USDA test.\nStraight-line miles from where people "
-                   f"live in each census tract to the nearest of {s['stores']['full_grocery_stores']} mapped stores.")
+                   f"store. Outlined tracts are low access by the USDA rule (1 mile in town,\n10 in the country); hatched "
+                   f"ones are also low income. Straight-line miles from where people live to the nearest of "
+                   f"{s['stores']['full_grocery_stores']} mapped stores.")
     for i, c in enumerate(BLUES):
         t[t["cls"] == i].plot(ax=ax, color=c, edgecolor="white", linewidth=0.3, zorder=1)
+    plt.rcParams["hatch.color"] = "white"
+    plt.rcParams["hatch.linewidth"] = 0.7
+    t[t["lila"]].plot(ax=ax, facecolor="none", edgecolor="white", linewidth=0, hatch="////", zorder=2)
     t[t["low_access"]].boundary.plot(ax=ax, color=NAVY, linewidth=1.2, zorder=4)
     context(ax, L, county_on_dark=True)
     stores(ax, L)
     h = [Patch(facecolor=c, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, DIST_LABELS)]
     h += [Patch(facecolor="none", edgecolor=NAVY, linewidth=1.2, label="Low-access tract (USDA)"),
+          Patch(facecolor=BLUES[3], edgecolor="white", hatch="////", linewidth=0, label="Also low income (USDA)"),
           Patch(facecolor=WATER, edgecolor=SHORE, linewidth=0.4, label="Lake or reservoir"),
           store_handle(), Line2D([], [], color=ROAD, lw=1, label="Interstate / U.S. highway")]
     legend(ax, h, "Miles to nearest grocery store")
-    key_numbers(fig, y0=0.355, items=[
-        (f"{tr['low_access_units']} of {tr['units']}", "census tracts are low access"),
+    key_numbers(fig, y0=0.33, items=[
         (f"{tr['pop_beyond_cutoff']:,}", f"residents ({tr['pop_beyond_cutoff_share']:.0%}) live beyond the\n"
-                                          "USDA cutoff: 1 mi in town, 10 mi rural"),
+                                          f"USDA cutoff; {tr['low_access_units']} of {tr['units']} tracts are low access"),
+        (f"{L['summary']['site_selection']['top10_pop_served']:,}", "of them the 10 proposed sites would\nbring within it"),
     ])
     furniture(fig, ax, L, STORE_NOTE)
-    return save(fig, "01_distance_to_grocery.png")
+    return save(fig, "04_community_reach.png")
 
 
 def map_low_access(L):
@@ -285,26 +425,23 @@ def map_sites(L):
                    f"{len(sites)} of {ss['candidates_evaluated']:,} half-mile grid points, picked one at a time for the most spending captured, at least 1 mile apart.\n"
                    "Food-at-home spending a Huff model assigns to each site against today's stores and "
                    f"the other sites: together {tot} a year (estimate).")
-    # the distance ramp at 72% so the yellow sites carry the eye
-    bg = bg.copy()
-    bg["cls"] = pd.cut(bg["dist_mi"], DIST_BINS, labels=False)
+    # the spending ramp at 72% so the yellow sites carry the eye
+    t, labels = spend_density(L)
     for i, c in enumerate(BLUES):
-        bg[bg["cls"] == i].plot(ax=ax, color=c, alpha=0.72, edgecolor="white", linewidth=0.25, zorder=1)
-    bg[bg["beyond"]].boundary.plot(ax=ax, color=NAVY, linewidth=0.5, zorder=4)
-    context(ax, L, county_on_dark=True)
+        t[t["cls"] == i].plot(ax=ax, color=c, alpha=0.72, edgecolor="white", linewidth=0.25, zorder=1)
+    context(ax, L)
     stores(ax, L, size=6)
     sites.buffer(FT_PER_MI).boundary.plot(ax=ax, color=NAVY, linewidth=0.8, linestyle="--", zorder=7)
     site_marks(ax, sites.geometry.x, sites.geometry.y)
     for _, r in sites.iterrows():
         ax.annotate(str(r["rank"]), (r.geometry.x, r.geometry.y), ha="center", va="center",
                     fontsize=7, color=NAVY, weight="bold", zorder=12)
-    h = [Patch(facecolor=c, alpha=0.72, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, DIST_LABELS)]
-    h += [Patch(facecolor="none", edgecolor=NAVY, linewidth=0.6, label="Block group beyond the USDA cutoff"),
-          Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY, markeredgewidth=0.9,
+    h = [Patch(facecolor=c, alpha=0.72, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, labels)]
+    h += [Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY, markeredgewidth=0.9,
                  markersize=10, label="Candidate site (rank)"),
           Line2D([], [], color=NAVY, ls="--", lw=0.8, label="1 mile (USDA cutoff in town)"),
           store_handle("Existing grocery store (OSM)*")]
-    legend(ax, h, "Miles to nearest grocery store", y=0.80)
+    legend(ax, h, "Food-at-home spending per sq mi, a year", y=0.80)
     # ranked list: numbers in the same yellow, navy-ringed circles as the map
     lst = fig.add_axes([0.665, 0.185, 0.31, 0.205])
     lst.set_axis_off()
@@ -325,16 +462,18 @@ def map_sites(L):
         lst.text(0.66, y, tiers[m["tier"] - 1], fontsize=7.6, color=INK, ha="center", va="center")
         lst.text(0.98, y, money(m["spend_lo"], m["spend_hi"]) + " a year", fontsize=7.6, color=INK, ha="right", va="center")
     fig.text(0.68, 0.165, "Estimates, uncalibrated Huff model, with all ten sites\nbuilt. Ranges overlap; tiers group "
-                          "sites by how\nmany of 6 model runs pick them. Blue shading: distance\nto a store today "
-                          "(community reach, for context).", fontsize=7.8, color=GRAY2, va="top", linespacing=1.35)
+                          "sites by how\nmany of 6 model runs pick them. Blue shading: residents'\nfood-at-home spending "
+                          "per square mile (estimate).", fontsize=7.8, color=GRAY2, va="top", linespacing=1.35)
     furniture(fig, ax, L, STORE_NOTE)
-    return save(fig, "03_candidate_sites.png")
+    return save(fig, "02_candidate_sites.png")
 
 
 def main():
     MAPS.mkdir(exist_ok=True)
     L = load()
-    return [map_distance(L), map_low_access(L), map_sites(L)]
+    for old in ("01_distance_to_grocery.png", "02_low_access_no_vehicle.png", "03_candidate_sites.png"):
+        (MAPS / old).unlink(missing_ok=True)  # the access-led set this replaces
+    return [map_market(L), map_sites(L), map_competition(L), map_distance(L)]
 
 
 if __name__ == "__main__":
