@@ -113,6 +113,8 @@ CSS = """
       .legend .extra3d:empty,#mapwrap:not(.is3d) .legend .extra3d,  /* one distance ramp: 2D and 3D share its classes */
       #mapwrap:not(.is3d) .only3d-ui,#mapwrap.is3d .only2d-ui{display:none}
       #mapwrap.is3d.mod-help .help-btn,#mapwrap.is3d.mod-help .help-pop{display:none}  /* a module with its own ? chip */
+      p.lede{font-weight:600;color:var(--navy);margin-top:0} h4.short-h{margin:12px 0 6px;font-size:13px}
+      ol.sites.short{margin-bottom:6px}
       .rows3d{list-style:none;margin:0 0 4px;padding:0} .rows3d li{line-height:1.7}
       /* 3D rows line up with the ramp rows: a 16 px icon column and a 7 px gap; icons keep their own size (Design N9.2) */
       .legend .extra3d > div:has(> i:first-child),.rows3d li:has(> i:first-child){display:grid;
@@ -253,7 +255,7 @@ CSS = """
 
 
 def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: str, switch: bool,
-               market_items: str = "") -> str:
+               market_items: str = "", title: str = "Grocery access in Northwest Arkansas") -> str:
     """The map area: 3D container, switch, shared panel, help, toast. Leaflet's map div is moved in by the JS."""
     seg = ('<div class="seg" role="radiogroup" aria-label="Map view" data-view="2d"><span class="thumb"></span>'
            '<button type="button" role="radio" aria-checked="true" data-view="2d">2D</button>'
@@ -262,21 +264,22 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
            ) if switch else ""
     tab = lambda k, label, on: (f'<button type="button" role="tab" id="t-{k}" aria-controls="p-{k}" data-tab="{k}" '
                                 f'aria-selected="{str(on).lower()}"{"" if on else " tabindex=-1"}>{label}</button>')
+    # business-first: Market potential is the default lens; Access reads as "Community reach" (?lens=access)
     lens = ('<div class="lens" role="radiogroup" aria-label="Lens">'
-            '<button type="button" role="radio" aria-checked="true" data-lens="access">Access</button>'
-            '<button type="button" role="radio" aria-checked="false" tabindex="-1" data-lens="market">'
-            'Market potential</button></div>') if market_items else ""
+            '<button type="button" role="radio" aria-checked="true" data-lens="market">Market potential</button>'
+            '<button type="button" role="radio" aria-checked="false" tabindex="-1" data-lens="access">'
+            'Community reach</button></div>') if market_items else ""
     market = (f'<div class="only-market"><label class="bothf"><input type="checkbox" id="bothf"> Show only sites '
               f'strong on both lenses</label><ol class="sites mkt">{market_items}</ol><p class="foot">Sites in the same tier can\'t '
               'be told apart: their estimate ranges overlap. A site joins a tier while the top of its range '
               'reaches the tier leader\'s midpoint. All figures are directional estimates.</p></div>') if market_items else ""
     return f"""
-    <div id="mapwrap" data-lens="access">
+    <div id="mapwrap" data-lens="{"market" if market_items else "access"}">
       <div id="view3d" aria-label="3D view of the same map"></div>
       {seg}
       <section class="panel side" id="side" aria-label="About this map">
         <div class="grab" aria-hidden="true"></div>
-        <div class="side-head"><h1>Grocery access in Northwest Arkansas</h1>
+        <div class="side-head"><h1>{title}</h1>
           <button type="button" class="collapse" aria-expanded="true" aria-label="Collapse the panel"></button>{lens}</div>
         <div class="scroll">
           {kpis}
@@ -338,7 +341,7 @@ JS = r"""
 
       // ---- candidate sites, drawn here so 2D and 3D share one list, one details view and one selection
       var siteLayer = L.layerGroup().addTo(map), pins = {};
-      var lens = 'access';
+      var lens = wrap.dataset.lens;  // the page is built in its default lens: market when the market lens exists
       function row(r) {  // the row in the list the current lens shows
         return scroller.querySelector((lens === 'market' ? '.sites.mkt' : '.sites:not(.mkt)') + ' button[data-rank="' + r + '"]');
       }
@@ -752,7 +755,7 @@ JS = r"""
         var q = new URLSearchParams(location.search);
         ['view', 'lens', 'site', 'tract', 'pipe'].forEach(function (k) { q.delete(k); });
         if (view === '3d' || want3d || wrap.classList.contains('loading3d')) q.set('view', '3d');
-        if (lens === 'market') q.set('lens', 'market');
+        if (lens === 'access' && lensBtns.length) q.set('lens', 'access');  // market is the default; old ?lens=market links still work
         if (sel) q.set(sel.type, sel.type === 'site' ? sel.rank : sel.type === 'pipe' ? sel.id : sel.geoid);
         var s = q.toString(), h = location.hash === '#3d' ? '' : location.hash;
         history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + h);
@@ -771,7 +774,7 @@ JS = r"""
       map.fitBounds(__BOUNDS__, {paddingTopLeft: [i0.left + 12, 56], paddingBottomRight: [12, i0.bottom + 12], animate: false});
       var q = new URLSearchParams(location.search);
       want3d = HAS3D && (q.get('view') === '3d' || location.hash === '#3d');  // keep view=3d in the address while 3D loads
-      if (q.get('lens') === 'market') setLens('market');
+      setLens(q.get('lens') === 'access' ? 'access' : q.get('lens') === 'market' ? 'market' : lens);
       if (q.get('site')) select({type: 'site', rank: +q.get('site')}, {fly: true, instant: true});
       else if (q.get('tract')) select({type: 'tract', geoid: q.get('tract')}, {fly: true, instant: true});
       else if (q.get('pipe')) select({type: 'pipe', id: q.get('pipe')}, {fly: true, instant: true});

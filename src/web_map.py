@@ -459,6 +459,69 @@ def market_scatter(mk: dict, sites) -> str:
             'medians.</figcaption></figure>')
 
 
+TITLE = "Where should the next grocery store go in Northwest Arkansas?"
+SUBTITLE = "Market potential, competition, buildable land, and who each site would serve"
+
+
+def business_lead(s: dict) -> str:
+    """Page lead, business-first: the market ranking and the land, then community reach below."""
+    mk, pc = s.get("market"), s.get("parcels")
+    if not mk:
+        return ""
+    ms = sorted(mk["sites"], key=lambda m: m["market_rank"])
+    a = [m for m in ms if m["tier"] == 1]
+    rows = "".join(
+        f"<tr><td>{TIERS[m['tier']]}</td><td>#{m['access_rank']} {html.escape(m['place'])}"
+        f"{' <em class=both>Strong on both</em>' if m['both'] else ''}</td>"
+        f"<td>{plain_money(m['spend_lo'], m['spend_hi'])}</td><td>{signed_range(*m['growth_reached'])}</td>"
+        f"<td>{parcel_line(pc, m['access_rank'])}</td></tr>" for m in ms)
+    return f"""
+      <p>Ten candidate sites for a new full grocery store in Benton and Washington counties, screened two ways.
+         <b>Market potential</b> estimates the residents' grocery spending each site could capture, how fast its
+         area is growing and whose shoppers it would draw; near the leaders, a parcel screen shortlists commercially
+         zoned land on busy roads. <b>Community reach</b> counts the people beyond the USDA grocery-access cutoff
+         each site would bring within a mile of a store: underserved demand, and the case behind public incentives
+         for a new store. {len(a)} sites lead on market potential, and {len(mk['both_lenses'])} are strong on
+         both.</p>
+      <h3 id="market-potential">Market potential</h3>
+      <table><thead><tr><th>Tier</th><th>Site</th><th>Residents' food-at-home spending captured a year
+        (estimate)</th><th>Population growth reached</th><th>Land nearby</th></tr></thead><tbody>{rows}</tbody></table>
+      <p class="src">Estimates: Huff model over OSM drive distance, uncalibrated, at two distance-decay values and two
+         spending levels (BLS Consumer Expenditure Survey 2025 by income). Spending is residents' food-at-home
+         spending, not money a store would take in; this screens demand only and says nothing about costs or
+         whether a store would be profitable. Sites in the same tier can't be told apart. Candidate parcels are
+         commercially zoned, 2.5+ acres, within 500 ft of a road carrying 20,000+ vehicles a day; appraised land
+         value is the assessor's, not a price.</p>"""
+
+
+def parcel_line(pc: dict | None, rank: int) -> str:
+    """Best land near a site, in a few words: the parcel screen's outcome."""
+    b = (pc or {}).get("by_site", {}).get(str(rank))
+    if not b:
+        return "parcels not searched"
+    if b["candidates"]:
+        return f"{b['candidates']} candidate parcel{'s' if b['candidates'] != 1 else ''}"
+    return f"lower-traffic land only ({b['lower_traffic_candidates']} options)" if b.get("lower_traffic_candidates") \
+        else "no candidate parcel"
+
+
+def shortlist(mk: dict, pc: dict | None) -> str:
+    """Overview lead: the sites the parcel screen searched (Tier A plus strong on both), in market order."""
+    searched = {int(k) for k in (pc or {}).get("by_site", {})}
+    ms = sorted((m for m in mk["sites"] if m["access_rank"] in searched), key=lambda m: m["market_rank"])
+    if not ms:
+        return ""
+    rows = "".join(
+        f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"><span class="chip">'
+        f'{m["access_rank"]}</span><span class="txt"><b>{html.escape(m["place"])}'
+        f'{"<em class=both>Strong on both</em>" if m["both"] else ""}</b><small>{TIERS[m["tier"]]} &middot; '
+        f'{plain_money(m["spend_lo"], m["spend_hi"])} a year (est.) &middot; {parcel_line(pc, m["access_rank"])}</small></span>'
+        '<span class="chev" aria-hidden="true"></span></button></li>' for m in ms)
+    return (f'<h4 class="short-h">Shortlist: {len(ms)} sites with land searched</h4><ol class="sites short">{rows}</ol>'
+            "<p class='muted'>Tier A plus any site strong on both lenses. Candidate parcels are commercially zoned, "
+            "2.5+ acres, near a road carrying 20,000+ vehicles a day; open a site for its list.</p>")
+
+
 def market_parts(s: dict, sites) -> dict | None:
     mk = s.get("market")
     if not mk:
@@ -472,9 +535,11 @@ def market_parts(s: dict, sites) -> dict | None:
             f'food-at-home spending a year</span><em>Estimate</em></div><div><b>+{cg["growth_pct"]:.0%}</b><span>people '
             f'since 2020 (Census, to July 2025)</span></div><div><b>{len(both)} of {n}</b><span>sites strong on '
             'both lenses</span></div></div>')
-    intro = ("<p>The same 10 sites, screened the way a retail site team would: how much nearby residents spend on "
-             "groceries, how fast the area is growing, and whose shoppers a new store would draw. Every figure here "
-             "is a directional estimate.</p>" + market_scatter(mk, sites) +
+    intro = (f"<p class='lede'>{SUBTITLE}.</p>"
+             "<p>Ten candidate sites, screened the way a retailer's site-selection team would: the grocery spending "
+             "each could capture from nearby residents, how fast its area is growing, whose shoppers it would draw, "
+             "and commercially zoned land on a busy road nearby. Every figure is a directional estimate.</p>"
+             + shortlist(mk, s.get("parcels")) + market_scatter(mk, sites) +
              f"<p>The two lenses agree only loosely (rank correlation {mk['spearman_access_vs_market']:.2f} across "
              f"{n} sites). Need is greatest where people are far from stores; spending is greatest where many "
              f"households live close together. Strong on both: {names}.</p>"
@@ -582,8 +647,9 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
     src_rows = "".join(f'<li><a href="{u}">{n}</a> <span class="muted">&middot; {who}</span><br>{use}'
                        f' <span class="muted">&middot; {lic}</span></li>' for n, who, u, use, lic in src)
     steps = [
-        ("Question", "Who in Benton and Washington counties lives far from a full grocery store, and where would "
-                     "a new one reach the most underserved people?"),
+        ("Question", "Where should the next full grocery store go in Benton and Washington counties: which sites "
+                     "have the most market potential, competition and buildable land, and which also reach the "
+                     "most residents who live far from a store today?"),
         ("Data", "Keyless public downloads only, cached with their URLs and dates in a manifest."),
         ("Distance", f"From each tract's and block group's population-weighted center to the nearest store: straight line, "
                      f"like the USDA{road}."),
@@ -775,7 +841,10 @@ def main() -> Path:
     kpis = (f'<div class="kpis"><div><b>{t["pop_beyond_cutoff"]:,}</b><span>residents ({t["pop_beyond_cutoff_share"]:.1%}) '
             f'beyond the USDA cutoff</span>{kpi_road}</div><div><b>{t["low_access_units"]} of {t["units"]}</b><span>tracts '
             f'low access</span></div><div><b>{ss["top10_pop_served"]:,}</b><span>reachable by 10 new stores</span></div></div>')
-    intro = ("<p>Benton and Washington counties. The USDA cutoff is 1 mile in town, 10 miles in the country, measured "
+    intro = ("<p><b>Community reach</b> ranks the same sites by how many people living beyond the USDA grocery-access "
+             "cutoff each would bring within a mile of a store. For a retailer that is underserved demand close to "
+             "home, and the case behind public incentives and community support for a new grocery store.</p>"
+             "<p>Benton and Washington counties. The USDA cutoff is 1 mile in town, 10 miles in the country, measured "
              "in a straight line from where people live.</p><p>Darker blue is farther from a full grocery store; navy "
              "outlines mark USDA low-access tracts. Yellow pins are the 10 best spots for a new store. Hover or tap any "
              "area or pin for details.</p>")
@@ -793,6 +862,7 @@ def main() -> Path:
         kpis = kpis.replace('<div class="kpis">', '<div class="kpis only-access">') + mp["kpis"]
         intro = f'<div class="only-access">{intro}</div><div class="only-market">{mp["intro"]}</div>'
     shell = web_shell.panel_html(kpis=kpis, intro=intro, site_items=site_items, legend=legend, switch=has3d,
+                                 title=TITLE if mp else "Grocery access in Northwest Arkansas",
                                  market_items=mp["items"] if mp else "",
                                  footer=f"Together the {len(sites)} sites reach {ss['top10_pop_served']:,} residents")
     page = f"""
@@ -916,6 +986,8 @@ def main() -> Path:
     {shell}
     <main>
       <h2>What the map shows</h2>
+      {business_lead(s)}
+      <h3 id="community-reach">Community reach</h3>
       <p>Straight-line distance from where people live (each tract's population-weighted centroid) to the nearest of
          {s['stores']['full_grocery_stores']} full grocery stores mapped in OpenStreetMap. Half of residents live within
          {t['median_dist_mi_pop_weighted']:.1f} miles of one. <b>{t['low_access_units']} of {t['units']}</b> tracts are
@@ -925,7 +997,7 @@ def main() -> Path:
          mile from a store ({t['veh_flag_units'] - t['veh_flag_units_uncertain']} clear,
          {t['veh_flag_units_uncertain']} uncertain within the survey margin of error).</p>
       {drive_p}
-      <h3>Top 10 candidate sites for a new store</h3>
+      <h4>Top 10 sites by community reach</h4>
       <table><thead><tr><th>Rank</th><th>Area</th><th>New residents reached</th><th>No-car households</th>
         <th>Below poverty</th><th>Nearest store today (mi)</th></tr></thead><tbody>{rows}</tbody></table>
       <p>Together the ten sites would bring <b>{ss['top10_pop_served']:,}</b> residents who now live beyond the
@@ -953,10 +1025,12 @@ def main() -> Path:
     m.get_root().html.add_child(Element(page))
     m.get_root().header.add_child(Element(
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        "<title>Grocery & Retail Access in Northwest Arkansas</title>"
-        '<meta property="og:title" content="Grocery access in Northwest Arkansas">'
-        f'<meta property="og:description" content="{t["pop_beyond_cutoff"]:,} residents ({t["pop_beyond_cutoff_share"]:.1%}) '
-        'live beyond the USDA grocery-access cutoff. Interactive map and 10 candidate store sites.">'
+        f"<title>{TITLE}</title>"
+        f'<meta property="og:title" content="{TITLE}">'
+        f'<meta name="description" content="{SUBTITLE}: 10 candidate grocery sites in Benton and Washington counties, '
+        'Arkansas. Directional estimates from public data.">'
+        f'<meta property="og:description" content="{SUBTITLE}: 10 candidate grocery sites in Benton and Washington '
+        'counties, Arkansas. Directional estimates from public data.">'
         + og_url_tags +
         '<meta name="twitter:card" content="summary_large_image">'
         '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E'
