@@ -177,6 +177,8 @@ The 3D view ships with its scene already built (`docs/3d/data`). To rebuild it f
 
 The first `--3d` run downloads elevation tiles (AWS Terrain Tiles, keyless) into `scripts/3d/.cache`. `scripts/3d/build_js.sh` re-bundles the 3D app's JavaScript and needs esbuild; it's only needed when changing the app's code.
 
+When the site is published, set `SITE_URL` (for example `$env:SITE_URL="https://<user>.github.io/<repo>/"`) before building so link previews get absolute `og:url` and `og:image` tags; without it those two tags are left out.
+
 To view the web map locally, run `.venv\Scripts\python -m http.server 8000 --directory docs` and open http://localhost:8000.
 
 ## Data sources

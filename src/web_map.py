@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 from pathlib import Path
 
@@ -98,6 +99,15 @@ def main() -> Path:
     web_figures()
     s = json.loads((ROOT / "outputs" / "summary.json").read_text())
     t, ss = s["tracts"], s["site_selection"]
+    # Absolute page URL for link previews (Open Graph needs full URLs). Unknown until the site is
+    # published, so it's a build setting: set SITE_URL, e.g. https://<user>.github.io/<repo>/
+    site = os.environ.get("SITE_URL", "").strip()
+    if site and not site.endswith("/"):
+        site += "/"
+    og_url_tags = (f'<meta property="og:url" content="{site}">'
+                   f'<meta property="og:image" content="{site}webmap-preview.jpg">'
+                   '<meta property="og:image:width" content="800"><meta property="og:image:height" content="410">'
+                   ) if site else ""
     nc = s.get("network_comparison")
     kpi_road = (f"; {nc['pop_beyond_cutoff_drive']:,} by road" if nc else "")
     drive_p = (f"<p>On real roads the gap is wider: driving distance is a median {nc['median_drive_to_straight_ratio']:.2f} "
@@ -324,7 +334,7 @@ def main() -> Path:
         '<meta property="og:title" content="Grocery access in Northwest Arkansas">'
         f'<meta property="og:description" content="{t["pop_beyond_cutoff"]:,} residents ({t["pop_beyond_cutoff_share"]:.1%}) '
         'live beyond the USDA grocery-access cutoff. Interactive map and 10 candidate store sites.">'
-        '<meta property="og:image" content="webmap-preview.jpg">'
+        + og_url_tags +
         '<meta name="twitter:card" content="summary_large_image">'
         '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E'
         '%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d9480f%27/%3E%3C/svg%3E">'))
