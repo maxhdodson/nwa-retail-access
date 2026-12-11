@@ -9,7 +9,7 @@ Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA
 
 | Budget | Target | Measured | By |
 |---|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **219 KB**: the 3D chunk the page loads on the first switch to 3D (218,900 B by gzip, after the ground-rings, key and pipeline round; 215,798 B for the standalone page after the phone round). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the earlier v2 files agreed within 0.1% |
+| First load, compressed, no basemap | ≤ 2.5 MB | **219 KB**: the 3D chunk the page loads on the first switch to 3D (219,147 B by gzip, after the ground-rings, key and pipeline round; 215,798 B for the standalone page after the phone round). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the earlier v2 files agreed within 0.1% |
 | Interactive, mid phone on 4G | < 3 s | **FAILED on a real phone: 4.86 s** to the first 3D frame on Max's iPhone (before the phone round, see below). Simulated: 1.56 s (puppeteer, 4× CPU, 1.6 Mbps / 150 ms), which missed the phone's real cost. **After the phone round: not yet re-measured on a phone** | Max (iPhone); gis-3d (simulated) |
 | Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.5 ms** median (1440×900, MSAA 4×), 1.0 ms at 2880×1800 | gis-3d |
 | Mid-phone frame rate | ≥ 30 fps | **30 fps on Max's iPhone** (orbit median 33 ms, p95 35 ms) at 603×1071 px, DPR 3, the governor at 50% resolution, mid tier. Meets the target, but only at half resolution | Max (iPhone, `?perf=1`) |
@@ -22,7 +22,7 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 
 | What | Result |
 |---|---|
-| 3D chunk, compressed | **218,900 B**: `app.js` 35,938 (gzip) + `scene.bin.gz` 72,190 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
+| 3D chunk, compressed | **219,147 B**: `app.js` 35,999 (gzip) + `scene.bin.gz` 72,376 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
 | Mount to interactive, simulated mid phone (4× CPU, 1.6 Mbps / 150 ms, 412×915, DPR 2.625) | **2.11 s** from page load (1.99 s before the ground rings, arcs, key and pipeline markers), including the harness page and the module fetch. Was 1.56 s for the standalone page, which fetched data in parallel with the script; the shell can win this back by prefetching `scene.bin.gz` when the 2D map is idle |
 | Mount to first frame, desktop (RTX 4070 SUPER, 1280×800) | **178 ms** (`?perf=1`: decoded 49, mesh 61, elevation 156, core shaders 163, first frame 191, all shaders 364 ms since load) |
 | Orbit, desktop (`?perf=1`, 120 Hz display) | 1,192 frames, median 8.3 ms, p95 8.4 ms (120 fps), JS 0.1 ms/frame |
@@ -36,7 +36,7 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 | Zoom toward the pointer | the ground point under the pointer stays within 1 px over 5 wheel steps, at four camera angles |
 | Tour step 5 (The sites) at 375×812 | all 10 sites light in turn with their arcs, and every ring and number chip sits above the tour card (top 501) |
 | Site rings and stems | checked at default, steep (pitch 1.5), low (0.22) and side views, desktop and 375 px: the chip sits on its stem past the ring's far edge and never covers the ring; the ring keeps its size on screen at every zoom and grows once on selection |
-| Arcs | only the selected or hovered site's arcs show (`arcOn` 0,0,1,0,… with site 3 selected in the merged page); all ten only in tour step 5; drawn in once, no looping animation |
+| Arcs | only the selected or hovered site's arcs show (`arcOn` 0,0,1,0,… with site 3 selected in the merged page); dropped with the business ranking (2026-12-11); drawn in once, no looping animation |
 | Key | a chip in the canvas's bottom-left corner on desktop (left 408 px when the page's side panel is there), opening upward; in the ⋯ list on phones. At 1024, 1280, 1440 and 375 the chip and panel overlap none of the tools row, side panel, hint, help button or map attribution; it opens and closes (focus moves to its ×, Escape closes); `legendHTML` lists everything drawn beyond the shared ramp |
 | Pipeline (merged page, layer switched on) | 8 projects drawn as the 2D diamonds (2 opened, 1 land only, 4 approved, 1 announced); a click selects the project (`?pipe=P8`, the page shows its card); switching the layer off removes them |
 | Inside the merged page (lead's 04da34d shell, `/?view=3d`) | mounts, the intro lands on the 2D map's centre and zoom, the legend shows the distance ramp, and the tour opens from "Take the 3D tour" with no console errors (checked in Chrome at desktop and 375 px) |
@@ -48,14 +48,14 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 
 | File | Bytes | Loaded |
 |---|---|---|
-| `app.js` (whole renderer and UI as one ES module, esbuild-minified; the page loads it on the first switch to 3D) | 35,938 | on the first switch to 3D |
-| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 72,190 | on the first switch to 3D |
+| `app.js` (whole renderer and UI as one ES module, esbuild-minified; the page loads it on the first switch to 3D) | 35,999 | on the first switch to 3D |
+| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 72,376 | on the first switch to 3D |
 | `data/dem512.webp` (elevation, lossless) | 110,772 | on the first switch to 3D |
-| **3D chunk total** | **218,900** | |
+| **3D chunk total** | **219,147** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,256 | on idle, after the intro |
 | `preview.jpg` (social card, not loaded by the page) | 89,601 | never |
 
-Raw (uncompressed) sizes: `app.js` 101,236 B; `scene.bin.gz` 72,190 B on disk. A server that doesn't gzip JS (some local preview servers) sends about 276 KB for the chunk; GitHub Pages gzips it, giving the 219 KB above. (Sizes as of the ground-rings, key and pipeline round.)
+Raw (uncompressed) sizes: `app.js` 101,304 B; `scene.bin.gz` 72,376 B on disk. A server that doesn't gzip JS (some local preview servers) sends about 276 KB for the chunk; GitHub Pages gzips it, giving the 219 KB above. (Sizes as of the ground-rings, key and pipeline round.)
 
 ## Lighthouse 12 (headless Chrome, default throttling)
 

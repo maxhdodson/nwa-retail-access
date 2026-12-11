@@ -232,7 +232,8 @@ def load_real(path):
                "in": int(bool(s_.get("in_study", True)))} for s_ in d["stores"]]
     cands = []
     mk = summ.get("market", {})
-    msite = {x["access_rank"]: x for x in mk.get("sites", [])}
+    # one ranking (business selection, 2026-12-11): sites are keyed by "rank"; older outputs had access_rank
+    msite = {x.get("rank", x.get("access_rank")): x for x in mk.get("sites", [])}
     for c in d["candidates"]:
         c = dict(c)
         c["radius_mi"] = 1.0            # the score counts people newly within 1 mile
@@ -242,8 +243,10 @@ def load_real(path):
             p = x.get("draw_top_parent")
             sh = [x.get("share_b15", {}).get(p), x.get("share_b2", {}).get(p)]
             sh = [v for v in sh if v is not None]
-            c["market"] = {"rank": x["market_rank"], "tier": x["tier"], "place": x.get("place"), "spend_text": x["spend_text"],
+            own = ((x.get("cannibalization") or {}).get(p) or {}).get("own")
+            c["market"] = {"rank": x.get("rank", x.get("market_rank")), "tier": x["tier"], "place": x.get("place"), "spend_text": x["spend_text"],
                            "spend_lo": x["spend_lo"], "spend_hi": x["spend_hi"], "both": bool(x.get("both")),
+                           "own": own, "from_proposed": x.get("from_proposed"), "reach_pop": x.get("pop_served"), "runs": x.get("runs_selected"),
                            "draw_parent": p, "draw_share": [round(min(sh), 3), round(max(sh), 3)] if sh else None}
         cands.append(c)
     meta = {
@@ -271,6 +274,7 @@ def load_real(path):
             "region_spend": [mk.get("region_food_at_home", {}).get("lo"), mk.get("region_food_at_home", {}).get("hi")],
             "growth": mk.get("growth", {}).get("county_estimates_v2025"),
             "parents": mk.get("parents"),
+            "total": mk.get("total_captured"),   # all 10 built together: the figures add up (lead)
         } if mk else None,
         "summary_sha256": m.get("summary_sha256"),
         "sources": "U.S. Census Bureau TIGER/Line 2024, ACS 2020–2024 5-year, 2020 centers of population and urban areas; stores © OpenStreetMap contributors (ODbL), retrieved " + m.get("vintages", {}).get("osm_retrieved", "") + "; elevation: Terrain Tiles (Mapzen, on AWS Open Data) from USGS 3DEP, SRTM and GMTED.",
