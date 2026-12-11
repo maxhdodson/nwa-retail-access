@@ -261,7 +261,7 @@ def load_real(path):
         ring = a["outline"]["coordinates"][0] if isinstance(a.get("outline"), dict) else a["outline"]
         if ring and isinstance(ring[0][0], (list, tuple)): ring = ring[0]
         xy = [to_norm(float(lo), float(la)) for lo, la in ring]
-        areas.append({"name": a["name"], "ranks": a.get("ranks", []), "note": a.get("note"),
+        areas.append({"name": a["name"], "short_name": a.get("short_name") or a["name"], "ranks": a.get("ranks", []), "note": a.get("note"),
                       "ring": [round(float(v), 4) for p_ in xy for v in p_]})
     rec = d.get("recommended") or ss.get("recommended")
     meta = {

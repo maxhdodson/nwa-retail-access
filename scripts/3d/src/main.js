@@ -318,7 +318,8 @@ export async function mount(container, opts = {}) {
 
   // ---------------- labels (HTML: crisp, no font tiles)
   const labelHost = $('labels');
-  const areaEls = (M.areas || []).map((a) => { const e = document.createElement('div'); e.className = 'area'; e.textContent = a.name.replace(': ', ':\n'); labelHost.appendChild(e); return { e, a }; });
+  let areaNamesOn = false;   // the tour's answer step shows the area names at any size
+  const areaEls = (M.areas || []).map((a) => { const e = document.createElement('div'); e.className = 'area'; e.textContent = a.short_name || a.name; labelHost.appendChild(e); return { e, a }; });
   const cityEls = doc.cities.map((c) => { const e = document.createElement('div'); e.className = 'city'; e.textContent = c.name; labelHost.appendChild(e); return { e, c }; });
   // pins show the site number, which is its rank by spending captured; tips and labels add its tier
   let lens = 'market', lensRanks = null;   // one ranking now: market by default; setLens is optional
@@ -375,6 +376,25 @@ export async function mount(container, opts = {}) {
     const k = scene.ringK, ex = cam.eye, GAP = 28, placed = [], stems = [];
     // the selected site keeps its chip at the foot of its stem; the others give way, in site order
     const order = S.ringSel >= 0 ? [candEls[S.ringSel], ...candEls.filter((q) => q.i !== S.ringSel)] : candEls;
+    const areaBoxes = [];
+    for (const { e, a } of areaEls) {
+      if (S.areas < 0.05) { e.style.opacity = 0; continue; }
+      let best = null, x0 = 1e9, x1 = -1e9;
+      for (let q = 0; q < a.ring.length; q += 2) {
+        const x = a.ring[q], y = a.ring[q + 1], p = project(vp, x, y, scene.groundZ(x, y), w, h);
+        if (!p) continue;
+        x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]);
+        if (!best || p[1] > best[1]) best = p;
+      }
+      if (!best || (x1 - x0 < 120 && !areaNamesOn)) { e.style.opacity = 0; continue; }
+      const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6, lh = e._h || (e._h = e.offsetHeight);
+      const ax = clamp(best[0], hw, w - hw), ay = best[1] + 4;
+      e.style.opacity = S.areas;
+      e.style.transform = `translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px) translate(-50%,0)`;
+      areaBoxes.push([ax - hw, ay, ax + hw, ay + lh]);
+    }
+    // a chip centre this close to an area name would cover it
+    const onName = (x, y) => areaBoxes.some((b) => x > b[0] - 13 && x < b[2] + 13 && y > b[1] - 13 && y < b[3] + 13);
     for (const { e, st, c, i } of order) {
       const o = S.cand[i];
       const z0 = scene.surfaceAt(c.tract || 0, c.x, c.y);
@@ -391,7 +411,8 @@ export async function mount(container, opts = {}) {
       let top = Math.max(L, edge + MIN);
       const me = S.ringSel === i ? 6 : 0;   // the selected chip wears a 5 px ring: keep the others clear of it
       const clash = (t) => placed.some((q) => Math.hypot(q[0] - (p0[0] + dx * (t + CHIP)), q[1] - (p0[1] + dy * (t + CHIP))) < GAP + me + q[2]);
-      for (let n = 0; n < 40 && clash(top); n++) top += 4;   // climb the stem, up to 160 px
+      const blocked = (t) => clash(t) || onName(p0[0] + dx * (t + CHIP), p0[1] + dy * (t + CHIP));
+      for (let n = 0; n < 40 && blocked(top); n++) top += 4;   // climb the stem, up to 160 px, off other chips and area names
       const sx = p0[0] + dx * edge, sy = p0[1] + dy * edge, cx = p0[0] + dx * (top + CHIP), cy = p0[1] + dy * (top + CHIP);
       placed.push([cx, cy, me]); stems.push([sx, sy, cx, cy]);
       const a = Math.min(1, o * 1.5);
@@ -406,23 +427,6 @@ export async function mount(container, opts = {}) {
       if (!p || p[0] < -20 || p[0] > w + 20 || p[1] < -20 || p[1] > h + 20) { e.style.opacity = 0; e.style.pointerEvents = 'none'; e.tabIndex = -1; continue; }
       e.style.opacity = 1; e.style.pointerEvents = ''; e.tabIndex = 0;
       e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
-    }
-    const areaBoxes = [];
-    for (const { e, a } of areaEls) {
-      if (S.areas < 0.05) { e.style.opacity = 0; continue; }
-      let best = null;
-      for (let q = 0; q < a.ring.length; q += 2) {
-        const x = a.ring[q], y = a.ring[q + 1], p = project(vp, x, y, scene.groundZ(x, y), w, h);
-        if (p && (!best || p[1] > best[1])) best = p;
-      }
-      if (!best) { e.style.opacity = 0; continue; }
-      const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6;
-      e.style.opacity = S.areas;
-      const ax = clamp(best[0], hw, w - hw), lh = e._h || (e._h = e.offsetHeight);
-      let ay = best[1] + 4;   // under the outline's lowest point, then lower until no site chip covers it
-      for (let n = 0; n < 30 && placed.some((q) => Math.abs(q[0] - ax) < hw + 13 && q[1] > ay - 13 && q[1] < ay + lh + 13); n++) ay += 4;
-      e.style.transform = `translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px) translate(-50%,0)`;
-      areaBoxes.push([ax - hw, ay, ax + hw, ay + (e._h || (e._h = e.offsetHeight))]);
     }
     for (const { e, c } of cityEls) {
       const p = project(vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.01, w, h);
@@ -497,7 +501,7 @@ export async function mount(container, opts = {}) {
     (ramp && SPEND && reach ? reachRamp('Tract colors now: miles to nearest grocery store (community reach)') : '') +
     `<div class="muted">${SPEND ? 'Colors' : 'Distance colors'} are shown lighter while columns are up</div>` +
     `<div><i class="n3d-ring"></i>${M.recommended ? 'Proposed site, numbered in pick order (1 = recommended next store)' : 'Proposed site, numbered by spending captured (1 = most)'}</div>` +
-    ((M.areas || []).length ? `<div><i class="n3d-area"></i>Opportunity area: its sites are alternative pads, not separate stores</div>` : '') +
+    ((M.areas || []).length ? `<div><i class="n3d-area"></i>Opportunity area: sites in the same area are alternative locations, not separate stores</div>` : '') +
     (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>${+cands[0].radius_mi} mile (USDA cutoff in town)</div>` : '') +
     (ARCS ? `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` : '') +
     `<div><i class="n3d-road"></i>Interstates and US and state highways</div>` +
@@ -584,7 +588,7 @@ export async function mount(container, opts = {}) {
   // editor pass: market -> where the spending is -> competition -> the answer (opportunity areas and #1) -> your turn.
   // Sites are numbered in pick order (#1 = the recommended next store). Community reach stays in the Key.
   // robustness, as the analysis words it: Tier A sites are picked under both distance-decay assumptions
-  const tierAText = tierGroups.length > 1 ? `Sites ${nums(tierGroups[0])} are picked under both distance-decay assumptions (β 1.5 and 2.0).` : '';
+  const tierAText = tierGroups.length > 1 ? `Sites ${nums(tierGroups[0])} are picked under both model settings.` : '';
   const REC = M.recommended || null;
   const AREAS = M.areas || [];
   const recC = REC ? cands.find((c) => c.rank === REC.rank) : null;
@@ -600,12 +604,12 @@ export async function mount(container, opts = {}) {
       body: `Black dots: the ${H.full_grocery_stores ? H.full_grocery_stores + ' ' : ''}full grocery stores in and near the two counties. Most of a new store's spending captured would come from their shoppers${drawP ? `: ${pr(drawLo, drawHi)} from ${drawP} stores` : ''}.${own.length ? ` If ${drawP} built a site, ${pr(ownLo, ownHi)} would come from its own stores (model estimate).` : ''}`,
       enter() { flyTo(tv(V.dist)); tween('drape', 0.5); tween('sonar', 0); tween('stores', 1); tween('rise', 0); setCands(1); tween('arcs', 0); tween('roads', 0.6); tween('areas', 0); }, dur: 11 },
     { title: 'The answer',
-      body: recC ? `Site 1 in ${REC.place || recC.area} is the recommended next store: ${REC.alone_text} if built next (estimate).${AREAS.length ? ` Dashed outlines: the ${AREAS.length} opportunity areas, each a set of alternative pads.` : ''}${tierAText ? ' ' + tierAText : ''}`
+      body: recC ? `Site 1 in ${REC.place || recC.area} is the recommended next store: ${REC.alone_text} if built next (estimate).${AREAS.length ? ` Dashed outlines: the ${AREAS.length} opportunity areas; sites in the same area are alternative locations, not separate stores.` : ''}${tierAText ? ' ' + tierAText : ''}`
         : 'Proposed sites appear here once the analysis has ranked them.',
-      enter() { applyMetric(M.metric3_label ? 3 : 1); tween('drape', 1); tween('sonar', 0); tween('rise', 0); tween('stores', 1); tween('arcs', 0); tween('roads', 0.5); tween('areas', 1, 0.8); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.2, i })); flyTo(fitSites(tourInset)); },
+      enter() { applyMetric(M.metric3_label ? 3 : 1); tween('drape', 1); tween('sonar', 0); tween('rise', 0); tween('stores', 1); tween('arcs', 0); tween('roads', 0.5); tween('areas', 1, 0.8); areaNamesOn = true; setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.2, i })); flyTo(fitSites(tourInset)); },
       dur: 3 + cands.length * 1.2 },
     { title: 'Your turn',
-      body: `${coarse ? 'Drag to rotate, two fingers to pan, pinch to zoom.' : 'Drag to rotate, Shift + drag to pan, scroll to zoom.'} Tap a tract or a numbered site and its details open in the panel. The ? button lists every control and what the colors, heights and yellow pins mean.`,
+      get body() { return `${coarse ? 'Drag to rotate, two fingers to pan, pinch to zoom.' : 'Drag to rotate, Shift + drag to pan, scroll to zoom.'} Tap a tract or a numbered site and its details open in the panel. ${root.clientWidth < 640 ? 'The Key, under the ⋯ menu,' : 'The ? button'} lists every control and what the colors, heights and yellow pins mean.`; },
       enter() { exploreState(); candQueue = []; }, dur: 0 },
   ];
   let step = -1, playing = false, stepT0 = 0, tourTimer = 0;
@@ -619,7 +623,7 @@ export async function mount(container, opts = {}) {
   function go(i) {
     step = clamp(i, 0, steps.length - 1); stepT0 = clock();
     tween('focus', 0, 0.6);
-    tourArcs = false; candQueue = [];   // a step that lights sites in turn never leaks into the next
+    tourArcs = false; candQueue = []; areaNamesOn = false;   // a step that lights sites in turn never leaks into the next
     const s = steps[step];
     $('stepnum').textContent = `${step + 1} / ${steps.length}`;
     $('steptitle').textContent = s.title;
@@ -639,6 +643,7 @@ export async function mount(container, opts = {}) {
     playing = !reduced; go(0);
   }
   function closeTour() {
+    areaNamesOn = false;
     if (panels.story.hidden) return;
     panels.story.hidden = true; playing = false; clearTimeout(tourTimer);
     for (const q of candQueue) if (!q.done) q.done = true;
