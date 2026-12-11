@@ -441,9 +441,13 @@ export async function mount(container, opts = {}) {
   // the page shows the shared distance ramp; these are the 3D-only rows under it
   // everything the 3D view draws beyond the shared distance ramp (the page shows that ramp; the on-canvas Key adds it)
   // the page may open in the Market lens, but the 3D picture is access measures: say so (Design N10.4)
-  const LENSNOTE = 'In 3D, colors and heights show community reach. Market figures are in each site’s tip and card.';
+  // what the picture shows, per lens; with the market height the note is redundant and stays hidden, but its text
+  // (also read by page-text tools) must still agree with the Key (Master)
+  const lensNote = () => (lens !== 'market' ? 'Heights and colors show community reach.'
+    : M.metric3_label ? 'Heights show residents’ food-at-home spending; colors show community reach.'
+      : 'In 3D, colors and heights show community reach. Market figures are in each site’s tip and card.');
   const needNote = () => lens === 'market' && !M.metric3_label;   // only without the market height
-  const legendHTML = () => (needNote() ? `<div class="n3d-lensrow">${LENSNOTE}</div>` : '') + `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
+  const legendHTML = () => (needNote() ? `<div class="n3d-lensrow">${lensNote()}</div>` : '') + `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
     `<div><i class="n3d-ring"></i>Proposed site, numbered by its access rank${lens === 'market' ? ' (hover for its market rank)' : ''}</div>` +
     (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>Its ${+cands[0].radius_mi}-mile reach</div>` : '') +
     `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` +
@@ -460,7 +464,8 @@ export async function mount(container, opts = {}) {
     `<div><i class="n3d-store"></i>Grocery store</div>` +
     (pipe.length ? '<b>Grocery pipeline, since 2024</b>' + Object.keys(PIPE_KINDS).filter((k) => pipe.some((q) => q.e.classList.contains('s-' + k)))
       .map((k) => `<div><i class="n3d-pp s-${k}"></i>${PIPE_KINDS[k]}</div>`).join('') : '');
-  function syncLensNote() { const n = $('lensnote'); n.hidden = !needNote(); n.title = LENSNOTE; }
+  function syncLensNote() { const n = $('lensnote'); n.hidden = !needNote(); n.textContent = needNote() ? 'Map shows community reach' : lensNote(); n.title = lensNote(); }
+  syncLensNote();
   function legendChanged() {
     handle.legendHTML = legendHTML();
     if (!panels.key.hidden) $('keybody').innerHTML = keyHTML();
