@@ -80,7 +80,7 @@ void main(){
   vec3 cls = texelFetch(uColors, ivec2(int(id), 0), 0).rgb;
   vec3 base = mix(plaster, cls, uDrape*.82);
   // water
-  if (idw.g > .5) base = mix(base, vec3(.36,.52,.64), .85);
+  if (idw.g > .5) base = mix(base, mix(vec3(.36,.52,.64), vec3(.58,.60,.63), uDrape), .85);   // grey once the distance colours are on, so a lake never reads as 'close to a store'
   // contour lines every 20 m, index every 100 m
   float c20 = abs(fract(e/20. + .5) - .5) / max(fwidth(e/20.), 1e-4);
   float c100 = abs(fract(e/100. + .5) - .5) / max(fwidth(e/100.), 1e-4);
@@ -192,15 +192,19 @@ void main(){
 #ifdef PICK
   o = vec4(vId/255., 0., 0., 1.); return;
 #endif
+  vec4 tc = texelFetch(uColors, ivec2(int(vId + .5), 0), 0);
+  // columns: alpha codes the flag style (1 firm, ~.67 uncertain = hatched, ~.33 not flagged = neutral)
+  if (uTop < -.5 && tc.a > .5 && tc.a < .9 && fract(vW.z*110. + (vW.x + vW.y)*110.) < .45) discard;
 #ifdef DEPTH
   o = vec4(0); return;
 #endif
   vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vW);
   if (dot(n, v) < 0.) n = -n;
-  vec3 base = uTop < -.5 ? vec3(.96,.95,.93) : texelFetch(uColors, ivec2(int(vId + .5), 0), 0).rgb;
+  vec3 base = uTop < -.5 ? (tc.a > .5 ? vec3(1.,.80,.42) : vec3(.93,.92,.90)) : tc.rgb;
   float sh = shadowAt(vW + n*0.002, 0.0012);
   vec3 col = shade(base, n, sh, uTop > .5 ? 1. : mix(.55, 1., vK));
+  if (uTop < -.5) col = max(col, base*(tc.a > .5 ? .62 : .5));   // columns carry their own light: shaded walls stay warm, never muddy
   if (uTop < -.5 && n.z > .5) col += vec3(.10);    // bright caps on columns
   float rim = pow(1. - max(dot(n, v), 0.), 3.) * .25;
   col += vec3(.75,.85,1.) * rim * uLight;
@@ -560,9 +564,18 @@ export class Scene {
       this.tractData[o + 2] = 0;
       this.tractData[o + 3] = t.cls;
       const c = hex(CLASS_COLORS[t.cls]);
-      this.colorData[o] = c[0] * 255; this.colorData[o + 1] = c[1] * 255; this.colorData[o + 2] = c[2] * 255; this.colorData[o + 3] = 255;
+      this.colorData[o] = c[0] * 255; this.colorData[o + 1] = c[1] * 255; this.colorData[o + 2] = c[2] * 255;
     }
-    this.uploadTract();
+    this.setMetric(this.metric || 1);
+  }
+
+  // column style per tract, in the colour texture's alpha: 255 firm, 170 uncertain (hatched), 85 neutral
+  styleColumns(which) {
+    for (const t of this.doc.tracts) {
+      const a = which === 2 ? (t.veh_uncert ? 170 : t.veh_flag ? 255 : 85) : (t.la_uncert ? 170 : 255);
+      this.colorData[t.id * 4 + 3] = a;
+    }
+    const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.colorTex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.colorData);
   }
@@ -576,8 +589,10 @@ export class Scene {
 
   // which height: 1 = the lead's metric, 2 = no-car households far from a store
   setMetric(which) {
+    this.metric = which;
     for (const t of this.doc.tracts) this.tractData[t.id * 4] = (which === 2 ? t.h2 : t.h) || 0;
     this.uploadTract();
+    this.styleColumns(which);
   }
 
   // stagger: 0..1 per tract, controls when it rises (wave from a point)

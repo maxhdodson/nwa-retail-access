@@ -168,14 +168,14 @@ python -m venv .venv
 .venv\Scripts\python build.py --refresh  # re-download everything, including fresh OSM stores and road network
 ```
 
-The 3D view ships with its scene already built (`docs/3d/data`). To rebuild it from the current analysis too, install the optional extras and Node.js (for `npx mapshaper`), then add `--3d`:
+The 3D view ships already built (`docs/3d`). To rebuild it from the current analysis too, install the optional extras and Node.js 18+ (it runs mapshaper and esbuild through `npx`), then add `--3d`:
 
 ```powershell
-.venv\Scripts\pip install -r requirements-3d.txt
+.venv\Scripts\pip install -r scripts\3d\requirements-3d.txt
 .venv\Scripts\python build.py --3d
 ```
 
-The first `--3d` run downloads elevation tiles (AWS Terrain Tiles, keyless) into `scripts/3d/.cache`. `scripts/3d/build_js.sh` re-bundles the 3D app's JavaScript and needs esbuild; it's only needed when changing the app's code.
+The first `--3d` run downloads elevation tiles (AWS Terrain Tiles, keyless) into `scripts/3d/.cache`.
 
 When the site is published, set `SITE_URL` (for example `$env:SITE_URL="https://<user>.github.io/<repo>/"`) before building so link previews get absolute `og:url` and `og:image` tags; without it those two tags are left out.
 

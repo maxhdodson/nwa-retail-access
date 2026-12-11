@@ -1,3 +1,0 @@
-# Optional: only for `python build.py --3d` (rebuilds docs/3d/data from the analysis export).
-# Also needs Node.js for `npx mapshaper` (geometry simplification).
-rasterio==1.5.2

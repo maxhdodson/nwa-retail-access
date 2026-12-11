@@ -14,7 +14,7 @@
 <link rel="preload" href="fonts/bricolage-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Bricolage Grotesque";src:url(fonts/bricolage-700.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{--page:#0d1117;--surface:#141a23;--line:#262e3b;--text:#e7eaf0;--muted:#9aa4b5;--accent:#7aa7ff;--cand:#d9480f;
+:root{--page:#0d1117;--surface:#141a23;--line:#262e3b;--text:#e7eaf0;--muted:#9aa4b5;--accent:#7aa7ff;--cand:#d9480f;--cred:22px;
 --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--body:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -43,7 +43,7 @@ a{color:var(--accent)}
 #status{position:absolute;left:50%;bottom:calc(22% + 14px);transform:translateX(-50%);color:var(--muted);font-size:13px;text-align:center;width:90%}
 /* panels */
 .panel{background:rgba(20,26,35,.86);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#story{position:absolute;left:18px;bottom:18px;width:min(380px,calc(100% - 36px));padding:16px 18px 14px;z-index:6}
+#story{position:absolute;left:18px;bottom:calc(18px + var(--cred));width:min(380px,calc(100% - 36px));padding:16px 18px 14px;z-index:6}
 #stepnum{font:12px var(--mono);color:var(--muted)}
 #steptitle{font:700 21px/1.2 var(--display);margin:4px 0 8px}
 #stepbody{margin:0 0 12px;color:#cfd5df;font-size:14.5px;min-height:4.5em}
@@ -56,7 +56,7 @@ a{color:var(--accent)}
 #dots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:#3a4658;cursor:pointer}
 #dots button[aria-current=step]{background:var(--accent)}
 #tools{position:absolute;right:18px;top:14px;display:flex;gap:8px;z-index:6;flex-wrap:wrap;justify-content:flex-end}
-#legend{position:absolute;right:18px;bottom:18px;padding:12px 14px;font-size:13px;z-index:6;max-width:270px}
+#legend{position:absolute;right:18px;bottom:calc(18px + var(--cred));padding:12px 14px;font-size:13px;z-index:6;max-width:270px}
 #legend h2{font:600 12.5px var(--body);margin:0 0 8px;color:var(--text)}
 #legend ul{list-style:none;margin:0;padding:0}
 .classes li{display:flex;align-items:center;gap:8px;line-height:1.55}
@@ -64,11 +64,12 @@ a{color:var(--accent)}
 .sym li{display:flex;align-items:center;gap:8px;line-height:1.7;color:#cfd5df}
 .sw{display:inline-block;width:16px;height:11px;border-radius:2px;flex:none}
 .sym i{flex:none;display:inline-block}
-.col{width:9px;height:16px;background:linear-gradient(#e6edf8,#8aa0bd);border-radius:1px;margin:0 3.5px}
+.col{width:9px;height:16px;background:linear-gradient(#ffd27a,#c98a2a);border-radius:1px;margin:0 3.5px}
+.col.hatch{background:repeating-linear-gradient(135deg,#ffd27a 0 2px,transparent 2px 4px);outline:1px solid #c98a2a}
 .dot{width:9px;height:9px;border-radius:50%;background:#1f2937;border:2px solid #fff;margin:0 3.5px}
 .pinl{width:16px;height:16px;border-radius:50%;background:var(--cand);border:2px solid #fff;font:700 9px/12px var(--body);text-align:center;color:#fff;font-style:normal}
 .ring{width:16px;height:2px;background:#7aa7ff;box-shadow:0 0 6px #7aa7ff}
-#legend details summary{cursor:pointer}
+.legbtn{display:none}
 /* labels */
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 #labels>*{position:absolute;left:0;top:0;will-change:transform;opacity:0}
@@ -77,12 +78,14 @@ a{color:var(--accent)}
 /* tooltip + card */
 #tip{position:fixed;left:0;top:0;z-index:20;pointer-events:none;max-width:310px;padding:10px 12px;font-size:13px;line-height:1.5}
 #tip b,#candcard b{display:block;font-weight:600;margin-bottom:2px}
-#candcard{position:absolute;left:18px;bottom:calc(18px + var(--storyh,230px));width:min(380px,calc(100% - 36px));padding:12px 14px;font-size:13.5px;z-index:6}
+#candcard{position:absolute;left:18px;bottom:calc(18px + var(--cred) + var(--storyh,230px));width:min(380px,calc(100% - 36px));padding:12px 14px;font-size:13.5px;z-index:6}
 #tip .flag,#candcard .flag,#flat .flag{color:#ffb38a}
 #placeholder{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:30;background:#5c1d0b;border:1px solid #d9480f;color:#ffe3d6;padding:6px 12px;border-radius:8px;font-size:12.5px;max-width:92%;text-align:center}
-#fps{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:12px var(--mono);color:#9aa4b5;z-index:30}
-#credit{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:10.5px;color:#6b7686;z-index:3;white-space:nowrap}
-#credit a{color:#8f9bb0}
+#fps{position:absolute;left:50%;bottom:calc(var(--cred) + 4px);transform:translateX(-50%);font:12px var(--mono);color:#9aa4b5;z-index:30}
+#credit{position:absolute;left:0;right:0;bottom:0;height:var(--cred);margin:0;padding:0 12px;font-size:11px;line-height:var(--cred);color:#a3adbd;background:rgba(13,17,23,.92);border-top:1px solid var(--line);z-index:8;white-space:nowrap;overflow-x:auto;text-align:center;scrollbar-width:none}
+#credit::-webkit-scrollbar{display:none}
+#credit a{color:#c3ccda}
+#credit .short{display:none}
 /* tables dialog */
 dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;max-width:min(1000px,96vw);max-height:88vh;padding:0}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -97,29 +100,36 @@ td.mono{text-align:right}
 .linkish{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;font-weight:600}
 td .sw{margin-right:6px;vertical-align:-1px}
 /* 2D fallback */
-#flat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:84px 12px 12px}
+#flat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:84px 12px calc(12px + var(--cred))}
 #flat svg{height:100%;max-width:100%;background:#fff;border-radius:12px;border:1px solid var(--line)}
 #flat .city{font:600 13px var(--body);fill:#111827;paint-order:stroke;stroke:#fff;stroke-width:3px;text-anchor:middle;pointer-events:none}
 #flat .cand text{fill:#fff;font:700 12px var(--body)}
 body.is-flat #status{top:56px;bottom:auto;left:18px;transform:none;text-align:left;width:auto}
 #flat .tip b{display:block;font-weight:600}
 #flat .tip{position:absolute;left:0;top:0;pointer-events:none;max-width:300px;padding:10px 12px;font-size:13px;background:rgba(20,26,35,.94);border:1px solid var(--line);border-radius:12px}
-body.is-flat #legend{right:18px;bottom:18px}
+body.is-flat #legend{right:18px;bottom:calc(18px + var(--cred))}
 @media (max-width:719px){
+  :root{--cred:20px}
   #title.small{top:10px;left:10px}#title.small h1{font-size:17px}#title.small p{display:none}
   #tools{top:40px;left:0;right:0;padding:0 8px;justify-content:flex-start;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#tools::-webkit-scrollbar{display:none}#tools .btn{flex:none}
   #tools .btn{font-size:12px;padding:4px 8px}
   #placeholder{top:auto;bottom:calc(var(--storyh,190px) + 14px);font-size:12px;padding:4px 8px}
-  #legend{top:76px}
-  #story{left:8px;right:8px;bottom:8px;width:auto;padding:12px 14px 10px}
-  #stepbody{font-size:13.5px;min-height:0}
-  #legend{bottom:auto;left:8px;right:8px;max-width:none;font-size:12px;padding:6px 9px}
-  #legend h2{font-size:12px;margin-bottom:3px}
-  #legend .classes{display:flex;flex-wrap:wrap;gap:2px 10px}
+  #story{left:8px;right:8px;bottom:calc(6px + var(--cred));width:auto;padding:9px 12px 9px}
+  #steptitle{font-size:16.5px;margin:2px 0 4px}
+  #stepbody{font-size:13px;min-height:0;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+  #story.open #stepbody{display:block}
+  #story .btn{font-size:12.5px;padding:5px 9px}
+  #legend{top:80px;bottom:auto;right:8px;left:auto;max-width:calc(100% - 16px);font-size:12px;padding:0}
+  .legbtn{display:block;background:none;border:0;color:var(--text);font:600 12.5px var(--body);padding:6px 11px;cursor:pointer}
+  .legbtn::after{content:" \25BE";color:var(--muted)}
+  #legend.open .legbtn::after{content:" \25B4"}
+  #legend .lbody{display:none;padding:0 11px 9px}
+  #legend.open .lbody{display:block}
   #legend .sw{width:12px;height:9px}
-  #legend .sym{display:none}
-  #candcard{left:8px;right:8px;width:auto}
-  #credit{display:none}
+  #candcard{left:8px;right:8px;width:auto;bottom:calc(6px + var(--cred) + var(--storyh,150px));font-size:12.5px;padding:9px 12px}
+  #candcard .muted{display:none}
+  #credit{font-size:10px;text-align:left}
+  #credit .long{display:none}#credit .short{display:inline}
   .btn{padding:6px 9px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -162,7 +172,7 @@ body.is-flat #legend{right:18px;bottom:18px}
   <div id="struggle" class="panel" hidden role="alert" style="position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:31;padding:10px 12px;font-size:13.5px">
     This device is struggling with the 3D view. <button class="btn primary" id="struggle-2d" type="button">Switch to 2D map</button> <button class="btn" id="struggle-x" type="button">Keep 3D</button>
   </div>
-  <p id="credit">Elevation: USGS 3DEP via AWS Terrain Tiles · Boundaries &amp; ACS: U.S. Census Bureau · Stores © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Map: Max Dodson</p>
+  <p id="credit"><span class="long">Stores © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Boundaries &amp; ACS 2020–24: U.S. Census Bureau TIGER/Line · Elevation: Terrain Tiles (Mapzen, AWS Open Data) from USGS 3DEP · <span id="stamp"></span>Map: Max Dodson</span><span class="short">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · U.S. Census · USGS 3DEP / Mapzen</span></p>
 </div>
 <dialog id="tables" aria-labelledby="tbltitle">
   <div class="dlg-head"><h2 id="tbltitle">The data behind the map</h2><button class="btn" id="closetables" type="button">Close</button></div>
@@ -185,12 +195,17 @@ body.is-flat #legend{right:18px;bottom:18px}
 <script type="module">
 // First paint is just this page. The renderer is fetched in parallel
 // (modulepreload) but only executed after the first frame is on screen.
-requestAnimationFrame(() => setTimeout(() => {
+// (A timer backs up the frame callback, which never fires in a background tab.)
+let started = 0;
+const boot = () => {
+  if (started++) return;
   import('./app.js').then((m) => m.start()).catch((e) => {
     document.getElementById('status').textContent = 'Something went wrong loading the map.';
     console.error(e);
   });
-}, 0));
+};
+requestAnimationFrame(() => setTimeout(boot, 0));
+setTimeout(boot, 120);
 </script>
 </body>
 </html>

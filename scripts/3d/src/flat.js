@@ -6,9 +6,9 @@ const P = (v) => (v / Q * 500 + 500).toFixed(1);       // x -> 0..1000
 const PY = (v) => (500 - v / Q * 500).toFixed(1);      // y (north up)
 
 export function tractTip(t, meta) {
-  const flags = [t.low_access && 'Low access (USDA rule)', t.lila && 'Low income & low access', t.veh_flag && ('Vehicle flag' + (t.veh_uncert ? ' (uncertain)' : ''))].filter(Boolean);
+  const flags = [t.low_access && 'Low access (USDA rule)', t.lila && 'Low income & low access', t.veh_flag && (t.veh_uncert ? 'Vehicle flag (uncertain, margin of error)' : 'Vehicle flag')].filter(Boolean);
   return `<b>Tract ${t.name}, ${t.county} County</b>` +
-    `<span class="mono">${fmt.mi(t.dist_mi)}</span> to nearest grocery<br>` +
+    `<span class="mono">${fmt.mi(t.dist_mi)}</span> to nearest grocery (straight line)${t.drive_mi != null ? ', <span class="mono">' + fmt.mi(t.drive_mi) + '</span> by road' : ''}<br>` +
     `Population <span class="mono">${fmt.int(t.pop)}</span> · Median household income <span class="mono">${fmt.usd(t.med_hhinc)}</span><br>` +
     `${meta.metric_label}: <span class="mono">${t.metric == null ? 'No data' : fmt.int(t.metric)}</span>` +
     (t.m2 != null ? `<br>${meta.metric2_label}: <span class="mono">${fmt.int(t.m2)}</span>` : '') +
@@ -17,12 +17,12 @@ export function tractTip(t, meta) {
 
 export function candTip(c) {
   const rows = [`<b>Candidate site #${c.rank} · ${c.area}</b>`];
-  if (c.pop_served != null) rows.push(`People newly within 1 mile <span class="mono">${fmt.int(c.pop_served)}</span>`);
+  if (c.pop_served != null) rows.push(`New residents reached (within 1 mile) <span class="mono">${fmt.int(c.pop_served)}</span>`);
   if (c.nocar_hh_served != null) rows.push(`Of them, households without a car <span class="mono">${fmt.int(c.nocar_hh_served)}</span>`);
   if (c.score != null) rows.push(`Score <span class="mono">${fmt.int(c.score)}</span>`);
   if (c.nearest_store) rows.push(`Nearest store today: ${c.nearest_store}${c.nearest_mi != null ? ' (' + fmt.mi(c.nearest_mi) + ')' : ''}`);
   if (c.why) rows.push(`<span class="muted">${c.why}</span>`);
-  return rows.join('<br>');
+  return rows[0] + rows.slice(1).join('<br>');
 }
 
 function svgEl(tag, attrs) {
@@ -70,7 +70,7 @@ export function renderFlat(host, doc, { onTract } = {}) {
     const a = li[i] * 2, b = li[i + 1] * 2, c = li[i + 2] * 2;
     ld += `M${P(lp[a])} ${PY(lp[a + 1])}L${P(lp[b])} ${PY(lp[b + 1])}L${P(lp[c])} ${PY(lp[c + 1])}Z`;
   }
-  svg.appendChild(svgEl('path', { d: ld, fill: '#9cc3d9', stroke: '#9cc3d9', 'stroke-width': 0.3, 'pointer-events': 'none' }));
+  svg.appendChild(svgEl('path', { d: ld, fill: '#b9bec6', stroke: '#b9bec6', 'stroke-width': 0.3, 'pointer-events': 'none' }));
   // roads, county line, outline
   const poly = (pos, len, attrs, filter) => {
     let d = '';
@@ -132,7 +132,7 @@ export function renderTables(host, doc, { onTract, onCand } = {}) {
   let sortKey = 'metric', dir = -1;
   const wrap = document.createElement('div');
   const ct = document.createElement('table');
-  ct.innerHTML = `<caption>Candidate store sites (ranked)</caption><thead><tr><th scope="col">Rank</th><th scope="col">Area</th><th scope="col">People newly within 1 mile</th><th scope="col">Households without a car</th><th scope="col">Score</th><th scope="col">Why</th></tr></thead>`;
+  ct.innerHTML = `<caption>Candidate store sites (ranked)</caption><thead><tr><th scope="col">Rank</th><th scope="col">Area</th><th scope="col">New residents reached (1 mi)</th><th scope="col">Households without a car</th><th scope="col">Score</th><th scope="col">Why</th></tr></thead>`;
   const cb = ct.createTBody();
   for (const c of doc.candidates) {
     const r = cb.insertRow();

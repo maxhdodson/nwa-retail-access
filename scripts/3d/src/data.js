@@ -1,6 +1,6 @@
 // Scene loader: one gzip'd binary, decoded with the browser's own
 // DecompressionStream (works whether or not the host gzips .gz files).
-export const CLASS_COLORS = ['#d9d9d9', '#ffffcc', '#a1dab4', '#41b6c4', '#2c7fb8', '#253494'];
+export const CLASS_COLORS = ['#d9d9d9', '#ffffcc', '#c7e9b4', '#7fcdbb', '#2c7fb8', '#253494'];
 export const CLASS_LABELS = ['No data', 'Under 1', '1–2', '2–5', '5–10', '10 or more'];
 export const CAND_COLOR = '#d9480f';
 

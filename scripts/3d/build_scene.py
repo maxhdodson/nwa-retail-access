@@ -41,7 +41,8 @@ Q = 32767  # int16 scale
 ap = argparse.ArgumentParser()
 ap.add_argument("--cache", required=True)
 ap.add_argument("--mapshaper", default="npx mapshaper")
-ap.add_argument("--real", default=None, help="lead's web export (GeoJSON/JSON)")
+ap.add_argument("--real", default="outputs/web/nwa_3d_export.json", help="lead's web export (GeoJSON/JSON)")
+ap.add_argument("--placeholder", action="store_true", help="build the clearly-labelled prototype data instead (never publish)")
 args = ap.parse_args()
 cache = pathlib.Path(args.cache)
 tmp = pathlib.Path(tempfile.mkdtemp(dir=cache))
@@ -242,13 +243,20 @@ def load_real(path):
             "nocar_hh_total": t["nocar_hh_total"], "nocar_hh_beyond_half_mile": t["nocar_hh_beyond_half_mile"],
             "top10_pop_served": ss["top10_pop_served"], "full_grocery_stores": summ["stores"]["full_grocery_stores"],
             "stores_in_study_area": summ["stores"]["in_study_area"],
+            "lila_pop": t.get("lila_pop"), "veh_flag_units": t.get("veh_flag_units"),
+            "veh_flag_units_uncertain": t.get("veh_flag_units_uncertain"),
+            "low_access_units_drive": summ.get("network_comparison", {}).get("low_access_units_drive"),
+            "drive_ratio": summ.get("network_comparison", {}).get("median_drive_to_straight_ratio"),
         },
-        "sources": "U.S. Census Bureau TIGER/Line 2024, ACS 2020–2024 5-year, 2020 centers of population and urban areas; stores © OpenStreetMap contributors (ODbL), retrieved " + m.get("vintages", {}).get("osm_retrieved", "") + "; elevation USGS 3DEP via AWS Terrain Tiles.",
+        "summary_sha256": m.get("summary_sha256"),
+        "sources": "U.S. Census Bureau TIGER/Line 2024, ACS 2020–2024 5-year, 2020 centers of population and urban areas; stores © OpenStreetMap contributors (ODbL), retrieved " + m.get("vintages", {}).get("osm_retrieved", "") + "; elevation: Terrain Tiles (Mapzen, on AWS Open Data) from USGS 3DEP, SRTM and GMTED.",
     }
     return v, stores, cands, meta
 
 
-vals, stores, cands, meta = load_real(args.real) if args.real else placeholder_values()
+if not args.placeholder and not pathlib.Path(args.real).exists():
+    sys.exit(f"build_scene: {args.real} not found. Run the analysis first, or pass --placeholder for prototype data.")
+vals, stores, cands, meta = placeholder_values() if args.placeholder else load_real(args.real)
 vals = vals.set_index("geoid").reindex(tr.GEOID).reset_index().rename(columns={"index": "geoid", "GEOID": "geoid"})
 
 # ------------------------------------------------------------- geometry
@@ -409,9 +417,10 @@ for i, r in vals.iterrows():
         "metric": None if r.metric is None or math.isnan(float(r.metric)) else round(float(r.metric), 2),
         "h": 0 if r.metric is None or math.isnan(float(r.metric)) else round(float(r.metric) / mx, 4),
         "cx": round(cx, 4), "cy": round(cy, 4),
+        **({"drive_mi": round(float(r["dist_drive_mi"]), 2)} if "dist_drive_mi" in r and r["dist_drive_mi"] is not None and r["dist_drive_mi"] == r["dist_drive_mi"] else {}),
         "emax": round(tract_elev[i + 1][0] - emin, 1), "emean": round(tract_elev[i + 1][1] - emin, 1),
         **({"m2": int(r["metric2"]), "h2": round(float(r["metric2"]) / mx2, 4)} if "metric2" in r and r["metric2"] == r["metric2"] and r["metric2"] is not None else {}),
-        **{k: bool(r[k]) for k in ("urban", "low_income", "low_access", "lila", "veh_flag", "veh_uncert") if k in r and r[k] is not None and r[k] == r[k]},
+        **{k: bool(r[k]) for k in ("urban", "low_income", "low_access", "la_uncert", "lila", "veh_flag", "veh_uncert") if k in r and r[k] is not None and r[k] == r[k]},
     })
 
 from shapely.geometry import Point

@@ -171,25 +171,25 @@ async function run3d(doc, scene) {
     },
     {
       title: 'How far is the nearest grocery store?',
-      body: `Each tract is coloured by the straight-line distance from where its people live (the population-weighted centre) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Glowing lines trace ${br} miles from every store; the pulse shows distance spreading outward.`,
+      body: `Each tract is coloured by the straight-line distance from where its people live (the population-weighted centre) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Glowing lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
       enter() { flyTo(V.dist, 2.4); tween('drape', 1, 1.6); tween('sonar', 1, 1.6); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); },
       dur: 11,
     },
     {
       title: 'Who lives beyond the USDA cutoff',
-      body: `Column height: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (farther than 1 mile in towns, 10 miles in the country). ${H.pop_beyond_cutoff ? fmt.int(H.pop_beyond_cutoff) + ' people, ' + pct(H.pop_beyond_cutoff_share) + ' of the two counties, live beyond it. ' : ''}The tallest column is Tract ${worst.name} in ${worst.county} County: ${fmt.int(worst.metric)} people, ${fmt.mi(worst.dist_mi)} from a store.`,
+      body: `Column height: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (farther than 1 mile in towns, 10 miles in the country). ${H.pop_beyond_cutoff ? fmt.int(H.pop_beyond_cutoff) + ' people, ' + pct(H.pop_beyond_cutoff_share) + ' of the two counties, live beyond it. ' : ''}${H.lila_units ? H.lila_units + ' tracts are both low income and low access, home to ' + fmt.int(H.lila_pop) + ' people. ' : ''}The tallest column is Tract ${worst.name} in ${worst.county} County: ${fmt.int(worst.metric)} people, ${fmt.mi(worst.dist_mi)} from a store.`,
       enter() { flyTo(V.need, 2.6); tween('drape', 1); tween('sonar', 0.25); tween('rise', 1, 3.2); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); },
       dur: 11,
     },
     {
       title: 'Where a new store would help most',
-      body: top.length ? `${top.length} candidate sites, ranked. Each one lights up in turn, with arcs to the tracts it would serve.${H.top10_pop_served ? ' Together they would bring ' + fmt.int(H.top10_pop_served) + ' people within a mile of a grocery store.' : ''}` : 'Candidate sites appear here once the analysis has ranked them.',
+      body: top.length ? `${top.length} candidate sites, ranked. Each one lights up in turn, with arcs to the tracts it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''}` : 'Candidate sites appear here once the analysis has ranked them.',
       enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); candTour(); },
       dur: 3 + cands.length * 2.6,
     },
     {
       title: 'Explore',
-      body: coarse ? 'Drag to orbit, pinch to zoom, two fingers to pan. Tap a tract or a numbered site for details. The data table lists every number.' : 'Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom. Hover a tract for details. Keys: arrows orbit, WASD pan, +/− zoom, R reset, 2 flat map, Esc skip.',
+      body: (coarse ? 'Drag to orbit, pinch to zoom, two fingers to pan. Tap a tract or a numbered site for details. The data table lists every number.' : 'Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom. Hover a tract for details. Keys: arrows orbit, WASD pan, +/− zoom, R reset, 2 flat map, Esc skip.') + (H.veh_flag_units ? ` "Height: no-car households" shows the ${H.veh_flag_units} tracts with the USDA vehicle flag in orange${H.veh_flag_units_uncertain ? ', ' + H.veh_flag_units_uncertain + ' of them hatched as uncertain' : ''}.` : ''),
       enter() { flyTo(V.hero, 2.2); tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); setCands(1); candQueue = []; },
       dur: 0,
     },
@@ -228,6 +228,7 @@ async function run3d(doc, scene) {
     kick();
   }
   $('#prev').onclick = () => { playing = false; go(step - 1); };
+  $('#stepbody').onclick = () => { $('#story').classList.toggle('open'); requestAnimationFrame(() => document.documentElement.style.setProperty('--storyh', $('#story').offsetHeight + 12 + 'px')); };
   $('#next').onclick = () => { playing = false; go(step + 1); };
   $('#skip').onclick = () => { playing = false; if (intro) { intro = false; S.fade = 1; S.light = 1; S.sunAz = 315; S.sunAlt = 32; scene.shadowDirty = true; $('#story').hidden = false; } go(steps.length - 1); $('#title').classList.add('small'); };
   $('#play').onclick = () => { playing = !playing; if (playing && step === steps.length - 1) go(0); else go(step); };
@@ -393,7 +394,8 @@ async function run3d(doc, scene) {
   mb.onclick = () => {
     metric = metric === 1 ? 2 : 1; scene.setMetric(metric); scene.setStagger(worst.cx, worst.cy);
     mb.textContent = metric === 1 ? 'Height: no-car households' : 'Height: people beyond cutoff';
-    $('#colrow').textContent = 'Column height: ' + (metric === 1 ? M.metric_label : M.metric2_label);
+    $('#colrow').textContent = metric === 1 ? 'Column height: ' + M.metric_label : `Column height: ${M.metric2_label}. Orange: USDA vehicle flag`;
+    $('#hatchrow').hidden = !(metric === 2 ? H.veh_flag_units_uncertain : tracts.some((t) => t.la_uncert));
     if (S.rise < 0.5) tween('rise', 1, 2);
     kick();
   };
@@ -499,7 +501,7 @@ async function run3d(doc, scene) {
     }
     for (const { e, c, i } of candEls) {
       const on = S.cand[i];
-      const z = scene.groundZ(c.x, c.y) + 0.42 * on + 0.02;
+      const z = scene.groundZ(c.x, c.y) + 0.28 * on + 0.02;   // just above the tallest column (HMAX .24), threaded on the beam
       const p = project(vp, c.x, c.y, z, w, h);
       if (!p || on < 0.05) { e.style.opacity = 0; e.tabIndex = -1; e.style.pointerEvents = 'none'; continue; }
       e.style.opacity = Math.min(1, on * 1.5); e.tabIndex = 0; e.style.pointerEvents = '';
@@ -569,10 +571,17 @@ async function run3d(doc, scene) {
 function setupLegend(doc) {
   const L = $('#legend'), lab = doc.meta.class_labels;
   const rows = [1, 2, 3, 4, 5].map((c) => `<li><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${lab[c]}</li>`).join('');
-  L.innerHTML = `<h2>Miles to nearest grocery store</h2><ul class="classes">${rows}</ul>` +
+  L.innerHTML = `<button class="legbtn" type="button" aria-expanded="false">Legend</button><div class="lbody">` +
+    `<h2>Miles to nearest grocery store</h2><ul class="classes">${rows}</ul>` +
     `<ul class="sym"><li><i class="col"></i><span id="colrow">Column height: ${doc.meta.metric_label}</span></li>` +
+    `<li id="hatchrow" hidden><i class="col hatch"></i>Hatched: uncertain (survey margin of error)</li>` +
     `<li><i class="dot"></i>Grocery store</li><li><i class="pinl">1</i>Candidate site (rank)</li>` +
-    `<li><i class="ring"></i>${(doc.meta.breaks || []).join(', ')} mi from a store</li></ul>`;
+    `<li><i class="ring"></i>${(doc.meta.breaks || []).join(', ')} mi from a store</li></ul></div>`;
+  const b = L.querySelector('.legbtn');
+  b.onclick = () => { const o = L.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); };
+  // build stamp: which summary.json these numbers come from
+  const sha = doc.meta.summary_sha256;
+  if (sha && $('#stamp')) $('#stamp').textContent = `Stats ${sha} · `;
 }
 
 function setupTables(doc, scene) {

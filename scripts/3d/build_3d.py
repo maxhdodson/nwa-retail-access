@@ -1,0 +1,56 @@
+"""Rebuild everything in docs/3d from the analysis outputs, in one command.
+
+    python scripts/3d/build_3d.py            # after run_all.py / build.py
+    python scripts/3d/build_3d.py --js-only  # just re-bundle app.js
+
+Steps:
+1. elevation tiles -> scripts/3d/.cache/dem (downloaded once, keyless AWS Terrain Tiles)
+2. build_scene.py  -> docs/3d/data/{scene.bin.gz,dem512.webp,dem1024.webp}
+   (reads outputs/web/nwa_3d_export.json and outputs/summary.json; fails if they are missing)
+3. esbuild         -> docs/3d/app.js
+
+Needs: requirements.txt + scripts/3d/requirements-3d.txt, and Node.js 18+ (npx).
+mapshaper and esbuild are run at pinned versions through npx.
+"""
+import argparse, pathlib, shutil, subprocess, sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+HERE = ROOT / "scripts" / "3d"
+CACHE = HERE / ".cache" / "dem"
+MAPSHAPER = "mapshaper@0.8.21"
+ESBUILD = "esbuild@0.25.12"
+
+
+def npx():
+    exe = shutil.which("npx") or shutil.which("npx.cmd")
+    if not exe:
+        sys.exit("build_3d: Node.js (npx) not found. Install Node 18+ to bundle the 3D page.")
+    return exe
+
+
+def run(cmd):
+    print("+", " ".join(map(str, cmd)), flush=True)
+    subprocess.run(cmd, cwd=ROOT, check=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--js-only", action="store_true")
+    a = ap.parse_args()
+    if not a.js_only:
+        if not (CACHE / "dem_grid_1024.npy").exists():
+            run([sys.executable, HERE / "fetch_dem.py", CACHE])
+        # build_scene shells out to mapshaper; a small .cmd/.sh shim keeps its interface ("<mapshaper> args")
+        shim = HERE / ".cache" / ("mapshaper.cmd" if sys.platform == "win32" else "mapshaper.sh")
+        shim.parent.mkdir(parents=True, exist_ok=True)
+        if sys.platform == "win32":
+            shim.write_text(f'@"{npx()}" --yes {MAPSHAPER} %*\r\n')
+        else:
+            shim.write_text(f'#!/bin/sh\nexec "{npx()}" --yes {MAPSHAPER} "$@"\n'); shim.chmod(0o755)
+        run([sys.executable, HERE / "build_scene.py", "--cache", CACHE, "--mapshaper", f'"{shim}"'])
+    run([npx(), "--yes", ESBUILD, "scripts/3d/src/main.js", "--bundle", "--format=esm", "--minify",
+         "--target=es2020", "--legal-comments=none", "--outfile=docs/3d/app.js"])
+
+
+if __name__ == "__main__":
+    main()

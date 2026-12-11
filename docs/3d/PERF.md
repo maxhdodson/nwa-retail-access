@@ -1,0 +1,157 @@
+# 3D view: performance record
+
+Page: `docs/3d/index.html` ("Far from the store").
+Measured on 2026-12-11 (second pass, about 04:00) against the real-data build (`python scripts/3d/build_3d.py`, stats `e37127b4e105` = first 12 hex of the SHA-256 of `outputs/summary.json`), served by `scripts/3d/serve.mjs` on 127.0.0.1:3913 with gzip, the way GitHub Pages serves it.
+
+## Budget vs. measured
+
+| Budget | Target | Measured |
+|---|---|---|
+| First load, compressed, no basemap | ≤ 2.5 MB | **230 KB** (235,372 B on the wire) |
+| Interactive, mid phone on 4G | < 3 s | **1.65 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.3 s** |
+| Desktop frame rate | 60 fps | display-capped; GPU frame cost **0.6 ms** median (1440×900, MSAA 4×), 1.1 ms at 2880×1800 |
+| Mid-phone frame rate | ≥ 30 fps | not measurable here (see Limits); 0.6 ms/frame on the mobile tier at 618×1373 on the desktop GPU, plus a run-time governor |
+
+There is no third-party basemap at all, so the "excluding basemap tiles" exception is never used.
+
+## Bytes per file (compressed, as transferred)
+
+| File | Bytes | Loaded |
+|---|---|---|
+| `index.html` (inline CSS and boot script) | 5,934 | first |
+| `app.js` (whole renderer and UI, esbuild-minified) | 26,613 | after first paint |
+| `fonts/bricolage-700.woff2` (title font only, latin subset) | 22,576 | first |
+| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,264 | first |
+| `data/dem512.webp` (elevation, lossless) | 110,985 | first |
+| **First load total** | **235,372** | |
+| `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,469 | on idle, after the intro |
+| `preview.jpg` (social card, not loaded by the page) | 86,192 | never |
+
+Raw (uncompressed) sizes: `index.html` 16.1 KB, `app.js` 72.1 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 286 KB first load; GitHub Pages gzips them, giving the 235 KB above.
+
+## Lighthouse 12 (headless Chrome, default throttling)
+
+| Run | Performance | Accessibility | Best practices | FCP | LCP | TBT | Speed Index | CLS |
+|---|---|---|---|---|---|---|---|---|
+| Mobile, run 1 | 93 | 100 | 100 | 1.3 s | 2.3 s | 250 ms | 3.0 s | 0.001 |
+| Mobile, run 2 | 97 | 100 | 100 | 0.9 s | 2.3 s | 120 ms | 2.7 s | 0.001 |
+| Desktop | 99 | 100 | 100 | 0.3 s | 0.5 s | 60 ms | 1.1 s | 0.014 |
+
+Both exit-bar targets hold on every run: mobile LCP 2.3 s (≤ 2.5 s) and CLS ≤ 0.014 (≤ 0.1). First pass, same day: mobile 95 / 98, desktop 100.
+
+The mobile TBT varies between runs. The one long task falls about 0.6 s in, when the WebGL context is created and the first shaders compile. The only opportunity Lighthouse still lists is cache lifetime, which GitHub Pages sets (10 minutes) and the page can't change.
+
+## Frame cost (`__bench(150)`, a GPU sync forced on every frame)
+
+GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
+
+| Profile | Resolution | Tier | MSAA | Median | p95 |
+|---|---|---|---|---|---|
+| Desktop | 1440×900 | high | 4× | 0.6 ms | 0.7 ms |
+| Desktop HiDPI | 2880×1800 | high | 4× | 1.1 ms | 1.2 ms |
+| Mobile profile | 618×1373 (DPR capped at 1.5) | mid | off | 0.6 ms | 0.8 ms |
+| Extruded-tract mode | same three | | | 0.6 / 1.1 / 0.8 ms | 0.7 / 1.2 / 1.1 ms |
+
+`?fps` shows a live counter on any device. `?fixedres` turns off the governor for testing.
+
+## Limits of these numbers
+
+* **A phone GPU can't be emulated.** The CPU slowdown and network throttling are real; the GPU above is a desktop card. A mid phone (Adreno 6xx / Mali-G7x class) is roughly 20–40× slower at fill. That puts the mid tier at roughly 15–30 ms a frame before any adaptation.
+* The page adapts at run time to cover this:
+  * A time-based governor lowers the render scale from 1.0 to 0.5 when frames run long.
+  * If frames are still slow at 0.5, it offers the 2D map.
+  * Rendering only runs while something moves; an idle scene costs nothing.
+* **Before calling the 30 fps target met, check it on a real phone:** open `…/3d/?fps`.
+* Headless timings vary by ±20 % from run to run. The figures above are single runs, apart from the two mobile Lighthouse runs.
+
+## Fallback, reduced motion and keyboard (verified 2026-12-11, headless Chrome)
+
+| Check | Result |
+|---|---|
+| Software GPU (SwiftShader, `--use-angle=swiftshader`), default URL | Falls back to the 2D SVG map with the note "Your browser or device can't show the 3D view, so this is the 2D map." |
+| Same, 3D forced with `?3d` | 214 ms/frame; the governor drops to 0.50 scale within 9 s and offers the 2D map |
+| `prefers-reduced-motion: reduce` | No intro, no autoplay, no pulse; opens on step 1 of 5 with "Play tour" and "Resume motion" offered; tour steps jump straight to each view |
+| Keyboard only | Arrow keys orbit, PageDown goes to step 2 of 5; every control is a real button |
+
+## What makes it light and fast
+
+**No map library.** The renderer is about 2,000 lines of WebGL2 written for this page: 26.6 KB gzipped. MapLibre alone would be about 455 KB.
+
+**Data, packed at build time** (`scripts/3d/build_scene.py`):
+* Geometry is simplified with Visvalingam weighting and kept topology-safe (mapshaper). Intervals: tracts 50 m, roads 60 m, lakes 90 m.
+* Triangulation is done once offline (constrained Delaunay in shapely). The triangle indices reuse the outline vertices, so no vertex is stored twice.
+* Coordinates are quantised to int16 in a local metric frame, delta-coded per channel, then gzipped. The browser inflates them with the native `DecompressionStream`, so no decompression library is needed.
+* Only the attributes the page displays are shipped. They go in one JSON header inside the same file, so the first load is a single request.
+* Elevation comes from 42 terrain tiles, mosaicked once, quantised to 1 m and flattened outside the two counties. It is stored as lossless 16-bit-in-RG WebP: 111 KB at 512², 326 KB at 1024².
+
+**Loading:**
+* The WebGL context is created by a tiny inline script before first paint.
+* The data and the elevation start downloading from `<link rel=preload>`; `app.js` comes from `modulepreload` and is imported after first paint.
+* Elevation decoding and the distance-to-store field run in an inline Web Worker, with a main-thread fallback.
+* Shaders compile one per task (`scheduler.yield`); `KHR_parallel_shader_compile` is polled where available.
+* The data tables are built only when first opened.
+* The sharper elevation grid loads on idle, after the intro, on desktop only and not under Save-Data.
+
+**Rendering:**
+* One terrain grid. Its size is set by tier: 400², 288² or 192².
+* The choropleth, the tract outlines, water and the hover highlight are read from a GPU-rendered tract-ID map instead of from extra geometry.
+* The shadow map is cached and redrawn only when the light or the geometry changes. It uses 3×3 PCF on the high tier.
+* Hex columns are instanced. Lines are instanced quads of constant screen width.
+* Bloom is a dual-filter (Kawase) chain over an emissive mask kept in the alpha channel, so it needs only RGBA8 targets.
+* MSAA runs on the high tier only. The DPR is capped at 2 on desktop and 1.5 on phones.
+* Picking renders one pixel into a 1×1 target and reads it back asynchronously (PBO plus fence), so the GPU never stalls.
+* Rendering is on demand: it stops when nothing moves and when the tab is hidden (`visibilitychange`).
+
+**Fallbacks and accessibility:**
+* The SVG 2D map is used when:
+  * there is no WebGL2;
+  * `failIfMajorPerformanceCaveat` fails, or the renderer string reports a software renderer (SwiftShader, llvmpipe);
+  * the device reports 2 GB of memory or less, or 2 cores or fewer;
+  * the URL has `?2d`.
+* `?3d` forces the 3D view.
+* `prefers-reduced-motion`: no intro, no autoplay, no pulsing; the page starts on step 1.
+* Keyboard:
+  * arrows orbit, WASD pans, +/− zoom;
+  * R resets, 2 toggles the flat map;
+  * PageUp/PageDown change steps, Esc skips the intro or tour.
+* "Skip intro" and "Skip tour" buttons, a visible legend, and a sortable data table with every number. Text meets contrast (Lighthouse accessibility 100).
+
+## Data: what is real, what is placeholder
+
+Everything is real. The page reads only the lead's outputs, `outputs/web/nwa_3d_export.json` and `outputs/summary.json`; the placeholder banner is hidden because `meta.placeholder` is false. Fields used:
+* Tracts: `geoid`, `name`, `county`, `pop`, `hh_noveh`, `med_hhinc`, `dist_mi`, `dist_drive_mi` (shown as "by road"), the distance class, `la_pop` (column height), `nocar_far` (the alternative height), and the flags for urban, low income, low access (`la_uncert`), LILA and vehicle (`veh_flag`, `veh_uncert`). With the no-car height, the vehicle-flag tracts are orange and the uncertain ones hatched.
+* Stores: location, name, `in_study`.
+* Candidates: rank, area, new residents reached (`pop_served`, which counts only people no higher-ranked site already reaches), no-car households, score, why, `served_geoids`.
+* Headline numbers in the story, all from `outputs/summary.json`: population, full grocery stores, the population beyond the cutoff and its share, the LILA tract count and population, the vehicle-flag counts, the median road-to-straight-line ratio, and the population the 10 sites would reach. No number is typed into the page; the footer shows the summary hash (`Stats e37127b4e105`).
+
+The terrain is real elevation. The relief is exaggerated 4×, and the page says so.
+
+## Sources and terms
+
+* Elevation: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, on AWS Open Data; terrarium encoding, z11), which at this location come from USGS 3DEP. Public, no key. Fetched once at build time and self-hosted. Credited on the page as "Terrain Tiles (Mapzen, AWS Open Data) from USGS 3DEP".
+* Tract boundaries, ACS and TIGER roads and water: U.S. Census Bureau (public domain).
+* Stores: © OpenStreetMap contributors (ODbL), through the lead's analysis.
+* Font: Bricolage Grotesque, SIL Open Font License, self-hosted subset.
+* Considered and not used: OpenFreeMap vector tiles (free, no key, attribution required). They weren't needed because the page draws its own roads and lakes.
+* No accounts, API keys or paid services anywhere.
+
+## Rebuild
+
+One command, after the analysis (`run_all.py`) has written `outputs/`:
+
+```sh
+pip install -r requirements.txt -r scripts/3d/requirements-3d.txt   # plus Node.js 18+ for npx
+python scripts/3d/build_3d.py          # elevation (cached), scene data, app.js
+python scripts/3d/build_3d.py --js-only
+```
+
+It fails with a clear message if `outputs/web/nwa_3d_export.json` is missing. Prototype data needs an explicit `build_scene.py --placeholder` and shows a red banner.
+
+To preview and measure:
+
+```sh
+node scripts/3d/serve.mjs docs 3913                               # http://127.0.0.1:3913/3d/
+node scripts/3d/measure.mjs http://127.0.0.1:3913/3d/ <outdir>    # bytes, TTI, frame cost (needs puppeteer-core)
+```
+
+Build tools, pinned: mapshaper 0.8.21 and esbuild 0.25.12 (through npx), shapely 2.2, rasterio 1.5.2. There is no runtime dependency: `app.js` is self-contained.

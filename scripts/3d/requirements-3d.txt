@@ -1,0 +1,3 @@
+# Extra Python packages for the 3D page build (on top of ../../requirements.txt).
+# Node.js 18+ is also needed: build_3d.py runs pinned mapshaper and esbuild through npx.
+rasterio==1.5.2

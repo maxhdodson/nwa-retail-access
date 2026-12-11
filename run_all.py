@@ -1,7 +1,7 @@
 """Run the whole project end to end: download -> analysis -> maps -> tests.
 
     python run_all.py           # uses cached raw data if present
-    python run_all.py --3d      # also rebuild the 3D scene (needs requirements-3d.txt + Node)
+    python run_all.py --3d      # also rebuild the 3D view (needs scripts/3d/requirements-3d.txt + Node 18+)
     python run_all.py --refresh # re-download everything (new dated OSM snapshot;
                                 # the previous one is kept as overpass_grocery_nwa_<date>.json)
 """
@@ -36,12 +36,7 @@ if __name__ == "__main__":
     if shot:
         print("    preview:", shot.relative_to(ROOT))
     if "--3d" in sys.argv:
-        print("    Rebuilding the 3D scene (docs/3d/data) from the export")
-        cache = ROOT / "scripts" / "3d" / ".cache"
-        s3d = ROOT / "scripts" / "3d"
-        if not (cache / "dem_grid_1024.npy").exists():
-            subprocess.check_call([sys.executable, str(s3d / "fetch_dem.py"), str(cache)])
-        subprocess.check_call([sys.executable, str(s3d / "build_scene.py"), "--cache", str(cache),
-                               "--real", str(ROOT / "outputs" / "web" / "nwa_3d_export.json")])
+        print("    Rebuilding the 3D scene and app (scripts/3d/build_3d.py)")
+        subprocess.check_call([sys.executable, str(ROOT / "scripts" / "3d" / "build_3d.py")])
     print("5/5 Running reconciliation tests")
     sys.exit(subprocess.call([sys.executable, "-m", "pytest", "-q", str(ROOT / "tests")]))
