@@ -19,6 +19,9 @@ RAW = ROOT / "data" / "raw"
 DOCS = ROOT / "docs"
 LILA = "#062A5C"  # hatch color shared with print map 2
 # Screen-pixel nudges that keep city names off the candidate pins (constant at every zoom)
+# Published GitHub Pages address, used for the absolute og:url / og:image link-preview tags.
+# Override with the SITE_URL environment variable (an empty value leaves those tags out).
+SITE_URL = "https://maxhdodson.github.io/nwa-retail-access/"
 LABEL_NUDGE_PX = {"Bentonville": (-58, -14), "Rogers": (42, -4), "Springdale": (-62, 2), "Bella Vista": (-30, 0)}
 MAPS = ROOT / "maps"
 
@@ -128,9 +131,9 @@ def main() -> Path:
     web_figures()
     s = json.loads((ROOT / "outputs" / "summary.json").read_text())
     t, ss = s["tracts"], s["site_selection"]
-    # Absolute page URL for link previews (Open Graph needs full URLs). Unknown until the site is
-    # published, so it's a build setting: set SITE_URL, e.g. https://<user>.github.io/<repo>/
-    site = os.environ.get("SITE_URL", "").strip()
+    # Absolute page URL for link previews (Open Graph needs full URLs): the published address unless
+    # SITE_URL overrides it
+    site = os.environ.get("SITE_URL", SITE_URL).strip()
     if site and not site.endswith("/"):
         site += "/"
     og_url_tags = (f'<meta property="og:url" content="{site}">'

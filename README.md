@@ -182,7 +182,7 @@ The first `--3d` run downloads elevation tiles (AWS Terrain Tiles, keyless) into
 
 The README hero image (`docs/webmap-preview.jpg`) is committed. After changing the web map, `build.py --preview` re-captures it with a locally installed Chrome or Edge in headless mode; a normal build never starts a browser.
 
-When the site is published, set `SITE_URL` (for example `$env:SITE_URL="https://<user>.github.io/<repo>/"`) before building so link previews get absolute `og:url` and `og:image` tags; without it those two tags are left out. The preview card itself (`docs/og-image.jpg`, 1200 x 630) is drawn from map 3 on every build that has Segoe UI available.
+The web map is published at https://maxhdodson.github.io/nwa-retail-access/, and the build writes that address into the absolute `og:url` and `og:image` link-preview tags. To build for another address set `SITE_URL` (for example `$env:SITE_URL="https://<user>.github.io/<repo>/"`); an empty `SITE_URL` leaves those two tags out. The preview card itself (`docs/og-image.jpg`, 1200 x 630) is drawn from map 3 on every build that has Segoe UI available.
 
 To view the web map locally, run `.venv\Scripts\python -m http.server 8000 --directory docs` and open http://localhost:8000.
 
