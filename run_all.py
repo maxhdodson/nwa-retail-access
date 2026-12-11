@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import analysis  # noqa: E402
 import download  # noqa: E402
 import network  # noqa: E402
+import og_image  # noqa: E402
 import preview  # noqa: E402
 import static_maps  # noqa: E402
 import web_export  # noqa: E402
@@ -30,6 +31,9 @@ if __name__ == "__main__":
     print("3/5 Rendering static maps")
     for p in static_maps.main():
         print("   ", p.relative_to(ROOT))
+    card = og_image.main()  # link-preview card, drawn from map 3
+    if card:
+        print("   ", card.relative_to(ROOT))
     print("4/5 Building the interactive map")
     print("   ", web_map.main().relative_to(ROOT))
     print("    3D export:", web_export.build().relative_to(ROOT))

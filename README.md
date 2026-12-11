@@ -182,7 +182,7 @@ The first `--3d` run downloads elevation tiles (AWS Terrain Tiles, keyless) into
 
 The README hero image (`docs/webmap-preview.jpg`) is committed. After changing the web map, `build.py --preview` re-captures it with a locally installed Chrome or Edge in headless mode; a normal build never starts a browser.
 
-When the site is published, set `SITE_URL` (for example `$env:SITE_URL="https://<user>.github.io/<repo>/"`) before building so link previews get absolute `og:url` and `og:image` tags; without it those two tags are left out.
+When the site is published, set `SITE_URL` (for example `$env:SITE_URL="https://<user>.github.io/<repo>/"`) before building so link previews get absolute `og:url` and `og:image` tags; without it those two tags are left out. The preview card itself (`docs/og-image.jpg`, 1200 x 630) is drawn from map 3 on every build that has Segoe UI available.
 
 To view the web map locally, run `.venv\Scripts\python -m http.server 8000 --directory docs` and open http://localhost:8000.
 
@@ -203,5 +203,5 @@ Web map basemap: © OpenStreetMap contributors, standard tiles, shown in graysca
 - **Code:** MIT ([`LICENSE`](LICENSE)).
 - **Data derived from OpenStreetMap** (the store list, the drive-network snapshot, and any layer built from them) is © OpenStreetMap contributors and available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Share-alike applies to those derived databases.
 - **Census, TIGER/Line and USDA data** are U.S. government works in the public domain.
-- **Fonts:** the print maps use Bricolage Grotesque and Instrument Sans, static instances vendored in `assets/fonts/` under the SIL Open Font License 1.1 (licence texts alongside).
+- **Fonts:** the print maps and the link-preview card use Segoe UI, which ships with Windows (the build machine); the web map uses the reader's system font. No font files are bundled for them. Any web font the 3D view bundles keeps its licence file next to it under `docs/3d/`.
 - **Basemap and terrain tiles** used by the web and 3D views remain under their providers' terms, which are credited on each page.

@@ -17,15 +17,17 @@ ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data" / "processed"
 RAW = ROOT / "data" / "raw"
 DOCS = ROOT / "docs"
-LILA = "#c2410c"  # hatch color shared with print map 2
+LILA = "#062A5C"  # hatch color shared with print map 2
 # Screen-pixel nudges that keep city names off the candidate pins (constant at every zoom)
 LABEL_NUDGE_PX = {"Bentonville": (-58, -14), "Rogers": (42, -4), "Springdale": (-62, 2), "Bella Vista": (-30, 0)}
 MAPS = ROOT / "maps"
 
-YLGNBU = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#2c7fb8", "#253494"]
+# Map style v2 (helpers/design/MAP_STYLE.md): single-hue blue ramp; yellow is only for candidate sites
+BLUES = ["#E8F1FA", "#A8CDEF", "#4F9BDB", "#0A63B8", "#062A5C"]
+NAVY, BLUE, SUN, GRAY2, COUNTY = "#041E42", "#0071CE", "#FFC220", "#6E6E73", "#6E6E73"
 BINS = [0.5, 1, 2, 5]
 LABELS = ["Under 0.5", "0.5 to 1", "1 to 2", "2 to 5", "5 or more"]
-SITE, INK, STORE = "#d9480f", "#111827", "#1f2937"
+INK = STORE = "#1D1D1F"
 CITIES = ["Bella Vista", "Bentonville", "Rogers", "Springdale", "Fayetteville", "Siloam Springs",
           "Prairie Grove", "Gentry"]
 FIGS = [("01_distance_to_grocery.png", "Distance to the nearest grocery store by tract"),
@@ -36,8 +38,8 @@ FIGS = [("01_distance_to_grocery.png", "Distance to the nearest grocery store by
 def color_for(d: float) -> str:
     for i, b in enumerate(BINS):
         if d <= b:
-            return YLGNBU[i]
-    return YLGNBU[-1]
+            return BLUES[i]
+    return BLUES[-1]
 
 
 def pct(x):
@@ -66,17 +68,12 @@ def web_figures() -> None:
 
 
 def tract_tip(r) -> str:
+    """Three lines: the tract, its distance and status, and who lives there."""
     status = "Low access + low income" if r["lila"] else "Low access" if r["low_access"] else "Has access"
-    rule = "urban, 1 mi cutoff" if r["urban"] else "rural, 10 mi cutoff"
-    veh = ""
-    if r["veh_flag"]:
-        veh = " (USDA vehicle flag" + (", uncertain" if r["veh_uncert"] else "") + ")"
     return "<br>".join([
-        f"<b>{r['dist_mi']:.1f} mi to {html.escape(r['near_store'])}</b> &middot; {status}",
-        f"<span class='muted'>{r['NAMELSAD']}, {r['county']} County ({rule})</span>",
-        f"{int(r['pop']):,} residents; {int(r['la_pop']):,} ({r['la_share']:.0%}) live beyond the cutoff",
-        f"No-car households: {int(r['nocar_hh']):,}; {int(r['nocar_far']):,} over &frac12; mi from a store{veh}",
-        f"Below poverty: {pct(r['pov_rate'])} &middot; Median family income: {money(r['med_fam'])}",
+        f"<b>{r['NAMELSAD']}, {r['county']} County</b>",
+        f"{r['dist_mi']:.1f} mi to nearest grocery &middot; {status}",
+        f"<span class='muted'>{int(r['pop']):,} residents &middot; median family income {money(r['med_fam'])}</span>",
     ])
 
 
@@ -106,8 +103,8 @@ def main() -> Path:
     if site and not site.endswith("/"):
         site += "/"
     og_url_tags = (f'<meta property="og:url" content="{site}">'
-                   f'<meta property="og:image" content="{site}webmap-preview.jpg">'
-                   '<meta property="og:image:width" content="800"><meta property="og:image:height" content="410">'
+                   f'<meta property="og:image" content="{site}og-image.jpg">'
+                   '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
                    ) if site else ""
     nc = s.get("network_comparison")
     kpi_road = (f"<em>{nc['pop_beyond_cutoff_drive']:,} by road</em>" if nc else "")
@@ -139,10 +136,10 @@ def main() -> Path:
         tracts[["tip", "dist_mi", "low_access", "lila", "geometry"]],
         name="Miles to nearest grocery (tracts)",
         style_function=lambda f: {
-            "fillColor": color_for(f["properties"]["dist_mi"]), "fillOpacity": 0.75,
-            "color": INK if f["properties"]["low_access"] else "white",
+            "fillColor": color_for(f["properties"]["dist_mi"]), "fillOpacity": 0.8,
+            "color": NAVY if f["properties"]["low_access"] else "white",
             "weight": 2.0 if f["properties"]["low_access"] else 0.5},
-        highlight_function=lambda f: {"weight": 3, "color": SITE},
+        highlight_function=lambda f: {"weight": 3, "color": BLUE},
         tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False, sticky=True),
     ).add_to(m)
 
@@ -160,12 +157,12 @@ def main() -> Path:
                                    f"{int(r['nocar_hh']):,} no-car households", axis=1)
     folium.GeoJson(
         la[["tip", "geometry"]], name="Block groups beyond the cutoff (detail)", show=False,
-        style_function=lambda f: {"fillColor": "#f8c4a4", "fillOpacity": 0.6, "color": "#c2410c", "weight": 0.8},
+        style_function=lambda f: {"fillColor": "#A8CDEF", "fillOpacity": 0.7, "color": NAVY, "weight": 0.8},
         tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False),
     ).add_to(m)
 
     folium.GeoJson(counties, name="County boundaries", interactive=False,
-                   style_function=lambda f: {"fill": False, "color": INK, "weight": 1.5}).add_to(m)
+                   style_function=lambda f: {"fill": False, "color": COUNTY, "weight": 1}).add_to(m)
 
     fg = folium.FeatureGroup(name="Grocery stores (OpenStreetMap)")
     for _, r in stores.iterrows():
@@ -178,8 +175,8 @@ def main() -> Path:
 
     fs = folium.FeatureGroup(name="Top 10 candidate sites")
     for _, r in sites.iterrows():
-        folium.Circle([r.geometry.y, r.geometry.x], radius=1609.34, color=SITE, weight=1.5,
-                      dash_array="6 4", fill=True, fill_opacity=0.06, interactive=False).add_to(fs)
+        folium.Circle([r.geometry.y, r.geometry.x], radius=1609.34, color=NAVY, weight=1.5,
+                      dash_array="6 4", fill=True, fill_color=NAVY, fill_opacity=0.05, interactive=False).add_to(fs)
         tip = (f"<b>Site #{r['rank']}: {html.escape(r['place'])}</b><br>"
                f"New residents reached: <b>{int(r['pop_served']):,}</b><br>"
                f"Households with no car: {int(r['nocar_hh']):,} &middot; Below poverty: {int(r['pov_pop']):,}<br>"
@@ -187,8 +184,8 @@ def main() -> Path:
                f"<span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>")
         folium.Marker(
             [r.geometry.y, r.geometry.x],
-            icon=folium.DivIcon(html=f'<div class="site-pin">{r["rank"]}</div>', icon_size=(24, 24),
-                                icon_anchor=(12, 12)),
+            icon=folium.DivIcon(html=f'<div class="site-pin">{r["rank"]}</div>', icon_size=(26, 26),
+                                icon_anchor=(13, 13), class_name="site-icon"),
             tooltip=folium.Tooltip(f"<b>Site #{r['rank']}: {html.escape(r['place'])}</b> &middot; "
                                    f"{int(r['pop_served']):,} new residents reached<br>"
                                    "<span class='muted'>Click for details</span>"),
@@ -208,7 +205,7 @@ def main() -> Path:
     m.fit_bounds([[miny, minx], [maxy, maxx]], padding=(12, 12))
 
     legend_rows = "".join(f'<div><span class="sw" style="background:{c}"></span>{l}</div>'
-                          for c, l in zip(YLGNBU, LABELS))
+                          for c, l in zip(BLUES, LABELS))
     rows = "".join(f"<tr><td>{r['rank']}</td><td>{html.escape(r['place'])}</td><td>{int(r['pop_served']):,}</td>"
                    f"<td>{int(r['nocar_hh']):,}</td><td>{int(r['pov_pop']):,}</td><td>{r['store_mi']:.1f}</td></tr>"
                    for _, r in sites.iterrows())
@@ -218,53 +215,114 @@ def main() -> Path:
                    f'alt="{alt}" loading="lazy"></a>' for n, alt in FIGS)
     page = f"""
     <style>
+      :root{{--navy:{NAVY};--blue:{BLUE};--blue-press:#0062B4;--sun:{SUN};--ink:{INK};--gray2:{GRAY2};
+             --hair:rgba(0,0,0,.10);--fill:#F5F5F7;--ease:cubic-bezier(.25,.1,.25,1);
+             --text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+             --display:-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}}
       html,body{{height:auto!important;overflow:auto!important;position:static!important}}
-      body{{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:{INK};background:#fff}}
-      .folium-map{{position:relative!important;height:82vh!important;width:100%!important}}
+      body{{margin:0;font:14px/1.5 var(--text);color:var(--navy);background:#fff;-webkit-font-smoothing:antialiased}}
+      a{{color:var(--blue);text-decoration:none}} a:hover{{color:var(--blue-press);text-decoration:underline}}
+      :focus-visible{{outline:2px solid var(--blue);outline-offset:2px}}
+      .folium-map{{position:relative!important;height:82vh!important;width:100%!important;font-family:var(--text)}}
       .gray-tiles{{filter:grayscale(1) brightness(1.05) contrast(.92)}}
-      .site-pin{{width:24px;height:24px;border-radius:50%;background:{SITE};color:#fff;font:700 12px/20px system-ui,sans-serif;
-                 text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);box-sizing:border-box}}
-      .city{{font:600 12px/16px system-ui,sans-serif;color:{INK};text-align:center;white-space:nowrap;
+      .site-icon{{background:none;border:0}}
+      .site-pin{{width:26px;height:26px;border-radius:50%;background:var(--sun);color:var(--navy);box-sizing:border-box;
+                 font:700 12px/22px var(--text);font-variant-numeric:tabular-nums;text-align:center;
+                 border:2px solid var(--navy);box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(4,30,66,.3);
+                 transition:transform .2s var(--ease),box-shadow .2s var(--ease)}}
+      .site-icon:hover .site-pin{{transform:scale(1.15);box-shadow:0 0 0 1.5px #fff,0 4px 12px rgba(4,30,66,.25)}}
+      .city{{font:600 12px/16px var(--text);color:var(--navy);text-align:center;white-space:nowrap;
              text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}}
-      .leaflet-popup,.leaflet-popup-content-wrapper,.leaflet-popup-tip{{opacity:1!important;background:#fff}}
+      /* frosted light panels: info box, legend, layer list, popups, tooltips */
+      .panel,.leaflet-control-layers,.leaflet-popup-content-wrapper,.leaflet-tooltip,.legend-btn{{
+        background:rgba(255,255,255,.96);color:var(--navy);border:1px solid rgba(0,0,0,.08);border-radius:14px;
+        box-shadow:0 1px 2px rgba(4,30,66,.06),0 8px 28px rgba(4,30,66,.12)}}
+      @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){{
+        .panel,.leaflet-control-layers,.legend-btn{{background:rgba(255,255,255,.78);
+          -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}}}}
+      .leaflet-popup-content-wrapper,.leaflet-popup-tip{{opacity:1!important;background:#fff}}
+      .leaflet-popup-tip{{box-shadow:none;border:1px solid rgba(0,0,0,.08)}}
+      .leaflet-popup-content{{font:13px/1.5 var(--text);margin:14px 16px;font-variant-numeric:tabular-nums}}
+      .leaflet-container a.leaflet-popup-close-button{{color:var(--gray2);top:6px;right:6px}}
       .has-popup .leaflet-tooltip-pane{{display:none}}
-      .leaflet-popup-content{{font:12.5px/1.45 system-ui,sans-serif}}
-      .leaflet-tooltip{{font:12.5px/1.45 system-ui,sans-serif;width:max-content;max-width:min(340px,80vw);white-space:normal}}
-      .muted{{color:#6b7280}}
-      .panel{{position:absolute;z-index:1000;background:rgba(255,255,255,.96);border:1px solid #d1d5db;border-radius:8px;
-              box-shadow:0 1px 4px rgba(0,0,0,.15)}}
-      .title{{top:10px;left:10px;max-width:360px;padding:10px 14px}}
+      /* tooltips float over dark tracts, so they stay near-opaque for legible grey text */
+      .leaflet-tooltip{{font:13px/1.45 var(--text);padding:8px 12px;width:max-content;max-width:min(360px,80vw);
+                        background:rgba(255,255,255,.94);
+                        white-space:normal;font-variant-numeric:tabular-nums}}
+      .leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before,.leaflet-tooltip-bottom:before{{display:none}}
+      .muted{{color:var(--gray2)}}
+      .panel{{position:absolute;z-index:1000;padding:14px 16px}}
+      .title{{top:12px;left:12px;max-width:372px}}
       .title summary{{list-style:none;cursor:pointer}} .title summary::-webkit-details-marker{{display:none}}
-      .kpis{{display:flex;gap:12px;margin:8px 0 2px}} .kpis div{{flex:1;min-width:0}}
-      .kpis b{{display:block;font-size:20px;line-height:1.1;color:#111827;letter-spacing:-.01em}}
-      .kpis em{{display:block;font-style:normal;font-size:10.5px;color:#6b7280;margin-top:1px}}
-      .kpis span{{display:block;font-size:11.5px;line-height:1.3;color:#4b5563;margin-top:2px}}
-      .title h1{{font-size:17px;margin:0;display:inline}} .title p{{margin:6px 0 0;color:#374151;font-size:13px}}
-      .legend{{bottom:24px;left:10px;padding:9px 12px;font-size:12.5px}}
-      .legend .sw{{display:inline-block;width:16px;height:11px;margin-right:6px;vertical-align:middle;border:1px solid #d1d5db;box-sizing:border-box}}
-      .legend .dot{{display:inline-block;width:9px;height:9px;border-radius:50%;background:{STORE};margin:0 9px 0 3px}}
-      .legend .pin{{display:inline-block;width:12px;height:12px;border-radius:50%;background:{SITE};margin:0 6px 0 2px}}
-      .legend b{{display:block;margin-bottom:3px}}
+      .title h1{{font:700 19px/1.15 var(--display);letter-spacing:-.02em;margin:0;display:inline;color:var(--navy)}}
+      .title p{{margin:8px 0 0;color:var(--gray2);font-size:13px}}
+      .kpis{{display:flex;gap:6px;margin:12px -6px 2px;padding:6px;background:var(--fill);border-radius:18px}}
+      .kpis div{{flex:1;min-width:0;background:#fff;border-radius:12px;padding:8px 9px}}
+      .kpis b{{display:block;font:700 19px/1.1 var(--display);letter-spacing:-.02em;color:var(--navy);
+               font-variant-numeric:tabular-nums}}
+      .kpis em{{display:block;font-style:normal;font-size:11px;color:var(--gray2);margin-top:2px}}
+      .kpis span{{display:block;font-size:11.5px;line-height:1.3;color:var(--gray2);margin-top:3px}}
+      .legend{{bottom:24px;left:12px;font-size:12.5px;color:var(--ink)}}
+      .legend .sw{{display:inline-block;width:16px;height:11px;margin-right:7px;vertical-align:middle;border-radius:3px;
+                   border:1px solid rgba(0,0,0,.10);box-sizing:border-box}}
+      .legend .dot{{display:inline-block;width:9px;height:9px;border-radius:50%;background:{STORE};margin:0 10px 0 3px;
+                    box-shadow:0 0 0 1.5px #fff}}
+      .legend .pin{{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--sun);
+                    border:2px solid var(--navy);box-sizing:border-box;margin:0 7px 0 2px;vertical-align:-1px}}
+      .legend b{{display:block;margin-bottom:5px;font-weight:600;font-size:13px;color:var(--navy)}}
+      .legend div{{line-height:1.7}}
       .legend-btn{{display:none}}
-      main{{max-width:880px;margin:0 auto;padding:20px 18px 40px}}
-      main h2{{font-size:20px;margin:6px 0 8px}} main h3{{font-size:16px;margin:22px 0 6px}}
-      table{{border-collapse:collapse;width:100%;font-size:13.5px}}
-      th,td{{padding:5px 8px;border-bottom:1px solid #e5e7eb;text-align:right}}
-      th:nth-child(2),td:nth-child(2){{text-align:left}} th{{font-weight:600;color:#374151}}
-      .figs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}}
-      .figs img{{width:100%;border:1px solid #e5e7eb}}
-      .src{{font-size:12px;color:#6b7280}}
+      /* controls: white rounded zoom stack, iOS-style layer switches */
+      .leaflet-bar{{border:1px solid rgba(0,0,0,.08)!important;border-radius:12px!important;overflow:hidden;
+                    box-shadow:0 1px 2px rgba(4,30,66,.06),0 8px 28px rgba(4,30,66,.12)!important}}
+      .leaflet-bar a{{width:36px!important;height:36px!important;line-height:36px!important;color:var(--navy)!important;
+                      border-bottom:1px solid var(--hair)!important;font:500 18px/36px var(--text)!important;
+                      transition:background .15s var(--ease)}}
+      .leaflet-bar a:last-child{{border-bottom:0!important}} .leaflet-bar a:hover{{background:var(--fill)!important}}
+      .leaflet-control-layers-toggle{{border-radius:14px}}
+      .leaflet-control-layers-expanded{{padding:12px 14px;font:13px/1.4 var(--text)}}
+      .leaflet-control-layers label{{display:block;margin:4px 0}}
+      .leaflet-control-layers-separator{{border-top:1px solid var(--hair)}}
+      .leaflet-control-layers input[type=checkbox]{{appearance:none;-webkit-appearance:none;width:30px;height:18px;
+        border-radius:9px;background:#D2D2D7;position:relative;vertical-align:-4px;margin:0 8px 0 0;cursor:pointer;
+        transition:background .2s var(--ease)}}
+      .leaflet-control-layers input[type=checkbox]::after{{content:"";position:absolute;top:2px;left:2px;width:14px;
+        height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s var(--ease)}}
+      .leaflet-control-layers input[type=checkbox]:checked{{background:var(--blue)}}
+      .leaflet-control-layers input[type=checkbox]:checked::after{{transform:translateX(12px)}}
+      .leaflet-control-layers input[type=radio]{{accent-color:var(--blue)}}
+      .leaflet-control-scale-line{{border-color:var(--navy);color:var(--ink);background:rgba(255,255,255,.8)}}
+      .leaflet-tooltip-pane > *,.leaflet-popup{{animation:rise .25s var(--ease)}}
+      @keyframes rise{{from{{opacity:0;translate:0 4px}}to{{opacity:1;translate:0 0}}}}
+      main{{max-width:880px;margin:0 auto;padding:28px 18px 48px}}
+      main h2{{font:700 26px/1.15 var(--display);letter-spacing:-.02em;margin:6px 0 10px}}
+      main h3{{font:600 18px/1.25 var(--display);margin:28px 0 8px}}
+      main p{{color:#1D1D1F}}
+      table{{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}}
+      th,td{{padding:7px 8px;border-bottom:1px solid var(--hair);text-align:right}}
+      th:nth-child(2),td:nth-child(2){{text-align:left}} th{{font-weight:600;color:var(--gray2)}}
+      td:first-child{{font-weight:600;color:var(--navy)}}
+      .figs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}}
+      .figs img{{width:100%;display:block;border-radius:14px;box-shadow:0 1px 2px rgba(4,30,66,.06),0 8px 28px rgba(4,30,66,.10);
+                 transition:transform .2s var(--ease)}}
+      .figs a:hover img{{transform:translateY(-2px)}}
+      .src{{font-size:12px;color:var(--gray2)!important}}
       @media (max-width:640px){{
-        .title{{right:58px;max-width:none;padding:8px 10px}} .title h1{{font-size:15px}}
-        .legend{{display:none;bottom:64px}} .legend.show{{display:block}}
-        .legend-btn{{display:block;position:absolute;z-index:1000;bottom:24px;left:10px;padding:6px 12px;
-                     border-radius:16px;border:1px solid #d1d5db;background:#fff;font:600 13px system-ui,sans-serif}}
-        table{{font-size:12px}} th,td{{padding:4px 4px}}
+        .title{{right:58px;max-width:none;padding:10px 12px}} .title h1{{font-size:16px}}
+        .legend{{display:none;bottom:76px}} .legend.show{{display:block}}
+        .legend-btn{{display:block;position:absolute;z-index:1000;bottom:24px;left:12px;min-height:44px;padding:0 18px;
+                     border-radius:22px;font:600 14px var(--text);color:var(--navy);cursor:pointer}}
+        main{{padding:20px 16px 40px}}
+        table{{font-size:12px}} th,td{{padding:5px 4px}}
+      }}
+      @media (prefers-reduced-motion:reduce){{
+        *,*::before,*::after{{transition:none!important;animation:none!important}}
+        .site-icon:hover .site-pin{{transform:none}}
       }}
     </style>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-      <pattern id="lila-hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
-        <rect width="2" height="7" fill="{LILA}"/></pattern></defs></svg>
+      <pattern id="lila-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+        <rect width="1.2" height="6" fill="{LILA}"/></pattern></defs></svg>
     <details class="panel title" open>
       <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
       <div class="kpis">
@@ -275,13 +333,13 @@ def main() -> Path:
       </div>
       <p>Benton and Washington counties. The USDA cutoff is 1 mile in town, 10 miles in the country, measured in a
          straight line from where people live.</p>
-      <p>Orange pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>{link3d}
+      <p>Yellow pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>{link3d}
     </details>
     <button class="legend-btn" type="button">Legend</button>
     <div class="panel legend">
       <b>Miles to nearest grocery store</b>{legend_rows}
-      <div style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {INK}"></span>Low-access tract (USDA)</div>
-      <div><span class="sw" style="border:2px solid {INK};background:repeating-linear-gradient(135deg,{LILA} 0 1.5px,#fff 1.5px 5px)"></span>Low access + low income</div>
+      <div style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {NAVY}"></span>Low-access tract (USDA)</div>
+      <div><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>
       <div><span class="dot"></span>Grocery store (OSM)*</div>
       <div><span class="pin"></span>Candidate site, 1-mile reach</div>
       <div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>
@@ -348,7 +406,7 @@ def main() -> Path:
         + og_url_tags +
         '<meta name="twitter:card" content="summary_large_image">'
         '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E'
-        '%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d9480f%27/%3E%3C/svg%3E">'))
+        '%3Ccircle cx=%278%27 cy=%278%27 r=%276%27 fill=%27%23FFC220%27 stroke=%27%23041E42%27 stroke-width=%272%27/%3E%3C/svg%3E">'))
     out = DOCS / "index.html"
     m.save(str(out))
     # folium names every element with a random uuid; renumber them so rebuilds diff cleanly

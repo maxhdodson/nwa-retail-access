@@ -1,6 +1,6 @@
 """Print-quality static maps (PNG, 11 x 8.5 in at 300 dpi) with title, legend,
 north arrow, scale bar, locator inset and source note. Style follows the
-project's map style guide (YlGnBu distance ramp, orange candidate sites).
+project's map style guide v2 (single-hue blue distance ramp; yellow, navy-ringed candidate sites).
 Every number printed on a map is read from outputs/summary.json."""
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ matplotlib.use("Agg")
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.legend_handler import HandlerPatch
+from matplotlib.patches import FancyBboxPatch, Patch, Polygon, Rectangle
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
@@ -24,21 +25,21 @@ MAPS = ROOT / "maps"
 PROJ = "EPSG:3433"  # NAD83 / Arkansas North (US survey feet)
 FT_PER_MI = 5280
 
-# House fonts (SIL OFL, vendored in assets/fonts with their licences): Instrument Sans for text,
-# Bricolage Grotesque for titles and key numbers. DejaVu Sans is matplotlib's built-in fallback.
-from matplotlib import font_manager  # noqa: E402
-for _f in sorted((Path(__file__).resolve().parents[1] / "assets" / "fonts").glob("*.ttf")):
-    font_manager.fontManager.addfont(str(_f))
-plt.rcParams["font.family"] = ["Instrument Sans", "DejaVu Sans"]
-DISPLAY = "Bricolage Grotesque"
+# System fonts only (no vendored font files): Segoe UI ships with Windows, where the maps are built.
+plt.rcParams["font.family"] = ["Segoe UI", "Helvetica Neue", "Arial", "DejaVu Sans"]
+import logging  # noqa: E402
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)  # quiet about the absent fallbacks
 
-INK, INK2, MUTED, HAIR = "#111827", "#4b5563", "#6b7280", "#c2c2c2"
-STORE = "#1f2937"
-YLGNBU = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#2c7fb8", "#253494"]
+# Map style v2 tokens
+NAVY, BLUE, SUN = "#041E42", "#0071CE", "#FFC220"
+INK, GRAY2, HAIR = "#1D1D1F", "#6E6E73", "#D2D2D7"
+INK2 = MUTED = GRAY2
+STORE = INK
+BLUES = ["#E8F1FA", "#A8CDEF", "#4F9BDB", "#0A63B8", "#062A5C"]
 DIST_BINS = [0, 0.5, 1, 2, 5, 99]
 DIST_LABELS = ["Under 0.5", "0.5 to 1", "1 to 2", "2 to 5", "5 or more"]
-SITE = "#d9480f"
-ACCESS_OK, LOW_ACCESS, LILA_HATCH, VEH = "#eeeeee", "#f8c4a4", "#c2410c", "#1e3a8a"
+WATER, SHORE, ROAD, COUNTY = "#D9D9DE", "#AEAEB2", "#AEAEB2", "#6E6E73"
+ACCESS_OK, LOW_ACCESS, LILA_HATCH, VEH = "#F2F2F4", "#A8CDEF", "#062A5C", NAVY
 HALO = [pe.withStroke(linewidth=2.6, foreground="white")]
 # Hand-placed city labels (dx, dy in feet from the city's label point) so
 # names stay off store dots and each other.
@@ -79,20 +80,24 @@ def base(L, title, subtitle):
     xmin, ymin, xmax, ymax = L["counties"].total_bounds
     ax.set_xlim(xmin - 3000, xmax + 3000)
     ax.set_ylim(ymin - 3000, ymax + 3000)
-    fig.text(0.035, 0.955, title, fontsize=21, weight="bold", family=DISPLAY, color=INK, va="top")
-    fig.text(0.035, 0.905, subtitle, fontsize=11, color=INK2, va="top", linespacing=1.4)
+    fig.text(0.035, 0.955, title, fontsize=22, weight="semibold", color=NAVY, va="top")
+    fig.text(0.035, 0.905, subtitle, fontsize=11.5, color=GRAY2, va="top", linespacing=1.4)
+    # hairlines instead of frames: map | margin, and above the source line
+    fig.add_artist(Line2D([0.535, 0.535], [0.12, 0.82], color=HAIR, lw=0.5))
+    fig.add_artist(Line2D([0.035, 0.965], [0.085, 0.085], color=HAIR, lw=0.5))
     return fig, ax
 
 
 def context(ax, L, labels=True):
-    L["water"].plot(ax=ax, color="#dbe4ea", linewidth=0, zorder=2)
-    L["roads"].plot(ax=ax, color=MUTED, linewidth=0.7, zorder=3)
-    L["counties"].boundary.plot(ax=ax, color=INK, linewidth=1.0, zorder=6)
+    # water is neutral grey, never blue: on a blue ramp blue water would read as the best class
+    L["water"].plot(ax=ax, facecolor=WATER, edgecolor=SHORE, linewidth=0.4, zorder=2)
+    L["roads"].plot(ax=ax, color=ROAD, linewidth=0.5, zorder=3)
+    L["counties"].boundary.plot(ax=ax, color=COUNTY, linewidth=0.6, zorder=6)
     if labels:
         for _, r in L["places"].iterrows():
             p = r.geometry.representative_point()
             dx, dy = CITY_LABELS[r["NAME"]]
-            ax.annotate(r["NAME"], (p.x + dx, p.y + dy), fontsize=8, color=INK, ha="center", va="center",
+            ax.annotate(r["NAME"], (p.x + dx, p.y + dy), fontsize=8, color=NAVY, ha="center", va="center",
                         weight="semibold", path_effects=HALO, zorder=12)
     for _, r in L["counties"].iterrows():
         bx = r.geometry.bounds
@@ -107,14 +112,14 @@ def stores(ax, L, size=10):
 
 
 def scalebar(ax, L):
-    """0 / 5 / 10 mi in alternating black and white segments, bottom right."""
+    """0 / 5 / 10 mi in alternating navy and white segments, bottom right."""
     xmin, ymin, xmax, ymax = L["counties"].total_bounds
     seg = 2.5 * FT_PER_MI
     # Sits just below the map frame (clip_on=False) so it never covers data.
     x0, y0, h = xmax - 4 * seg - 2000, ymin - 3600, 1000
     for i in range(4):
-        ax.add_patch(Rectangle((x0 + i * seg, y0), seg, h, facecolor=INK if i % 2 == 0 else "white",
-                               edgecolor=INK, linewidth=0.6, zorder=20, clip_on=False))
+        ax.add_patch(Rectangle((x0 + i * seg, y0), seg, h, facecolor=NAVY if i % 2 == 0 else "white",
+                               edgecolor=NAVY, linewidth=0.6, zorder=20, clip_on=False))
     for i, lab in [(0, "0"), (2, "5"), (4, "10 mi")]:
         ax.annotate(lab, (x0 + i * seg, y0 - 700), fontsize=7.5, ha="center", va="top", color=INK,
                     zorder=20, annotation_clip=False)
@@ -124,16 +129,16 @@ def furniture(fig, ax, L, note=""):
     scalebar(ax, L)
     # North arrow beside the scale bar (grid north; convergence here is under 1 degree).
     xmin, ymin, xmax, ymax = L["counties"].total_bounds
-    ax.annotate("", xy=(xmax + 10500, ymin + 3200), xytext=(xmax + 10500, ymin - 2600),
-                arrowprops=dict(facecolor=INK, edgecolor=INK, width=2.5, headwidth=8, headlength=8),
-                annotation_clip=False, zorder=20)
-    ax.annotate("N", (xmax + 10500, ymin - 4400), ha="center", va="top", fontsize=10, weight="semibold",
-                color=INK, annotation_clip=False)
+    nx = xmax + 10500
+    ax.add_patch(Polygon([(nx, ymin + 3200), (nx - 1500, ymin - 2600), (nx + 1500, ymin - 2600)], closed=True,
+                         facecolor=NAVY, edgecolor="none", zorder=20, clip_on=False))
+    ax.annotate("N", (nx, ymin - 3400), ha="center", va="top", fontsize=10, weight="semibold",
+                color=NAVY, annotation_clip=False)
     # Locator inset: Arkansas with the study area filled.
     ins = fig.add_axes([0.68, 0.675, 0.16, 0.115])
     ins.set_axis_off()
-    L["arkansas"].plot(ax=ins, facecolor="white", edgecolor="#9ca3af", linewidth=0.8)
-    L["counties"].plot(ax=ins, color=SITE, linewidth=0)
+    L["arkansas"].plot(ax=ins, facecolor="white", edgecolor=SHORE, linewidth=0.8)
+    L["counties"].plot(ax=ins, color=BLUE, linewidth=0)
     ins.set_title("Study area in Arkansas", fontsize=7.5, color=MUTED, loc="left", pad=2)
     src = ("Sources: U.S. Census Bureau ACS 2020-2024 5-year estimates and TIGER/Line 2024; 2020 Census centers of "
            f"population; store locations (c) OpenStreetMap contributors (ODbL), retrieved {L['osm_date']}.\n"
@@ -143,9 +148,23 @@ def furniture(fig, ax, L, note=""):
     fig.text(0.035, 0.02, src, fontsize=7, color=MUTED, va="bottom", linespacing=1.4)
 
 
+class RoundSwatch(HandlerPatch):
+    """14 x 10 pt legend swatch with 2 pt rounded corners."""
+    def create_artists(self, legend, orig, xdescent, ydescent, width, height, fontsize, trans):
+        w, h = 14, 10
+        p = FancyBboxPatch((-xdescent + (width - w) / 2, -ydescent + (height - h) / 2), w, h,
+                           boxstyle="round,pad=0,rounding_size=2", facecolor=orig.get_facecolor(),
+                           edgecolor=orig.get_edgecolor(), linewidth=orig.get_linewidth(),
+                           hatch=orig.get_hatch(), linestyle=orig.get_linestyle(), transform=trans)
+        return [p]
+
+
 def legend(ax, handles, title=None, y=0.76):
     leg = ax.legend(handles=handles, title=title, loc="upper left", bbox_to_anchor=(1.03, y), fontsize=8.5,
-                    title_fontsize=9, frameon=False, alignment="left", labelspacing=0.75, handlelength=1.6)
+                    title_fontsize=9, frameon=False, alignment="left", labelspacing=0.9, handlelength=1.6,
+                    handleheight=1.1, labelcolor=INK, handler_map={Patch: RoundSwatch()})
+    leg.get_title().set_color(NAVY)
+    leg.get_title().set_fontweight("semibold")
     leg.set_zorder(30)
     return leg
 
@@ -154,9 +173,15 @@ def key_numbers(fig, items, y0=0.40):
     """Two headline numbers in the right margin."""
     y = y0
     for big, small in items:
-        fig.text(0.68, y, big, fontsize=21, weight="bold", family=DISPLAY, color=INK, va="top")
-        fig.text(0.68, y - 0.042, small, fontsize=8.5, color=INK2, va="top", linespacing=1.3)
+        fig.text(0.68, y, big, fontsize=21, weight="semibold", color=NAVY, va="top")
+        fig.text(0.68, y - 0.042, small, fontsize=8.5, color=GRAY2, va="top", linespacing=1.3)
         y -= 0.10
+
+
+def site_marks(ax, xs, ys, size=150):
+    """Candidate sites: yellow fill, navy ring, white outer halo (yellow alone fails contrast)."""
+    ax.scatter(xs, ys, s=size * 1.45, color="white", linewidths=0, zorder=10)
+    ax.scatter(xs, ys, s=size, color=SUN, edgecolors=NAVY, linewidths=0.9, zorder=11)
 
 
 def store_handle(label="Full grocery store (OSM)*"):
@@ -180,16 +205,17 @@ def map_distance(L):
                    f"Half of residents live within {tr['median_dist_mi_pop_weighted']:.1f} miles of a full grocery "
                    f"store. Outlined tracts are low access by the USDA test.\nStraight-line miles from where people "
                    f"live in each census tract to the nearest of {s['stores']['full_grocery_stores']} mapped stores.")
-    for i, c in enumerate(YLGNBU):
+    for i, c in enumerate(BLUES):
         t[t["cls"] == i].plot(ax=ax, color=c, edgecolor="white", linewidth=0.3, zorder=1)
-    t[t["low_access"]].boundary.plot(ax=ax, color=INK, linewidth=1.1, zorder=4)
+    t[t["low_access"]].boundary.plot(ax=ax, color=NAVY, linewidth=1.2, zorder=4)
     context(ax, L)
     stores(ax, L)
-    h = [Patch(facecolor=c, edgecolor="#d1d5db", linewidth=0.4, label=l) for c, l in zip(YLGNBU, DIST_LABELS)]
-    h += [Patch(facecolor="none", edgecolor=INK, linewidth=1.2, label="Low-access tract (USDA)"),
-          store_handle(), Line2D([], [], color=MUTED, lw=1, label="Interstate / U.S. highway")]
+    h = [Patch(facecolor=c, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, DIST_LABELS)]
+    h += [Patch(facecolor="none", edgecolor=NAVY, linewidth=1.2, label="Low-access tract (USDA)"),
+          Patch(facecolor=WATER, edgecolor=SHORE, linewidth=0.4, label="Lake or reservoir"),
+          store_handle(), Line2D([], [], color=ROAD, lw=1, label="Interstate / U.S. highway")]
     legend(ax, h, "Miles to nearest grocery store")
-    key_numbers(fig, [
+    key_numbers(fig, y0=0.355, items=[
         (f"{tr['low_access_units']} of {tr['units']}", "census tracts are low access"),
         (f"{tr['pop_beyond_cutoff']:,}", f"residents ({tr['pop_beyond_cutoff_share']:.0%}) live beyond the\n"
                                           "USDA cutoff: 1 mi in town, 10 mi rural"),
@@ -223,7 +249,7 @@ def map_low_access(L):
                                                   edgecolor="white", linewidth=0.8, zorder=10)
     v.loc[v["veh_uncert"]].plot(ax=ax, marker="s", facecolor="white", edgecolor=VEH, markersize=26,
                                 linewidth=1.0, zorder=10)
-    h = [Patch(facecolor=ACCESS_OK, edgecolor="#d1d5db", label="Has access"),
+    h = [Patch(facecolor=ACCESS_OK, edgecolor=HAIR, label="Has access"),
          Patch(facecolor=LOW_ACCESS, edgecolor="white", label="Low access"),
          Patch(facecolor=LOW_ACCESS, edgecolor=LILA_HATCH, hatch="////", linewidth=0, label="Low access + low income")]
     if len(unc):
@@ -252,29 +278,48 @@ def map_sites(L):
                    f"Top {len(sites)} of {ss['candidates_evaluated']:,} candidate points on a half-mile grid, ranked by "
                    f"low-access residents brought within reach, weighted\ntoward households without a car. Together they "
                    f"reach {ss['top10_pop_served']:,} residents who live beyond the USDA cutoff today.")
-    bg[~bg["beyond"]].plot(ax=ax, color="#f4f4f4", edgecolor="white", linewidth=0.25, zorder=1)
-    bg[bg["beyond"]].plot(ax=ax, color=LOW_ACCESS, edgecolor="white", linewidth=0.25, zorder=1)
+    # the distance ramp at 55% so the yellow sites carry the eye
+    bg = bg.copy()
+    bg["cls"] = pd.cut(bg["dist_mi"], DIST_BINS, labels=False)
+    for i, c in enumerate(BLUES):
+        bg[bg["cls"] == i].plot(ax=ax, color=c, alpha=0.55, edgecolor="white", linewidth=0.25, zorder=1)
+    bg[bg["beyond"]].boundary.plot(ax=ax, color=NAVY, linewidth=0.5, zorder=4)
     context(ax, L)
     stores(ax, L, size=6)
-    sites.buffer(FT_PER_MI).boundary.plot(ax=ax, color=SITE, linewidth=0.9, linestyle="--", zorder=7)
-    sites.plot(ax=ax, color=SITE, markersize=150, edgecolor="white", linewidth=1.0, zorder=10)
+    sites.buffer(FT_PER_MI).boundary.plot(ax=ax, color=NAVY, linewidth=0.8, linestyle="--", zorder=7)
+    site_marks(ax, sites.geometry.x, sites.geometry.y)
     for _, r in sites.iterrows():
         ax.annotate(str(r["rank"]), (r.geometry.x, r.geometry.y), ha="center", va="center",
-                    fontsize=7, color="white", weight="semibold", zorder=11)
-    h = [Patch(facecolor=LOW_ACCESS, edgecolor="white", label="Block group beyond the USDA cutoff"),
-         Line2D([], [], marker="o", ls="", markerfacecolor=SITE, markeredgecolor="white", markersize=10,
-                label="Candidate site (rank)"),
-         Line2D([], [], color=SITE, ls="--", lw=1, label="1-mile reach"),
-         store_handle("Existing grocery store (OSM)*")]
-    legend(ax, h)
-    lines = [f"{'Rank':<5}{'Area':<15}{'New residents':>14}{'No-car HH':>10}"]
-    for _, r in sites.iterrows():
-        lines.append(f"{r['rank']:<5}{r['place'][:14]:<15}{r['pop_served']:>14,}{r['nocar_hh']:>10}")
-    fig.text(0.68, 0.50, "\n".join(lines), fontsize=7.6, family="monospace", va="top", color=INK, linespacing=1.45)
-    fig.text(0.68, 0.235, "Each site counts only people that a higher-ranked\nsite doesn't already reach. "
-                          "Ranks follow need: a\nresident = 1, below poverty +1, household with\nno car +2. "
-                          f"Population-only scoring picks the\nsame {ss['same_sites_if_population_only_weights']} "
-                          "locations.", fontsize=7.8, color=INK2, va="top", linespacing=1.35)
+                    fontsize=7, color=NAVY, weight="bold", zorder=12)
+    h = [Patch(facecolor=c, alpha=0.55, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, DIST_LABELS)]
+    h += [Patch(facecolor="none", edgecolor=NAVY, linewidth=0.6, label="Block group beyond the USDA cutoff"),
+          Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY, markeredgewidth=0.9,
+                 markersize=10, label="Candidate site (rank)"),
+          Line2D([], [], color=NAVY, ls="--", lw=0.8, label="1-mile reach"),
+          store_handle("Existing grocery store (OSM)*")]
+    legend(ax, h, "Miles to nearest grocery store", y=0.80)
+    # ranked list: numbers in the same yellow, navy-ringed circles as the map
+    lst = fig.add_axes([0.665, 0.185, 0.31, 0.205])
+    lst.set_axis_off()
+    lst.set_xlim(0, 1)
+    lst.set_ylim(0, 1)
+    rows = len(sites) + 1
+    yy = [1 - (i + 0.5) / rows for i in range(rows)]
+    cols = [(0.13, "Area", "left"), (0.73, "New residents", "right"), (0.98, "No-car HH", "right")]
+    for x, lab, ha in cols:
+        lst.text(x, yy[0], lab, fontsize=7.6, color=GRAY2, ha=ha, va="center", weight="semibold")
+    lst.add_artist(Line2D([0, 1], [1 - 1 / rows, 1 - 1 / rows], color=HAIR, lw=0.5))
+    site_marks(lst, [0.04] * len(sites), yy[1:], size=70)
+    for (_, r), y in zip(sites.iterrows(), yy[1:]):
+        lst.text(0.04, y, str(r["rank"]), fontsize=6.3 if r["rank"] < 10 else 5.2, color=NAVY, weight="bold", ha="center", va="center",
+                 zorder=12)
+        lst.text(0.13, y, r["place"], fontsize=7.6, color=INK, va="center")
+        lst.text(0.73, y, f"{r['pop_served']:,}", fontsize=7.6, color=INK, ha="right", va="center")
+        lst.text(0.98, y, f"{r['nocar_hh']:,}", fontsize=7.6, color=INK, ha="right", va="center")
+    fig.text(0.68, 0.165, "Each site counts only people that a higher-ranked site\ndoesn't already reach. "
+                          "Ranks follow need: a resident = 1,\nbelow poverty +1, household with no car +2. "
+                          f"Population-only\nscoring picks the same {ss['same_sites_if_population_only_weights']} "
+                          "locations.", fontsize=7.8, color=GRAY2, va="top", linespacing=1.35)
     furniture(fig, ax, L, STORE_NOTE)
     return save(fig, "03_candidate_sites.png")
 

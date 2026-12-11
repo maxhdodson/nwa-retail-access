@@ -49,7 +49,7 @@ def main(force: bool = False) -> Path | None:
                         "--virtual-time-budget=10000", f"--screenshot={png}", PAGE.as_uri()],
                        check=True, capture_output=True, timeout=120)
         # the map fills the top 656 px of a 1280x800 window; the text section starts below it
-        im = Image.open(png).convert("RGB").crop((0, 0, 1280, 656)).resize((800, 410), Image.LANCZOS)
+        im = Image.open(png).convert("RGB").crop((0, 0, 1280, 656)).resize((1200, 615), Image.LANCZOS)
     im.save(OUT, quality=86, optimize=True, comment=h.encode())
     return OUT
 

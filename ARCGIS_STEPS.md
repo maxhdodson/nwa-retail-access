@@ -30,12 +30,12 @@ Yes/no fields (`low_access`, `low_income`, `lila`, `veh_flag`, `veh_uncert`, `ur
 6. **Distance choropleth (tracts).** Right-click `tracts_access` > **Symbology**.
    - Primary symbology: **Graduated Colors**. Field: `dist_mi`. Method: **Manual Interval**, 5 classes.
    - Upper values: `0.5`, `1`, `2`, `5`, and the max. Labels: `Under 0.5`, `0.5 to 1`, `1 to 2`, `2 to 5`, `5 or more`. Legend heading: "Miles to nearest grocery store".
-   - Color scheme: **Yellow-Green-Blue (5 classes)**, light to dark. The Python maps use `#ffffcc`, `#c7e9b4`, `#7fcdbb`, `#2c7fb8`, `#253494`, and you can type these hex values into each class's color.
+   - Color scheme: **Blues (5 classes)**, light to dark. The Python maps use `#E8F1FA`, `#A8CDEF`, `#4F9BDB`, `#0A63B8`, `#062A5C`, and you can type these hex values into each class's color. Give lakes a neutral grey (`#D9D9DE`, `#AEAEB2` outline), never blue, so water can't be read as the shortest-distance class.
    - Outline: white, 0.5 pt.
-7. **Low-access + low-income outline.** Right-click `tracts_access` > **Copy**, right-click the map > **Paste**, and rename the copy `LILA tracts`. In its Symbology, choose **Single Symbol** with no fill and a 2 pt black outline. In Layer Properties > **Definition Query**, add `lila = 1`.
+7. **Low-access + low-income outline.** Right-click `tracts_access` > **Copy**, right-click the map > **Paste**, and rename the copy `LILA tracts`. In its Symbology, choose **Single Symbol** with no fill and a 2 pt navy (`#041E42`) outline. In Layer Properties > **Definition Query**, add `lila = 1`.
 8. **Stores.** `grocery_stores` > **Single Symbol** > Circle 1, black fill, white 0.75 pt outline, size 5. Optional: add the definition query `in_study = 1` to show only stores inside the two counties.
-9. **Candidate sites.** `candidate_sites` > **Single Symbol** > Circle, orange fill (`#d9480f`), white outline, size 16. Then **Labeling** tab > turn labels on > Field `rank`, white bold 9 pt, placement **Centered Point**.
-10. **Service rings.** `site_service_area_1mi` > no fill, orange 1 pt dashed outline.
+9. **Candidate sites.** `candidate_sites` > **Single Symbol** > Circle, yellow fill (`#FFC220`) with a 1 pt navy (`#041E42`) outline, size 16. Yellow alone is too faint on white, so the navy ring is required; add a white halo (a second, slightly larger white circle layer underneath) if the sites sit on dark classes. Then **Labeling** tab > turn labels on > Field `rank`, navy bold 9 pt, placement **Centered Point**.
+10. **Service rings.** `site_service_area_1mi` > no fill, navy 1 pt dashed outline.
 11. **Pop-ups.** Right-click `tracts_access` > **Configure Pop-ups**. Keep `NAMELSAD`, `county`, `pop`, `dist_mi`, `near_store`, `la_pop`, `nocar_hh`, `pov_rate`, `med_fam`, and give them plain-English aliases in **Fields view** (Data Design > Fields): for example `dist_mi` becomes "Miles to nearest store". Set `pov_rate` to display as a percentage (Number Format > Percentage, "Number represents a fraction").
 
 ### Layout (the static map for your portfolio)
@@ -51,7 +51,7 @@ Yes/no fields (`low_access`, `low_income`, `lila`, `veh_flag`, `veh_uncert`, `ur
     - **Source note** (Text, 7 pt gray): "Sources: U.S. Census Bureau ACS 2020-2024 5-year estimates; TIGER/Line 2024; 2020 Centers of Population; store locations © OpenStreetMap contributors (ODbL). Straight-line distance from each tract's population-weighted centroid. Map: Max Dodson."
 15. **Export**: **Share** tab > **Export Layout** > PNG at 300 dpi, and PDF.
 16. To make maps 2 and 3, duplicate the layout (right-click it in the Catalog > Copy, then Paste). Then:
-    - Map 2: color `tracts_access` by **Unique Values** on `low_access`, hatch the `lila = 1` tracts, and show the vehicle flag with a copy of the layer filtered to `veh_flag = 1` (navy square markers via **Feature To Point**, hollow when `veh_uncert = 1`).
+    - Map 2: color `tracts_access` by **Unique Values** on `low_access`, hatch the `lila = 1` tracts, and show the vehicle flag with a copy of the layer filtered to `veh_flag = 1` (navy `#041E42` square markers via **Feature To Point**, hollow when `veh_uncert = 1`). Low access is `#A8CDEF`; hatch the LILA tracts in `#062A5C`.
     - Map 3: color `blockgroups_access` by `low_access`, and show the candidate sites. Add a **Table Frame** (Insert > Table Frame) for `candidate_sites` with the fields `rank`, `place`, `pop_served` (alias "New residents reached"), `nocar_hh`.
 
 ### Optional: redo the distance step natively in Pro (a good interview talking point)
