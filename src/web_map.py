@@ -565,10 +565,11 @@ def market_parts(s: dict, sites) -> dict | None:
             f'since 2020 (Census, to July 2025)</span></div><div><b>{len(both)} of {n}</b><span>sites strong on '
             'both lenses</span></div></div>')
     intro = (f"<p class='lede'>{SUBTITLE}.</p>"
-             "<p>Ten candidate sites, screened the way a retailer's site-selection team would: <b>spending captured</b> "
-             "(the part of area residents' food-at-home spending that a Huff store-choice model assigns to a new "
-             "store, a year; an estimate of residents' spending, not money a store would take in), how fast each area is growing, whose shoppers it would draw, "
-             "and commercially zoned land on a busy road nearby. Every figure is a directional estimate.</p>"
+             "<p>Ten candidate sites, screened the way a retailer's site-selection team would: <b>spending captured</b>, "
+             "how fast each area is growing, whose shoppers it would draw, and commercially zoned land on a busy road "
+             "nearby. Spending captured is the part of area residents' food-at-home spending a Huff store-choice model "
+             "assigns to a new store, a year: an estimate, not money a store would take in. Every figure is a "
+             "directional estimate.</p>"
              + shortlist(mk, s.get("parcels")) + market_scatter(mk, sites) +
              f"<p>The two lenses agree only loosely (rank correlation {mk['spearman_access_vs_market']:.2f} across "
              f"{n} sites). Need is greatest where people are far from stores; spending is greatest where many "
