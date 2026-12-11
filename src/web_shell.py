@@ -154,6 +154,10 @@ CSS = """
         .panel.side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:none;height:96px;
                     border-radius:16px 16px 0 0;border-bottom:0;transition:height .25s var(--ease);z-index:670}
         .panel.side.dragging{transition:none}
+        /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen (Max, iPhone) */
+        #mapwrap.sheet-min .panel.side{overflow:hidden}
+        #mapwrap.sheet-min .side-head h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+        @media (prefers-reduced-motion: reduce){.panel.side{transition:none}}
         .grab{display:block;flex:none;height:22px;margin:0 -16px;cursor:grab;touch-action:none;position:relative}
         .grab::before{content:"";position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;
                       border-radius:3px;background:#C7C7CC}
@@ -451,7 +455,7 @@ JS = r"""
         l.on('mouseout', function () { if (hiTract === l) l.setStyle(HI); });  // hover reset keeps the selection
       });
       map.on('click', function () {  // tapping empty map clears the selection and lowers the sheet
-        select(null); if (sheetMq.matches && detent !== 'peek') setDetent('peek');
+        select(null); if (sheetMq.matches && !low(detent)) setDetent('peek');  // a collapsed sheet stays collapsed
       });
 
       // ---- tabs (Overview, Proposed sites, Legend) and the details view
@@ -470,7 +474,7 @@ JS = r"""
       tabs.forEach(function (b, i) {
         b.addEventListener('click', function () {
           detailOn = false;  // leave the details view; the selection (pin, row, address) stays
-          showTab(b.dataset.tab); if (sheetMq.matches && detent === 'peek') setDetent('half');
+          showTab(b.dataset.tab); if (sheetMq.matches && low(detent)) setDetent('half');
         });
         b.addEventListener('keydown', function (e) {
           var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -521,7 +525,7 @@ JS = r"""
           detail.querySelector('.back').textContent = sel.type === 'site' ? 'Sites' : 'Back';
           if (sel.type === 'site') tab = 'sites';
           side.classList.remove('collapsed'); collapseBtn.setAttribute('aria-expanded', 'true');
-          if (sheetMq.matches && detent === 'peek') setDetent('half');
+          if (sheetMq.matches && low(detent)) setDetent('half');
         }
         detailOn = !!sel;
         showTab(tab);
@@ -612,10 +616,19 @@ JS = r"""
         collapseBtn.setAttribute('aria-label', c2 ? 'Expand the panel' : 'Collapse the panel');
       });
       function peekH() { return $('.grab').offsetHeight + $('.side-head').offsetHeight + $('.tabs').offsetHeight + 18; }
-      function detentH(d) { var h = wrap.clientHeight; return d === 'full' ? h * .88 : d === 'half' ? h * .5 : peekH(); }
+      function minH() { return $('.grab').offsetHeight + 28; }  // grabber + one title line
+      var DETENTS = ['min', 'peek', 'half', 'full'], low = function (d) { return d === 'min' || d === 'peek'; };
+      function detentH(d) {
+        var h = wrap.clientHeight;
+        return d === 'full' ? h * .88 : d === 'half' ? h * .5 : d === 'min' ? minH() : peekH();
+      }
       function setDetent(d) {
         detent = d;
-        wrap.classList.toggle('sheet-up', sheetMq.matches && d !== 'peek');  // map controls step aside
+        wrap.classList.toggle('sheet-up', sheetMq.matches && !low(d));  // map controls step aside
+        wrap.classList.toggle('sheet-min', sheetMq.matches && d === 'min');
+        // the 3D module reads --peek for its bottom controls: at 'min' they drop to just above the bar
+        wrap.style.setProperty('--peek', sheetMq.matches ? Math.round(d === 'min' ? minH() : peekH()) + 'px' : '0px');
+        v3.style.setProperty('--n3d-bottom', (sheetMq.matches ? (d === 'min' ? minH() : peekH()) + 8 : 18) + 'px');
         if (sheetMq.matches) { side.style.height = Math.round(detentH(d)) + 'px'; wrap.style.setProperty('--sheet-h', Math.round(detentH(d)) + 'px'); }
         v3.dispatchEvent(new CustomEvent('sheetchange', {detail: {detent: d, inset: inset()}}));  // target size, not mid-animation
       }
@@ -629,15 +642,15 @@ JS = r"""
         function move(e) {
           if (!on) return;
           var dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true;
-          side.style.height = Math.max(peekH(), Math.min(wrap.clientHeight * .88, h0 + dy)) + 'px';
+          side.style.height = Math.max(minH(), Math.min(wrap.clientHeight * .88, h0 + dy)) + 'px';
           wrap.style.setProperty('--sheet-h', side.style.height);
         }
         function up() {
           if (!on) return;
           on = false; side.classList.remove('dragging');
-          if (!moved) { setDetent(detent === 'peek' ? 'half' : 'peek'); return; }
+          if (!moved) { setDetent(detent === 'peek' ? 'half' : 'peek'); return; }  // a tap on the bar raises it
           var h = side.offsetHeight, best = 'peek';
-          ['peek', 'half', 'full'].forEach(function (d) { if (Math.abs(detentH(d) - h) < Math.abs(detentH(best) - h)) best = d; });
+          DETENTS.forEach(function (d) { if (Math.abs(detentH(d) - h) < Math.abs(detentH(best) - h)) best = d; });
           setDetent(best);
         }
         [$('.grab'), $('.side-head')].forEach(function (el) {
@@ -663,10 +676,12 @@ JS = r"""
       });
       function layout() {
         var w = wrap.getBoundingClientRect();
-        wrap.style.setProperty('--peek', sheetMq.matches ? peekH() + 'px' : '0px');
         v3.style.setProperty('--n3d-top', (sheetMq.matches ? 56 : 64) + 'px');  // clear of the switch
-        v3.style.setProperty('--n3d-bottom', (sheetMq.matches ? peekH() + 8 : 18) + 'px');  // clear of the sheet
-        if (sheetMq.matches) setDetent(detent); else { side.style.height = ''; wrap.style.removeProperty('--sheet-h'); }
+        if (sheetMq.matches) setDetent(detent);  // also sets --peek and --n3d-bottom for the detent
+        else {
+          side.style.height = ''; wrap.style.removeProperty('--sheet-h'); wrap.style.setProperty('--peek', '0px');
+          v3.style.setProperty('--n3d-bottom', '18px'); wrap.classList.remove('sheet-min');
+        }
         var z = c.querySelector('.leaflet-bottom.leaflet-right');  // zoom + scale stack: "?" goes above all of it
         var b = view === '2d' && z ? w.bottom - z.getBoundingClientRect().top + 8 : 30;
         helpBtn.style.bottom = helpPop.style.bottom = b + 'px';
@@ -752,7 +767,7 @@ JS = r"""
           segBtns[1].addEventListener(ev, warm3d, {once: true});
         });
         tourBtn.addEventListener('click', function () {
-          if (h3 && h3.startTour) { if (sheetMq.matches) setDetent('peek'); h3.startTour(inset()); }
+          if (h3 && h3.startTour) { if (sheetMq.matches && !low(detent)) setDetent('peek'); h3.startTour(inset()); }
         });
       }
 

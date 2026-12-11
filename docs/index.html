@@ -532,6 +532,10 @@
         .panel.side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:none;height:96px;
                     border-radius:16px 16px 0 0;border-bottom:0;transition:height .25s var(--ease);z-index:670}
         .panel.side.dragging{transition:none}
+        /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen (Max, iPhone) */
+        #mapwrap.sheet-min .panel.side{overflow:hidden}
+        #mapwrap.sheet-min .side-head h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+        @media (prefers-reduced-motion: reduce){.panel.side{transition:none}}
         .grab{display:block;flex:none;height:22px;margin:0 -16px;cursor:grab;touch-action:none;position:relative}
         .grab::before{content:"";position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;
                       border-radius:3px;background:#C7C7CC}
@@ -747,7 +751,7 @@
                contributors, ODbL; Arkansas GIS Office parcels, city zoning maps and ARDOT traffic counts are public
                records with no license stated, used here only as a derived shortlist; terrain tiles under their
                providers' terms; code MIT.</p></div>
-          <div><h4>Process</h4><ol class="how-steps"><li><b>Question.</b> Where should the next full grocery store go in Benton and Washington counties: which sites have the most market potential, competition and buildable land, and which also reach the most residents who live far from a store today?</li><li><b>Data.</b> Keyless public downloads only, cached with their URLs and dates in a manifest.</li><li><b>Distance.</b> From each tract's and block group's population-weighted center to the nearest store: straight line, like the USDA, and along the 42,088-node OSM drive network (shortest path).</li><li><b>USDA rules.</b> Low access (500 people or a third of the tract beyond 1 mi in town, 10 mi rural), low income and the vehicle flag, with survey margins of error.</li><li><b>Site selection.</b> A need-weighted greedy maximal covering model over 7,341 grid points picks 10 sites; an uncalibrated Huff gravity model checks the top three.</li><li><b>Market lens.</b> The same sites re-ranked by spending captured (BLS averages by income times ACS households, split across stores by an uncalibrated Huff model over drive distance), growth and whose shoppers they would draw. Every figure is a directional estimate.</li><li><b>Parcel screen.</b> Around the market leaders: commercially zoned land of 2.5+ acres (alone or as an assemblage) within 500 ft of a 20,000-vehicle road, ranked by traffic band, then parcels to combine. Owner fields are never downloaded; appraised value is not a price.</li><li><b>Maps.</b> This Leaflet map (folium), three 300 dpi print maps (matplotlib) and a custom WebGL 3D view.</li><li><b>Checks.</b> 179 automated tests run on every build: populations reconcile exactly to ACS county totals, the USDA flags are recomputed independently, and the headline numbers on this page and in the README must match the analysis output.</li></ol>
+          <div><h4>Process</h4><ol class="how-steps"><li><b>Question.</b> Where should the next full grocery store go in Benton and Washington counties: which sites have the most market potential, competition and buildable land, and which also reach the most residents who live far from a store today?</li><li><b>Data.</b> Keyless public downloads only, cached with their URLs and dates in a manifest.</li><li><b>Distance.</b> From each tract's and block group's population-weighted center to the nearest store: straight line, like the USDA, and along the 42,088-node OSM drive network (shortest path).</li><li><b>USDA rules.</b> Low access (500 people or a third of the tract beyond 1 mi in town, 10 mi rural), low income and the vehicle flag, with survey margins of error.</li><li><b>Site selection.</b> A need-weighted greedy maximal covering model over 7,341 grid points picks 10 sites; an uncalibrated Huff gravity model checks the top three.</li><li><b>Market lens.</b> The same sites re-ranked by spending captured (BLS averages by income times ACS households, split across stores by an uncalibrated Huff model over drive distance), growth and whose shoppers they would draw. Every figure is a directional estimate.</li><li><b>Parcel screen.</b> Around the market leaders: commercially zoned land of 2.5+ acres (alone or as an assemblage) within 500 ft of a 20,000-vehicle road, ranked by traffic band, then parcels to combine. Owner fields are never downloaded; appraised value is not a price.</li><li><b>Maps.</b> This Leaflet map (folium), three 300 dpi print maps (matplotlib) and a custom WebGL 3D view.</li><li><b>Checks.</b> 180 automated tests run on every build: populations reconcile exactly to ACS county totals, the USDA flags are recomputed independently, and the headline numbers on this page and in the README must match the analysis output.</li></ol>
             <h4>Tools</h4><p>Python, GeoPandas, OSMnx, NetworkX, matplotlib, Leaflet via folium, WebGL, GitHub Pages.</p>
             <h4>Built with</h4><p>Built with AI coding agents (Claude Code). The analysis was re-derived from the
                raw data in a separate review, and automated tests check the headline numbers on every build.</p></div>
@@ -882,7 +886,7 @@
         l.on('mouseout', function () { if (hiTract === l) l.setStyle(HI); });  // hover reset keeps the selection
       });
       map.on('click', function () {  // tapping empty map clears the selection and lowers the sheet
-        select(null); if (sheetMq.matches && detent !== 'peek') setDetent('peek');
+        select(null); if (sheetMq.matches && !low(detent)) setDetent('peek');  // a collapsed sheet stays collapsed
       });
 
       // ---- tabs (Overview, Proposed sites, Legend) and the details view
@@ -901,7 +905,7 @@
       tabs.forEach(function (b, i) {
         b.addEventListener('click', function () {
           detailOn = false;  // leave the details view; the selection (pin, row, address) stays
-          showTab(b.dataset.tab); if (sheetMq.matches && detent === 'peek') setDetent('half');
+          showTab(b.dataset.tab); if (sheetMq.matches && low(detent)) setDetent('half');
         });
         b.addEventListener('keydown', function (e) {
           var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -952,7 +956,7 @@
           detail.querySelector('.back').textContent = sel.type === 'site' ? 'Sites' : 'Back';
           if (sel.type === 'site') tab = 'sites';
           side.classList.remove('collapsed'); collapseBtn.setAttribute('aria-expanded', 'true');
-          if (sheetMq.matches && detent === 'peek') setDetent('half');
+          if (sheetMq.matches && low(detent)) setDetent('half');
         }
         detailOn = !!sel;
         showTab(tab);
@@ -1043,10 +1047,19 @@
         collapseBtn.setAttribute('aria-label', c2 ? 'Expand the panel' : 'Collapse the panel');
       });
       function peekH() { return $('.grab').offsetHeight + $('.side-head').offsetHeight + $('.tabs').offsetHeight + 18; }
-      function detentH(d) { var h = wrap.clientHeight; return d === 'full' ? h * .88 : d === 'half' ? h * .5 : peekH(); }
+      function minH() { return $('.grab').offsetHeight + 28; }  // grabber + one title line
+      var DETENTS = ['min', 'peek', 'half', 'full'], low = function (d) { return d === 'min' || d === 'peek'; };
+      function detentH(d) {
+        var h = wrap.clientHeight;
+        return d === 'full' ? h * .88 : d === 'half' ? h * .5 : d === 'min' ? minH() : peekH();
+      }
       function setDetent(d) {
         detent = d;
-        wrap.classList.toggle('sheet-up', sheetMq.matches && d !== 'peek');  // map controls step aside
+        wrap.classList.toggle('sheet-up', sheetMq.matches && !low(d));  // map controls step aside
+        wrap.classList.toggle('sheet-min', sheetMq.matches && d === 'min');
+        // the 3D module reads --peek for its bottom controls: at 'min' they drop to just above the bar
+        wrap.style.setProperty('--peek', sheetMq.matches ? Math.round(d === 'min' ? minH() : peekH()) + 'px' : '0px');
+        v3.style.setProperty('--n3d-bottom', (sheetMq.matches ? (d === 'min' ? minH() : peekH()) + 8 : 18) + 'px');
         if (sheetMq.matches) { side.style.height = Math.round(detentH(d)) + 'px'; wrap.style.setProperty('--sheet-h', Math.round(detentH(d)) + 'px'); }
         v3.dispatchEvent(new CustomEvent('sheetchange', {detail: {detent: d, inset: inset()}}));  // target size, not mid-animation
       }
@@ -1060,15 +1073,15 @@
         function move(e) {
           if (!on) return;
           var dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true;
-          side.style.height = Math.max(peekH(), Math.min(wrap.clientHeight * .88, h0 + dy)) + 'px';
+          side.style.height = Math.max(minH(), Math.min(wrap.clientHeight * .88, h0 + dy)) + 'px';
           wrap.style.setProperty('--sheet-h', side.style.height);
         }
         function up() {
           if (!on) return;
           on = false; side.classList.remove('dragging');
-          if (!moved) { setDetent(detent === 'peek' ? 'half' : 'peek'); return; }
+          if (!moved) { setDetent(detent === 'peek' ? 'half' : 'peek'); return; }  // a tap on the bar raises it
           var h = side.offsetHeight, best = 'peek';
-          ['peek', 'half', 'full'].forEach(function (d) { if (Math.abs(detentH(d) - h) < Math.abs(detentH(best) - h)) best = d; });
+          DETENTS.forEach(function (d) { if (Math.abs(detentH(d) - h) < Math.abs(detentH(best) - h)) best = d; });
           setDetent(best);
         }
         [$('.grab'), $('.side-head')].forEach(function (el) {
@@ -1094,10 +1107,12 @@
       });
       function layout() {
         var w = wrap.getBoundingClientRect();
-        wrap.style.setProperty('--peek', sheetMq.matches ? peekH() + 'px' : '0px');
         v3.style.setProperty('--n3d-top', (sheetMq.matches ? 56 : 64) + 'px');  // clear of the switch
-        v3.style.setProperty('--n3d-bottom', (sheetMq.matches ? peekH() + 8 : 18) + 'px');  // clear of the sheet
-        if (sheetMq.matches) setDetent(detent); else { side.style.height = ''; wrap.style.removeProperty('--sheet-h'); }
+        if (sheetMq.matches) setDetent(detent);  // also sets --peek and --n3d-bottom for the detent
+        else {
+          side.style.height = ''; wrap.style.removeProperty('--sheet-h'); wrap.style.setProperty('--peek', '0px');
+          v3.style.setProperty('--n3d-bottom', '18px'); wrap.classList.remove('sheet-min');
+        }
         var z = c.querySelector('.leaflet-bottom.leaflet-right');  // zoom + scale stack: "?" goes above all of it
         var b = view === '2d' && z ? w.bottom - z.getBoundingClientRect().top + 8 : 30;
         helpBtn.style.bottom = helpPop.style.bottom = b + 'px';
@@ -1183,7 +1198,7 @@
           segBtns[1].addEventListener(ev, warm3d, {once: true});
         });
         tourBtn.addEventListener('click', function () {
-          if (h3 && h3.startTour) { if (sheetMq.matches) setDetent('peek'); h3.startTour(inset()); }
+          if (h3 && h3.startTour) { if (sheetMq.matches && !low(detent)) setDetent('peek'); h3.startTour(inset()); }
         });
       }
 

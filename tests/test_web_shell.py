@@ -62,3 +62,14 @@ def test_old_3d_address_redirects_to_the_one_page():
     page = (ROOT / "docs" / "3d" / "index.html").read_text(encoding="utf-8")
     assert "location.replace('../?view=3d'" in page and 'url=../?view=3d' in page
     assert "<!-- og:begin" in page and "<!-- og:end -->" in page  # scripts/3d/build_3d.py still fills the preview tags
+
+
+def test_phone_sheet_collapses_below_peek():
+    """Max (iPhone): the sheet can go down to a grabber + title bar so the map fills the screen; drag only on the
+    grabber or header; a tap raises it; the 3D module follows --peek; reduced motion turns the slide off."""
+    page = (Path(__file__).resolve().parents[1] / "docs" / "index.html").read_text(encoding="utf-8")
+    assert "DETENTS = ['min', 'peek', 'half', 'full']" in page
+    assert "#mapwrap.sheet-min .side-head h1{white-space:nowrap" in page
+    assert "d === 'min' ? minH() : peekH()" in page  # --peek follows the collapsed bar
+    assert "@media (prefers-reduced-motion: reduce){.panel.side{transition:none}}" in page
+    assert "[$('.grab'), $('.side-head')].forEach" in page  # drag handles only
