@@ -71,7 +71,7 @@ const TEMPLATE = `
 <canvas data-k="gl" tabindex="0"></canvas>
 <div data-k="labels" aria-hidden="false"></div>
 <div data-k="tools" role="toolbar" aria-label="3D view options">
-  <button class="c t" data-k="metric" type="button" aria-pressed="false">Height: no-car households</button>
+  <button class="c t" data-k="metric" type="button" aria-pressed="false">Show no-car households</button>
   <button class="c t" data-k="extrude" type="button" aria-pressed="false">Extrude tracts</button>
   <button class="c t" data-k="reset" type="button">Reset view</button>
   <button class="c t" data-k="keyb" type="button" aria-expanded="false"><span>Key</span><i class="n3d-keyico" aria-hidden="true"></i></button>
@@ -413,11 +413,11 @@ export async function mount(container, opts = {}) {
 
   // ---------------- controls help: short lines the page lists in its own "?" popover
   const helpItems = coarse
-    ? ['Drag to rotate and tilt', 'Two fingers to pan and turn; pinch to zoom', 'Tap a tract or a numbered site for its details', '"⋯" has Height, Extrude tracts and Reset view']
+    ? ['Drag to rotate and tilt', 'Two fingers to pan and turn; pinch to zoom', 'Tap a tract or a numbered site for its details', '"⋯" has Show no-car households, Extrude tracts and Reset view']
     : ['Drag to rotate and tilt', 'Shift + drag or right-drag to pan (the ground follows the pointer)', 'Scroll or pinch to zoom toward the pointer', 'Click a tract or a numbered site for its details',
       'With the map focused: arrows rotate and tilt, W A S D pan, + and − zoom, R resets the view'];
   if (M.metric3_label) helpItems.push(`Columns show ${lc(M.metric3_label)} in Market potential and ${lc(M.metric_label)} in Community reach`);
-  if (M.metric2_label) helpItems.push(`Height switches the columns to ${lc(M.metric2_label)} and back`);
+  if (M.metric2_label) helpItems.push(`Show no-car households switches the columns to ${lc(M.metric2_label)} and back`);
   helpItems.push('Extrude tracts raises whole tracts instead of columns');
 
   // first visit: one compact hint, 4 s, never stacked over another panel
@@ -434,7 +434,7 @@ export async function mount(container, opts = {}) {
   // ---------------- 3D options (a pill row; a "⋯" menu on phones)
   let metric = 1, nocar = false;
   const baseMetric = () => (lens === 'market' && M.metric3_label ? 3 : 1);
-  function applyMetric(m) { if (m === metric) return; metric = m; scene.setMetric(m); scene.setStagger(worst.cx, worst.cy); kick(); }
+  function applyMetric(m) { if (m === metric) return; metric = m; scene.setMetric(m, S.extrude > 0.5); scene.setStagger(worst.cx, worst.cy); kick(); }
   const restMetric = () => (nocar ? 2 : baseMetric());
   const mb = $('metric');
   if (!M.metric2_label) mb.hidden = true;
@@ -450,7 +450,7 @@ export async function mount(container, opts = {}) {
     `<div><i class="n3d-road"></i>Interstates and US and state highways</div>` +
     `<div><i class="n3d-county"></i>County line</div>` +
     `<div><i class="n3d-relief"></i>Terrain relief exaggerated ${+scene.E.toFixed(1)}×</div>` +
-    (metric === 3 ? `<div><i class="n3d-col"></i>Column height: ${M.metric3_label}</div>`
+    (metric === 3 ? `<div><i class="n3d-col"></i>${S.extrude > 0.5 && M.metric3d_label ? 'Tract height: ' + M.metric3d_label : 'Column height: ' + M.metric3_label}</div>`
       : metric === 1
       ? `<div><i class="n3d-col"></i>Column height: ${M.metric_label}</div>` + (tracts.some((t) => t.la_uncert) ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '')
       : `<div><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</div>` + (H.veh_flag_units_uncertain ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '') + '<div><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</div>');
@@ -468,7 +468,7 @@ export async function mount(container, opts = {}) {
   }
   mb.onclick = () => {
     nocar = !nocar; applyMetric(restMetric());
-    mb.setAttribute('aria-pressed', String(nocar));   // a toggle: the label stays, the pressed state (✓ in the phone menu) shows it
+    mb.setAttribute('aria-pressed', String(nocar)); mb.textContent = nocar ? 'Showing no-car households' : 'Show no-car households';   // a toggle: the label stays, the pressed state (✓ in the phone menu) shows it
     legendChanged();
     if (S.rise < 0.5) tween('rise', 1);
     kick();
@@ -476,6 +476,7 @@ export async function mount(container, opts = {}) {
   $('extrude').onclick = () => {
     const o = S.extrude < 0.5; S.extrude = o ? 1 : 0; scene.shadowDirty = true;
     $('extrude').setAttribute('aria-pressed', String(o));
+    if (metric === 3) { scene.setMetric(3, o); legendChanged(); }   // whole tracts: spending per square mile
     if (S.rise < 0.5) tween('rise', 1);
     kick();
   };
@@ -523,7 +524,7 @@ export async function mount(container, opts = {}) {
       body: `Benton and Washington counties in Northwest Arkansas, on Ozark terrain.${gr ? ` The two counties grew ${pct0(gr.growth_pct)} from 2020 to July 2025: ${fmt.int(gr.growth)} more people (Census estimates${grC.length ? '; ' + grC.join(', ') : ''}).` : ''}${MK && MK.region_spend && MK.region_spend[0] ? ` Residents spend an estimated ${range(MK.region_spend[0], MK.region_spend[1])} a year on groceries for home.` : ''}`,
       enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 9 },
     { title: 'Market potential',
-      body: mkt.length ? `The ${mkt.length} sites light up in order of spending captured (estimate). Their ranges overlap, so they form ${tiers} tiers.${tier1.length ? ` Tier A: sites ${list(tier1.map((c) => c.rank))} in ${places(tier1)}, an estimated ${range(Math.min(...tier1.map((c) => c.market.spend_lo)), Math.max(...tier1.map((c) => c.market.spend_hi)))} a year of spending captured.` : ''}` : 'Market estimates appear here once the analysis has run.',
+      body: mkt.length ? `The ${mkt.length} sites light up in order of spending captured (estimate). Their ranges overlap, so they form ${tiers} tiers.${tier1.length ? ` Tier A: sites ${list(tier1.map((c) => c.rank))} in ${places(tier1)}. Each site's spending captured is estimated within ${range(Math.min(...tier1.map((c) => c.market.spend_lo)), Math.max(...tier1.map((c) => c.market.spend_hi)))} a year.` : ''}` : 'Market estimates appear here once the analysis has run.',
       enter() { if (M.metric3_label) applyMetric(3); tween('drape', 0.5); tween('sonar', 0); tween('rise', M.metric3_label ? 1 : 0); tween('stores', 0); tween('roads', 0.6); tween('arcs', 0); setCands(0); candQueue = mkt.map((c, k) => ({ at: now + 1.0 + k * 1.2, i: cands.indexOf(c) })); flyTo(fitSites(tourInset)); },
       dur: 3 + mkt.length * 1.2 },
     { title: 'Competition: whose shoppers a site would draw',

@@ -615,9 +615,10 @@ export class Scene {
   }
 
   // which height: 1 = the lead's metric, 2 = no-car households far from a store, 3 = residents' food-at-home spending
-  setMetric(which) {
-    this.metric = which;
-    for (const t of this.doc.tracts) this.tractData[t.id * 4] = (which === 3 ? t.h3 : which === 2 ? t.h2 : t.h) || 0;
+  // dens: with whole tracts extruded, the market height is spending per square mile (h3d), not the total (h3)
+  setMetric(which, dens = this.metricDens) {
+    this.metric = which; this.metricDens = !!dens;
+    for (const t of this.doc.tracts) this.tractData[t.id * 4] = (which === 3 ? (dens && t.h3d != null ? t.h3d : t.h3) : which === 2 ? t.h2 : t.h) || 0;
     this.uploadTract();
     this.styleColumns(which);
   }

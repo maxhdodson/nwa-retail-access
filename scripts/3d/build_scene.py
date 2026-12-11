@@ -218,7 +218,7 @@ def load_real(path):
     # market height (Design N10.4): residents' food-at-home spending a year, the lead's tracts_access export
     ta = pathlib.Path(path).parents[1] / "tracts_access.csv"
     if ta.exists():
-        fa = pd.read_csv(ta, dtype={"GEOID": str}, usecols=lambda c: c in ("GEOID", "fah_lo", "fah_hi"))
+        fa = pd.read_csv(ta, dtype={"GEOID": str}, usecols=lambda c: c in ("GEOID", "fah_lo", "fah_hi", "ALAND"))
         if {"fah_lo", "fah_hi"} <= set(fa.columns):
             v = v.merge(fa.rename(columns={"GEOID": "geoid"}), on="geoid", how="left")
 
@@ -250,7 +250,8 @@ def load_real(path):
         "placeholder": False,
         "metric_label": m["metric_label"], "metric_def": m["metric_def"],
         "metric2_label": "Households without a car beyond 0.5 mi",
-        **({"metric3_label": "Residents' food-at-home spending a year (estimate)"} if "fah_hi" in v else {}),
+        **({"metric3_label": "Residents' food-at-home spending a year (estimate)",
+            "metric3d_label": "Food-at-home spending per square mile, a year (estimate)"} if "fah_hi" in v else {}),
         "metric2_def": "Households with no vehicle living more than half a mile from a full grocery store (the USDA vehicle measure's distance).",
         "score_def": m.get("score_def"), "distance_method": m["distance_method"],
         "class_labels": ["No data"] + [pretty(c) for c in order], "breaks": nums,
@@ -429,6 +430,10 @@ mx = float(np.nanmax(vals.metric.values)) or 1.0
 mx2 = float(np.nanmax(vals.metric2.values)) if "metric2" in vals and vals.metric2.notna().any() else 1.0
 has3 = "fah_hi" in vals and vals.fah_hi.notna().any()
 mx3 = float(np.nanmax((vals.fah_lo + vals.fah_hi).values) / 2) if has3 else 1.0   # height: midpoint of the lead's range
+# extruded whole tracts show density, so big rural tracts don't read as big markets (Research, via the lead)
+has3d = has3 and "ALAND" in vals and vals.ALAND.notna().all() and (vals.ALAND > 0).all()
+dens = ((vals.fah_lo + vals.fah_hi) / 2 / (vals.ALAND / 2589988.11)) if has3d else None
+mx3d = float(np.nanmax(dens.values)) if has3d else 1.0
 tracts = []
 for i, r in vals.iterrows():
     cx, cy = to_norm(float(r.cx), float(r.cy))
@@ -447,6 +452,7 @@ for i, r in vals.iterrows():
         **({"m2": int(r["metric2"]), "h2": round(float(r["metric2"]) / mx2, 4)} if "metric2" in r and r["metric2"] == r["metric2"] and r["metric2"] is not None else {}),
         **({"fl": int(round(r["fah_lo"])), "fh": int(round(r["fah_hi"])), "h3": round((float(r["fah_lo"]) + float(r["fah_hi"])) / 2 / mx3, 4)}
            if has3 and r["fah_hi"] == r["fah_hi"] and r["fah_lo"] == r["fah_lo"] else {}),
+        **({"h3d": round(float(dens[i]) / mx3d, 4)} if has3d else {}),
         **{k: bool(r[k]) for k in ("urban", "low_income", "low_access", "la_uncert", "lila", "veh_flag", "veh_uncert") if k in r and r[k] is not None and r[k] == r[k]},
     })
 
