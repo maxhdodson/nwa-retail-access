@@ -680,8 +680,8 @@ export async function mount(container, opts = {}) {
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const panMode = e.button === 2 || e.shiftKey;
-    drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pan: panMode, moved: false, anchor: panMode ? groundAt(e.clientX, e.clientY) : null };
-    if (ptrs.size === 2) drag.two = null;
+    if (drag && ptrs.size > 1) { drag.two = null; drag.moved = true; }   // a finger joins: re-base the two-finger gesture on its next move
+    else drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pan: panMode, moved: false, anchor: panMode ? groundAt(e.clientX, e.clientY) : null };
     cam.vel = { yaw: 0, pitch: 0 };
     if (pointer) pointer.down = true;
     tip.hidden = true;
@@ -699,7 +699,8 @@ export async function mount(container, opts = {}) {
       if (!drag.two) drag.two = { dist, ang, anchor: groundAt(mid[0], mid[1]) };
       const g = drag.two;
       cam.d = clamp(cam.d * g.dist / Math.max(dist, 1), 0.12, 7); g.dist = dist;
-      cam.yaw -= ang - g.ang; g.ang = ang;
+      const da = Math.atan2(Math.sin(ang - g.ang), Math.cos(ang - g.ang));   // wrap-safe twist (iPhone QA, Max)
+      cam.yaw -= da; g.ang = ang;
       if (g.anchor) keepUnder(g.anchor, mid[0], mid[1]);   // the spot between the fingers stays put
       drag.moved = true;
     } else if (ptrs.size === 1 && drag && !drag.two) {
@@ -722,10 +723,14 @@ export async function mount(container, opts = {}) {
       kick();
     }
     if (!ptrs.size) drag = null;
-    else if (drag) drag.two = null;
+    else if (drag) {
+      drag.two = null; drag.moved = true; drag.pan = false; drag.anchor = null; cam.vel = { yaw: 0, pitch: 0 };
+      if (ptrs.size === 1) { const [q] = ptrs.values(); drag.x = q.x; drag.y = q.y; drag.sx = q.x; drag.sy = q.y; }
+    }
     if (pointer) pointer.down = false;
   };
   on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up);
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) on(root, ev, (e) => e.preventDefault(), { passive: false });
   on(canvas, 'pointerleave', () => { pointer = null; tip.hidden = true; S.hover = -1; kick(); });
   on(canvas, 'wheel', (e) => {
     e.preventDefault(); stopAuto();

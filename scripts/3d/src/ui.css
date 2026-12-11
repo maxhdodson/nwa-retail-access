@@ -69,12 +69,12 @@
 .n3d [data-k=labels]>*{position:absolute;left:0;top:0;will-change:transform;opacity:0}
 .n3d .city{font-weight:600;font-size:12px;color:var(--n-navy);background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:1px 7px;border-radius:980px;box-shadow:0 1px 2px rgba(4,30,66,.10);white-space:nowrap}
 /* site number chip: white with a navy edge (the yellow ring on the ground marks the place); selected: navy */
-.n3d .pin{pointer-events:auto;width:24px;height:24px;border-radius:50%;background:#fff;border:1.5px solid var(--n-navy);box-shadow:0 1px 3px rgba(4,30,66,.22);color:var(--n-navy);font-weight:700;font-size:12px;line-height:21px;font-variant-numeric:tabular-nums;text-align:center;padding:0;cursor:pointer;transition:background-color .2s var(--n-ease),box-shadow .2s var(--n-ease)}
+.n3d .pin{pointer-events:auto;touch-action:none;width:24px;height:24px;border-radius:50%;background:#fff;border:1.5px solid var(--n-navy);box-shadow:0 1px 3px rgba(4,30,66,.22);color:var(--n-navy);font-weight:700;font-size:12px;line-height:21px;font-variant-numeric:tabular-nums;text-align:center;padding:0;cursor:pointer;transition:background-color .2s var(--n-ease),box-shadow .2s var(--n-ease)}
 .n3d .pin::before{content:"";position:absolute;inset:-9px;border-radius:50%}
 .n3d .pin:hover{box-shadow:0 0 0 3px rgba(255,194,32,.55),0 3px 10px rgba(4,30,66,.28)}   /* no `scale`: it would also scale the translate() that places the chip */
 .n3d .pin[aria-pressed=true]{background:var(--n-sun);border-width:2px;line-height:20px;box-shadow:0 0 0 2px #fff,0 3px 10px rgba(4,30,66,.3)}   /* selected: Sun, with a white keyline so it reads on a navy column */
 /* grocery pipeline projects: the page's 2D diamonds (white, navy edge; dashed announced; dotted grey land only; navy opened) */
-.n3d .pp{pointer-events:auto;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}
+.n3d .pp{pointer-events:auto;touch-action:none;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}
 .n3d .pp::before,.n3d-pp{content:"";display:block;width:12px;height:12px;margin:5px;box-sizing:border-box;transform:rotate(45deg);background:#fff;border:2.5px solid var(--n-navy,#041E42);box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
 .n3d .pp.s-announced::before,.n3d-pp.s-announced{border-style:dashed}
 .n3d .pp.s-land-only::before,.n3d-pp.s-land-only{border:2px dotted #6E6E73}
