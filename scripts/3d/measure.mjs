@@ -1,9 +1,9 @@
 // Measure the 3D page: bytes on first load, time to interactive, FPS.
-// node scripts/3d/measure.mjs <url> <outdir>   (needs puppeteer-core + local Chrome)
+// node scripts/3d/measure.mjs [url of scripts/3d/dev.html] <outdir>   (needs puppeteer-core + local Chrome)
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 
-const url = process.argv[2] || 'http://127.0.0.1:3913/3d/';
+const url = process.argv[2] || 'http://127.0.0.1:3913/scripts/3d/dev.html';   // serve the repo root: node scripts/3d/serve.mjs . 3913
 const out = process.argv[3] || '.';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

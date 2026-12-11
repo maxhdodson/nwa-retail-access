@@ -1,232 +1,358 @@
-// App shell: camera, controls, story tour, labels, UI, performance governor.
-import { Scene, BASE, HMAX } from './scene.js';
-import { m4, project } from './gl.js';
-import { decodeScene, fetchBytes, CLASS_COLORS, CAND_COLOR, fmt } from './data.js';
-import { renderFlat, renderTables, tractTip, candTip } from './flat.js';
+// Embeddable 3D view: `const h = await mount(container, opts)`.
+// Nothing runs on import: no DOM queries, no listeners, no fetches until mount().
+// Contract with the page shell (docs/index.html):
+//   opts: { view:{lat,lon,zoom}, selected, onSelect(sel), onStruggle(), reducedMotion, intro }
+//   sel:  { type:'site', rank } | { type:'tract', geoid } | null
+//   handle: select(sel), flyTo(sel), getView(), pause(), resume(), destroy(), legendHTML
+//   mount() resolves after the first 3D frame; it rejects with Error('webgl') when there is no
+//   usable WebGL2 (none, or a software renderer), so the shell can stay in 2D.
+import { Scene } from './scene.js';
+import { project } from './gl.js';
+import { decodeScene, fetchBytes, fmt } from './data.js';
+import CSS from './ui.css';
 
-const $ = (s) => document.querySelector(s);
-const params = new URLSearchParams(location.search);
-// ?perf=1: on-screen meter (time to first paint, to first 3D frame, then a scripted 10 s orbit). Starts in explore mode.
-const PERF = params.has('perf');
-if (PERF && !params.has('explore')) params.set('explore', '1');
-let fcp = 0;
-if (PERF && window.PerformanceObserver) {
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
-}
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('still');
-const coarse = matchMedia('(pointer: coarse)').matches;
-const small = innerWidth < 720;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const pause = () => new Promise((r) => (window.scheduler && scheduler.yield ? scheduler.yield().then(r) : setTimeout(r, 0)));
+const asset = (p) => new URL(p, import.meta.url).href;
 
 // ------------------------------------------------------------- camera
 class Camera {
-  constructor() { this.t = [0, 0.02, 0.03]; this.d = 2.7; this.yaw = 0.3; this.pitch = 0.9; this.fov = 34 * Math.PI / 180; this.goal = null; this.vel = { yaw: 0, pitch: 0 }; }
+  constructor() { this.t = [0, 0.02, 0.03]; this.d = 2.7; this.yaw = 0.3; this.pitch = 0.9; this.fov = 34 * Math.PI / 180; this.vel = { yaw: 0, pitch: 0 }; }
   get() { return { t: [...this.t], d: this.d, yaw: this.yaw, pitch: this.pitch }; }
   set(v) { Object.assign(this, { t: [...v.t], d: v.d, yaw: v.yaw, pitch: v.pitch }); }
   update(aspect) {
-    const cp = Math.cos(this.pitch), e = [
-      this.t[0] - Math.sin(this.yaw) * cp * this.d, this.t[1] - Math.cos(this.yaw) * cp * this.d, this.t[2] + Math.sin(this.pitch) * this.d];
+    this.aspect = aspect;
+    const cp = Math.cos(this.pitch);
+    this.f = [Math.sin(this.yaw) * cp, Math.cos(this.yaw) * cp, -Math.sin(this.pitch)];   // forward
+    const e = [this.t[0] - this.f[0] * this.d, this.t[1] - this.f[1] * this.d, this.t[2] - this.f[2] * this.d];
     const up = this.pitch > 1.5 ? [Math.sin(this.yaw), Math.cos(this.yaw), 0] : [0, 0, 1];
-    const view = m4.look(e, this.t, up);
+    const z = this.f.map((v) => -v);                         // camera axes (look-at)
+    let x = [up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]];
+    const xl = Math.hypot(...x); x = x.map((v) => v / xl);
+    const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    this.axes = { x, y, z };
+    const view = new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0,
+      -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]);
     const near = Math.max(0.004, this.d * 0.05), far = this.d * 4 + 6;
-    this.proj = m4.persp(this.fov, aspect, near, far);
-    this.vp = m4.mul(this.proj, view); this.eye = e;
+    const ft = 1 / Math.tan(this.fov / 2), nf = 1 / (near - far);
+    const proj = new Float32Array([ft / aspect, 0, 0, 0, 0, ft, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+    const vp = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      let s = 0; for (let k = 0; k < 4; k++) s += proj[k * 4 + r] * view[c * 4 + k]; vp[c * 4 + r] = s;
+    }
+    this.vp = vp; this.eye = e;
     return this;
+  }
+  // world-space ray through a point on screen (u, v in 0..1, v down)
+  ray(u, v) {
+    const th = Math.tan(this.fov / 2), sx = (u * 2 - 1) * th * this.aspect, sy = (1 - v * 2) * th, { x, y, z } = this.axes;
+    const d = [x[0] * sx + y[0] * sy - z[0], x[1] * sx + y[1] * sy - z[1], x[2] * sx + y[2] * sy - z[2]];
+    const l = Math.hypot(...d);
+    return { o: this.eye, d: d.map((c) => c / l) };
   }
 }
 
 // Fly between two views: eased, with a "lift" in the middle for long hops.
-function flight(from, to, dur) {
+function flight(from, to) {
   let dy = to.yaw - from.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   const hop = Math.hypot(to.t[0] - from.t[0], to.t[1] - from.t[1]);
   const lift = Math.max(0, hop * 0.9 - Math.abs(to.d - from.d) * 0.5);
   return (k) => {
     const e = ease(k);
-    return {
-      t: from.t.map((v, i) => lerp(v, to.t[i], e)),
-      d: lerp(from.d, to.d, e) + Math.sin(Math.PI * e) * lift,
-      yaw: from.yaw + dy * e, pitch: lerp(from.pitch, to.pitch, e),
-    };
+    return { t: from.t.map((v, i) => lerp(v, to.t[i], e)), d: lerp(from.d, to.d, e) + Math.sin(Math.PI * e) * lift, yaw: from.yaw + dy * e, pitch: lerp(from.pitch, to.pitch, e) };
   };
 }
 
-// --------------------------------------------------------------- boot
-export async function start(bootDoc) {
-  const shell = $('#app');
-  let doc;
+const TEMPLATE = `
+<canvas data-k="gl" tabindex="0"></canvas>
+<div data-k="labels" aria-hidden="false"></div>
+<div data-k="tools" role="toolbar" aria-label="3D view options">
+  <button class="c" data-k="metric" type="button" aria-pressed="false">Height: no-car households</button>
+  <button class="c" data-k="extrude" type="button" aria-pressed="false">Extrude tracts</button>
+</div>
+<button class="c" data-k="more" type="button" aria-expanded="false" aria-label="3D view options">⋯</button>
+<div data-k="chips">
+  <button class="c" data-k="tourbtn" type="button" aria-expanded="false">Tour</button>
+  <button class="c ic" data-k="reset" type="button" aria-label="Reset view" title="Reset view">⟲</button>
+  <button class="c ic" data-k="helpbtn" type="button" aria-expanded="false" aria-controls="n3d-help" aria-label="Controls help" title="Controls help">?</button>
+</div>
+<div data-k="hint" class="p" role="status" hidden></div>
+<section data-k="help" id="n3d-help" class="p" hidden aria-label="How to use the 3D view"></section>
+<section data-k="story" class="p" hidden aria-live="polite" aria-label="Tour">
+  <div class="row"><span data-k="stepnum"></span><div data-k="dots"></div><button class="x" data-k="storyx" type="button" aria-label="Close the tour">×</button></div>
+  <h3 data-k="steptitle"></h3>
+  <p data-k="stepbody"></p>
+  <div class="row"><button class="c" data-k="prev" type="button">Back</button><button class="c pri" data-k="next" type="button">Next</button></div>
+</section>
+<div data-k="tip" class="p" hidden role="tooltip"></div>
+<div data-k="perfout" class="p" hidden role="status"></div>
+<div data-k="fps" hidden></div>`;
+
+let styled = false;
+
+// =================================================================== mount
+export async function mount(container, opts = {}) {
+  performance.mark('t:mount');
+  const params = new URLSearchParams(location.search);
+  const PERF = params.has('perf');
+  const reduced = !!opts.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const small = () => container.clientWidth < 720;
+  const onSelect = opts.onSelect || (() => {});
+  const cleanups = [];
+  const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); cleanups.push(() => t.removeEventListener(ev, fn, o)); };
+
+  if (!styled) { const st = document.createElement('style'); st.dataset.n3d = ''; st.textContent = CSS; document.head.appendChild(st); styled = true; }
+  const root = document.createElement('div');
+  root.className = 'n3d';
+  root.innerHTML = TEMPLATE;
+  container.appendChild(root);
+  const $ = (s) => root.querySelector(`[data-k="${s}"]`);
+  const canvas = $('gl');
+
+  // Data and context in parallel. The scene file is already in the HTTP cache when the shell preloads it.
+  const dataP = fetchBytes(asset('./data/scene.bin.gz'));
+  let scene;
   try {
-    const bytes = await fetchBytes('data/scene.bin.gz');
-    performance.mark('t:fetched');
-    await pause();
-    doc = bootDoc || decodeScene(bytes);
-    performance.mark('t:decoded');
-  } catch (e) { $('#status').textContent = 'Could not load the map data.'; throw e; }
-  window.__doc = doc;
-  if (params.has('debug')) window.__params = params;
-  if (doc.meta.placeholder) $('#placeholder').hidden = false;
-
-  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
-  const want2d = params.has('2d') || (weak && !params.has('3d'));
-  let scene = null;
-  if (!want2d) {
-    // While the 3D model builds, show the 2D map (already decoded, cheap SVG) if that takes a while.
-    setTimeout(() => {
-      if (window.__frame1 || document.body.classList.contains('is-flat')) return;
-      const host = $('#flat');
-      host.classList.add('pre'); host.setAttribute('aria-hidden', 'true'); host.hidden = false;
-      renderFlat(host, doc, {});
-      $('#status').textContent = 'Building the 3D model…';
-    }, 700);
-    try {
-      const tier = params.get('tier') || (coarse || small ? 'mid' : 'high');
-      await pause();
-      scene = new Scene($('#gl'), doc, { tier, force: params.has('3d') });   // context creation: its own task
-      performance.mark('t:context');
-      await pause();
-      scene.build();
-      performance.mark('t:scene');
-    } catch (e) { console.warn('3D unavailable:', e.message); }
+    scene = new Scene(canvas, null, { tier: params.get('tier') || (coarse || small() ? 'mid' : 'high'), force: params.has('3d') });
+  } catch (e) {
+    root.remove();
+    throw new Error('webgl');
   }
-  setupTables(doc, scene);
-  setupLegend(doc);
-  performance.mark('t:ui');
-  if (!scene) return flatMode(doc, want2d ? (weak ? 'weak' : 'chosen') : 'nogl');
-  return run3d(doc, scene);
-}
+  const doc = decodeScene(await dataP);
+  performance.mark('t:decoded');
+  scene.doc = doc;
+  await pause();
+  scene.build();
+  performance.mark('t:scene');
 
-function flatMode(doc, why) {
-  document.body.classList.add('is-flat');
-  const host = $('#flat');
-  host.classList.remove('pre'); host.removeAttribute('aria-hidden'); host.replaceChildren();   // drop the loading backdrop, if shown
-  host.hidden = false;
-  renderFlat(host, doc, {});
-  const msg = { nogl: 'Your browser or device can’t show the 3D view, so this is the 2D map.', weak: 'Showing the 2D map to keep things fast on this device.', chosen: 'You’re viewing the 2D map.' }[why];
-  $('#status').textContent = msg;
-  $('#story').hidden = true;
-  $('#loader').classList.add('done');
-  $('#poster') && $('#poster').remove();
-  $('#title').classList.add('show', 'small');
-  $('#tools').hidden = false;
-  for (const id of ['#mode2d', '#extrude', '#metric', '#menu']) $(id).hidden = true;
-  document.body.classList.add('menu-off');
-  const b = $('#to3d');
-  if (why !== 'nogl') { b.hidden = false; $('#tools').prepend(b); b.style.cssText = ''; b.onclick = () => { location.search = '?3d'; }; }
-}
-
-// ----------------------------------------------------------------- 3D
-async function run3d(doc, scene) {
-  const canvas = $('#gl');
   const cam = new Camera();
-  window.__scene = scene; window.__cam = cam;
   const S = scene.state;
-  const dprCap = scene.tier === 'high' ? 2 : 1.5;
-  scene.pixelRatio = Math.min(devicePixelRatio || 1, dprCap);
-
-  // Start-up is split into short steps so no single task blocks input.
-  const yieldFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-  const distP = scene.buildDistField();                 // worker
-  await scene.loadDem('data/dem512.webp', 512);         // worker
+  scene.pixelRatio = Math.min(devicePixelRatio || 1, scene.tier === 'high' ? 2 : 1.5);
+  const distP = scene.buildDistField();
+  await scene.loadDem(asset('./data/dem512.webp'), 512);
   performance.mark('t:dem');
-  await scene.ready();                                  // parallel shader compile
+  await scene.ready();
   performance.mark('t:ready');
   scene.buildIdMap();
   performance.mark('t:idmap');
-  await yieldFrame();
-  distP.then(() => { performance.mark('t:dist'); kick(); });   // only step 2's isolines need it
+  distP.then(() => { performance.mark('t:dist'); kick(); });
+
   const cands = doc.candidates.slice(0, 10);
   const tracts = doc.tracts;
   const byId = new Map(tracts.map((t) => [t.id, t]));
+  const byGeoid = new Map(tracts.map((t) => [String(t.geoid), t]));
+  const byRank = new Map(cands.map((c, i) => [c.rank, i]));
+  const M = doc.meta, H = M.headline || {};
   scene.setArcs(cands.flatMap((c, i) => (c.served || []).map((id) => ({ cand: i, x0: c.x, y0: c.y, x1: byId.get(id).cx, y1: byId.get(id).cy }))));
   const worst = [...tracts].sort((a, b) => (b.metric || 0) - (a.metric || 0))[0];
   scene.setStagger(worst.cx, worst.cy);
 
-  // ---------------- views (pulled back on tall, narrow screens so the model fits)
-  const fit = () => Math.max(1, Math.pow(1.15 / (innerWidth / innerHeight), 0.85));
+  // ---------------- geography <-> scene frame (same formulas as scripts/3d/common.py)
+  const FR = M.frame;
+  const toXY = (lon, lat) => [(lon - FR.lon0) * FR.kx / FR.half_side_m, (lat - FR.lat0) * FR.ky / FR.half_side_m];
+  const toLL = (x, y) => [FR.lon0 + x * FR.half_side_m / FR.kx, FR.lat0 + y * FR.half_side_m / FR.ky];
+  // Leaflet zoom -> camera distance: match the ground metres shown over the container's height
+  const TOPPITCH = 0.96;
+  const zoomToD = (zoom, lat) => {
+    const mpp = 156543.03 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
+    return clamp((container.clientHeight * mpp / FR.half_side_m) / (2 * Math.tan(cam.fov / 2)), 0.12, 7);
+  };
+  const dToZoom = (d, lat) => Math.log2(156543.03 * Math.cos(lat * Math.PI / 180) * container.clientHeight / (d * 2 * Math.tan(cam.fov / 2) * FR.half_side_m));
+
+  // ---------------- views
+  const fit = () => Math.max(1, Math.pow(1.15 / (container.clientWidth / Math.max(1, container.clientHeight)), 0.85));
   const F = fit();
   const V = {
     hero: { t: [0.02, F > 1 ? -0.12 : -0.06, 0.0], d: 3.05 * F, yaw: F > 1 ? 0.12 : 0.42, pitch: F > 1 ? 0.95 : 0.78 },
     intro0: { t: [0.25, -0.55, 0.03], d: 0.42, yaw: -0.9, pitch: 0.16 },
     dist: { t: [0.0, F > 1 ? -0.1 : 0.05, 0.0], d: 2.55 * F, yaw: 0.12, pitch: 1.12 },
     need: { t: [worst.cx * 0.6, worst.cy * 0.6, 0.06], d: 1.75 * Math.sqrt(F), yaw: -0.5, pitch: 0.62 },
-    flat: { t: [0, F > 1 ? -0.1 : 0, 0], d: 2.6 * F, yaw: 0, pitch: 1.535 },
   };
-  const cx = cands.reduce((a, c) => a + c.x, 0) / Math.max(1, cands.length), cy = cands.reduce((a, c) => a + c.y, 0) / Math.max(1, cands.length);
-  const spread = cands.reduce((a, c) => Math.max(a, Math.hypot(c.x - cx, c.y - cy)), 0.15);
-  V.cands = { t: [cx, cy, 0.06], d: clamp(spread * 3.4, 0.9, 2.4) * Math.sqrt(F), yaw: 0.25, pitch: 0.78 };
-  const candView = (c, i) => ({ t: [c.x, c.y, 0.09], d: 1.15 * Math.sqrt(F), yaw: 0.5 - i * 0.55, pitch: 0.62 });   // pin head in the upper-middle of the frame
+  {
+    const cx = cands.reduce((a, c) => a + c.x, 0) / Math.max(1, cands.length), cy = cands.reduce((a, c) => a + c.y, 0) / Math.max(1, cands.length);
+    const spread = cands.reduce((a, c) => Math.max(a, Math.hypot(c.x - cx, c.y - cy)), 0.15);
+    V.cands = { t: [cx, cy, 0.06], d: clamp(spread * 3.4, 0.9, 2.4) * Math.sqrt(F), yaw: 0.25, pitch: 0.78 };
+  }
+  const candView = (c) => ({ t: [c.x, c.y, 0.09], d: 1.15 * Math.sqrt(F), yaw: cam.yaw, pitch: 0.62 });   // pin head in the upper-middle
+  const tractView = (t) => ({ t: [t.cx, t.cy, 0.03], d: 0.85, yaw: cam.yaw, pitch: 0.75 });
+  let home = V.hero;
+  if (opts.view && opts.view.lat != null) {
+    const [x, y] = toXY(opts.view.lon, opts.view.lat);
+    home = { t: [clamp(x, -1.1, 1.1), clamp(y, -1.1, 1.1), 0.02], d: zoomToD(opts.view.zoom ?? 10, opts.view.lat), yaw: 0, pitch: TOPPITCH };
+  }
 
-  // ---------------- tweens
+  // ---------------- tweens + camera moves (every move ≤ 1.2 s; none under reduced motion)
+  let now = performance.now() / 1000, last = now, raf = 0, paused = false, destroyed = false;
   const tweens = new Map();
+  const getKey = (k) => (k.startsWith('cand') ? S.cand[+k.slice(4)] : S[k]);
+  const setKey = (k, v) => {
+    if (k.startsWith('cand')) S.cand[+k.slice(4)] = v; else S[k] = v;
+    if (k === 'rise' || k === 'exag' || k === 'focus') scene.shadowDirty = true;
+  };
   const tween = (key, to, dur = 1.2) => {
     if (reduced || dur <= 0) { setKey(key, to); tweens.delete(key); return; }
     tweens.set(key, { from: getKey(key), to, t0: now, dur: Math.min(dur, 1.2) });
   };
-  const getKey = (k) => (k.startsWith('cand') ? S.cand[+k.slice(4)] : S[k]);
-  const setKey = (k, v) => {
-    if (k.startsWith('cand')) S.cand[+k.slice(4)] = v; else S[k] = v;
-    if (k === 'rise' || k === 'exag' || k === 'sunAz' || k === 'sunAlt' || k === 'focus') scene.shadowDirty = true;
-  };
   let camAnim = null;
-  const flyTo = (v, dur = 2.2) => {
-    cam.goal = null;
-    if (reduced || dur <= 0) { cam.set(v); camAnim = null; return; }
-    dur = Math.min(dur, 1.2);
-    camAnim = { f: flight(cam.get(), v, dur), t0: now, dur };
+  const flyTo = (v, dur = 1.2) => {
+    if (reduced || dur <= 0) { cam.set(v); camAnim = null; kick(); return; }
+    camAnim = { f: flight(cam.get(), v), t0: now, dur: Math.min(dur, 1.2) };
+    kick();
   };
-
-  // ---------------- story
-  const counts = [0, 0, 0, 0, 0, 0]; tracts.forEach((t) => counts[t.cls]++);
-  const M = doc.meta;
-  const H = M.headline || {};
-  const pct = (v) => (v * 100).toFixed(1) + '%';
-  const br = (M.breaks || []).join(', ');
-  const top = [...cands].sort((a, b) => a.rank - b.rank);
-  const steps = [
-    {
-      title: 'Two counties, one model',
-      body: `Benton and Washington counties in Northwest Arkansas: ${tracts.length} census tracts${H.pop ? ' and ' + fmt.int(H.pop) + ' people' : ''}, laid on the real terrain of the Ozarks (relief exaggerated 4×). Bentonville, Rogers, Springdale and Fayetteville line up along I-49.`,
-      enter() { flyTo(V.hero, 2.4); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); },
-      dur: 8,
-    },
-    {
-      title: 'How far is the nearest grocery store?',
-      body: `Each tract is colored by the straight-line distance from where its people live (the population-weighted center) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Navy lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
-      enter() { flyTo(V.dist, 2.4); tween('drape', 1, 1.6); tween('sonar', 1, 1.6); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); },
-      dur: 11,
-    },
-    {
-      title: 'Who lives beyond the USDA cutoff',
-      body: `Column height: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (farther than 1 mile in towns, 10 miles in the country). ${H.pop_beyond_cutoff ? fmt.int(H.pop_beyond_cutoff) + ' people, ' + pct(H.pop_beyond_cutoff_share) + ' of the two counties, live beyond it. ' : ''}${H.lila_units ? H.lila_units + ' tracts are both low income and low access, home to ' + fmt.int(H.lila_pop) + ' people. ' : ''}The tallest column is Tract ${worst.name} in ${worst.county} County: ${fmt.int(worst.metric)} people, ${fmt.mi(worst.dist_mi)} from a store.`,
-      enter() { flyTo(V.need, 2.6); tween('drape', 1); tween('sonar', 0.25); tween('rise', 1, 3.2); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); },
-      dur: 11,
-    },
-    {
-      title: 'Where a new store would help most',
-      body: top.length ? `${top.length} candidate sites, ranked. Each one lights up in turn, with arcs to the neighborhoods it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''}` : 'Candidate sites appear here once the analysis has ranked them.',
-      enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); candTour(); },
-      dur: 3 + cands.length * 2.6,
-    },
-    {
-      title: 'Explore',
-      body: (coarse ? 'Drag to orbit, pinch to zoom, two fingers to pan. Tap a tract or a numbered site for details. The data table lists every number.' : 'Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom. Hover a tract for details. Keys: arrows orbit, WASD pan, +/− zoom, R reset, 2 flat map, Esc skip.') + (H.veh_flag_units ? ` "Height: no-car households" shows the ${H.veh_flag_units} tracts with the USDA vehicle flag in navy${H.veh_flag_units_uncertain ? ', ' + H.veh_flag_units_uncertain + ' of them hatched as uncertain' : ''}.` : ''),
-      enter() { flyTo(V.hero, 2.2); tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); setCands(1); candQueue = []; },
-      dur: 0,
-    },
-  ];
-  let candQueue = [];
-  function setCands(v) { for (let i = 0; i < 10; i++) tween('cand' + i, v, 0.8); }
-  function candTour() {
-    setCands(0);
-    candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i }));
-    if (!cands.length) return;
-    flyTo(V.cands, 1.2);          // one move, then the camera rests while the sites light up
+  const setCands = (v, dur = 0.8) => { for (let i = 0; i < 10; i++) tween('cand' + i, v, dur); };
+  // the resting state when no tour is running: distance colours, need columns, stores, every site lit
+  function exploreState() {
+    tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); setCands(1);
   }
 
-  let step = -1, playing = !reduced && !params.has('explore'), stepT0 = 0;
-  const dots = $('#dots');
+  // ---------------- selection (the shell shows the details card)
+  let sel = null;
+  function applySel(s) {
+    sel = s || null;
+    S.sel = -1;
+    if (sel && sel.type === 'tract') { const t = byGeoid.get(String(sel.geoid)); S.sel = t ? t.id : -1; tween('focus', 0, 0.3); }
+    else if (sel && sel.type === 'site') {
+      const i = byRank.get(+sel.rank);
+      if (i != null) { S.cand[i] = Math.max(S.cand[i], 1); if (cands[i].served && cands[i].served.length) { scene.setFocus(cands[i].served); tween('focus', 1, 0.6); } }
+    } else tween('focus', 0, 0.3);
+    candEls.forEach(({ e, c }) => e.setAttribute('aria-pressed', String(!!(sel && sel.type === 'site' && +sel.rank === c.rank))));
+    kick();
+  }
+  function viewFor(s) {
+    if (!s) return null;
+    if (s.type === 'site') { const i = byRank.get(+s.rank); return i == null ? null : candView(cands[i]); }
+    const t = byGeoid.get(String(s.geoid)); return t ? tractView(t) : null;
+  }
+  const userSelect = (s) => { applySel(s); onSelect(s); };
+
+  // ---------------- labels (HTML: crisp, no font tiles)
+  const labelHost = $('labels');
+  const cityEls = doc.cities.map((c) => { const e = document.createElement('div'); e.className = 'city'; e.textContent = c.name; labelHost.appendChild(e); return { e, c }; });
+  const candEls = cands.map((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pin'; b.textContent = c.rank;
+    b.setAttribute('aria-label', `Proposed site ${c.rank}: ${c.area}`);
+    b.onclick = () => { stopAuto(); userSelect({ type: 'site', rank: c.rank }); flyTo(candView(c)); };
+    labelHost.appendChild(b);
+    return { e: b, c, i };
+  });
+  function placeLabels(w, h) {
+    const vp = cam.vp, lit = [];
+    for (const { e, c, i } of candEls) {
+      const o = S.cand[i];
+      const p = project(vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.16 * o + 0.01, w, h);
+      if (!p || o < 0.05) { e.style.opacity = 0; e.tabIndex = -1; e.style.pointerEvents = 'none'; continue; }
+      e.style.opacity = Math.min(1, o * 1.5); e.tabIndex = 0; e.style.pointerEvents = ''; lit.push(p);
+      e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
+    }
+    for (const { e, c } of cityEls) {
+      const p = project(vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.01, w, h);
+      if (!p) { e.style.opacity = 0; continue; }
+      const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6;
+      const x = clamp(p[0], hw, w - hw), y = p[1] - 15;
+      if (lit.some((q) => Math.abs(q[0] - x) < hw + 12 && Math.abs(q[1] - y) < 24)) { e.style.opacity = 0; continue; }   // a lit pin covers it
+      e.style.opacity = S.rise > 0.5 ? 0.8 : 1;
+      e.style.transform = `translate(${x.toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-140%)`;
+    }
+  }
+
+  // ---------------- panels: only one open at a time (tour, help, options menu, hint)
+  const panels = { story: $('story'), help: $('help'), tools: $('tools'), hint: $('hint') };
+  function closePanels(except) {
+    if (except !== 'story' && !panels.story.hidden) closeTour();
+    if (except !== 'help') { panels.help.hidden = true; $('helpbtn').setAttribute('aria-expanded', 'false'); }
+    if (except !== 'tools') { root.classList.remove('menu-open'); $('more').setAttribute('aria-expanded', 'false'); }
+    if (except !== 'hint') panels.hint.hidden = true;
+  }
+
+  // ---------------- controls help (also the tour's last step)
+  const lc = (t) => String(t).replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase());
+  const helpHTML = () => `
+    <div class="row"><b>Controls</b><button class="x" data-k="helpx" type="button" aria-label="Close help">×</button></div>
+    <dl>
+      <dt>Mouse</dt><dd>Drag to rotate and tilt · Shift + drag or right-drag to pan · Scroll to zoom toward the pointer · Click a tract or a numbered site for details</dd>
+      <dt>Trackpad</dt><dd>The same, and pinch to zoom</dd>
+      <dt>Touch</dt><dd>Drag to rotate · Two fingers to pan and turn · Pinch to zoom · Tap for details</dd>
+      <dt>Keyboard</dt><dd>Click the map first. Arrows rotate and tilt · W A S D pan · + and − zoom · R resets the view</dd>
+    </dl>
+    <dl>
+      <dt>Buttons</dt><dd>${M.metric2_label ? `<b>Height</b> switches the column height between ${lc(M.metric_label)} and ${lc(M.metric2_label)} · ` : ''}<b>Extrude tracts</b> raises whole tracts instead of columns · <b>⟲</b> resets the view · <b>Tour</b> walks through the story</dd>
+      <dt>What you see</dt><dd>Tract color: miles to the nearest full grocery store (darker is farther) · Column height: the Height measure, navy when the tract has the USDA vehicle flag, navy hatching when that flag is uncertain · Yellow numbered pins: the 10 proposed store sites · Dark dots: grocery stores</dd>
+    </dl>`;
+  function openHelp() {
+    closePanels('help');
+    const h = panels.help;
+    h.innerHTML = helpHTML(); h.hidden = false; $('helpbtn').setAttribute('aria-expanded', 'true');
+    h.querySelector('[data-k="helpx"]').onclick = () => { closePanels(); $('helpbtn').focus(); };
+  }
+  $('helpbtn').onclick = () => (panels.help.hidden ? openHelp() : closePanels());
+
+  // first visit: one compact hint, 4 s, never stacked over another panel
+  let hintTimer = 0;
+  const showHint = () => { try {
+    if (!localStorage.getItem('n3d-hint') && panels.story.hidden && panels.help.hidden) {
+      localStorage.setItem('n3d-hint', '1');
+      panels.hint.textContent = coarse ? 'Drag to rotate · Two fingers to pan · Pinch to zoom · ? for help' : 'Drag to rotate · Shift+drag to pan · Scroll to zoom · ? for help';
+      panels.hint.hidden = false;
+      hintTimer = setTimeout(() => { panels.hint.hidden = true; }, 4000);
+    }
+  } catch (e) { /* storage blocked: no hint */ } };
+
+  // ---------------- 3D options (a pill row; a "⋯" menu on phones)
+  let metric = 1;
+  const mb = $('metric');
+  if (!M.metric2_label) mb.hidden = true;
+  const legendHTML = () => metric === 1
+    ? `<li><i class="n3d-col"></i>Column height: ${M.metric_label}</li>` + (tracts.some((t) => t.la_uncert) ? '<li><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</li>' : '')
+    : `<li><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</li>` + (H.veh_flag_units_uncertain ? '<li><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</li>' : '') + '<li><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</li>';
+  mb.onclick = () => {
+    metric = metric === 1 ? 2 : 1; scene.setMetric(metric); scene.setStagger(worst.cx, worst.cy);
+    mb.textContent = metric === 1 ? 'Height: no-car households' : 'Height: people beyond cutoff';
+    mb.setAttribute('aria-pressed', String(metric === 2));
+    handle.legendHTML = legendHTML();
+    container.dispatchEvent(new CustomEvent('legendchange'));
+    if (S.rise < 0.5) tween('rise', 1);
+    kick();
+  };
+  $('extrude').onclick = () => {
+    const o = S.extrude < 0.5; S.extrude = o ? 1 : 0; scene.shadowDirty = true;
+    $('extrude').setAttribute('aria-pressed', String(o));
+    $('extrude').textContent = o ? 'Show columns' : 'Extrude tracts';
+    if (S.rise < 0.5) tween('rise', 1);
+    kick();
+  };
+  $('more').onclick = () => { const o = !root.classList.contains('menu-open'); closePanels(o ? 'tools' : undefined); root.classList.toggle('menu-open', o); $('more').setAttribute('aria-expanded', String(o)); };
+  on(panels.tools, 'click', (e) => { if (e.target.closest('button') && small()) closePanels(); });
+  $('reset').onclick = () => { stopAuto(); flyTo(home); };
+
+  // ---------------- tour (optional, behind the Tour button)
+  const br = (M.breaks || []).join(', ');
+  const pct = (v) => (v * 100).toFixed(1) + '%';
+  const top = [...cands].sort((a, b) => a.rank - b.rank);
+  let candQueue = [];
+  const steps = [
+    { title: 'Two counties, one model',
+      body: `Benton and Washington counties in Northwest Arkansas: ${tracts.length} census tracts${H.pop ? ' and ' + fmt.int(H.pop) + ' people' : ''}, laid on the real terrain of the Ozarks (relief exaggerated 4×). Bentonville, Rogers, Springdale and Fayetteville line up along I-49.`,
+      enter() { flyTo(V.hero); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 8 },
+    { title: 'How far is the nearest grocery store?',
+      body: `Each tract is colored by the straight-line distance from where its people live (the population-weighted center) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Navy lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
+      enter() { flyTo(V.dist); tween('drape', 1); tween('sonar', 1); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); }, dur: 11 },
+    { title: 'Who lives beyond the USDA cutoff',
+      body: `Column height: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (farther than 1 mile in towns, 10 miles in the country). ${H.pop_beyond_cutoff ? fmt.int(H.pop_beyond_cutoff) + ' people, ' + pct(H.pop_beyond_cutoff_share) + ' of the two counties, live beyond it. ' : ''}${H.lila_units ? H.lila_units + ' tracts are both low income and low access, home to ' + fmt.int(H.lila_pop) + ' people. ' : ''}The tallest column is Tract ${worst.name} in ${worst.county} County: ${fmt.int(worst.metric)} people, ${fmt.mi(worst.dist_mi)} from a store.`,
+      enter() { flyTo(V.need); tween('drape', 1); tween('sonar', 0.25); tween('rise', 1); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); }, dur: 11 },
+    { title: 'Where a new store would help most',
+      body: top.length ? `${top.length} proposed sites, ranked. Each one lights up in turn, with arcs to the neighborhoods it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''} Tap a pin for its details.` : 'Proposed sites appear here once the analysis has ranked them.',
+      enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); flyTo(V.cands); },
+      dur: 3 + cands.length * 1.6 },
+    { title: 'Your turn',
+      body: `${coarse ? 'Drag to rotate, two fingers to pan, pinch to zoom.' : 'Drag to rotate, Shift + drag to pan, scroll to zoom.'} Tap a tract or a numbered site and its details open in the panel. The ? button lists every control and what the colors, heights and yellow pins mean.`,
+      enter() { exploreState(); candQueue = []; }, dur: 0 },
+  ];
+  let step = -1, playing = false, stepT0 = 0, tourTimer = 0;
+  const dots = $('dots');
   steps.forEach((s, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.setAttribute('aria-label', `Step ${i + 1}: ${s.title}`);
@@ -237,255 +363,227 @@ async function run3d(doc, scene) {
     step = clamp(i, 0, steps.length - 1); stepT0 = now;
     tween('focus', 0, 0.6);
     const s = steps[step];
-    $('#stepnum').textContent = `${step + 1} / ${steps.length}`;
-    $('#steptitle').textContent = s.title;
-    $('#stepbody').textContent = s.body; $('#stepbody').scrollTop = 0;
+    $('stepnum').textContent = `${step + 1} / ${steps.length}`;
+    $('steptitle').textContent = s.title;
+    $('stepbody').textContent = s.body; $('stepbody').scrollTop = 0;
     [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === step ? 'step' : 'false'));
-    $('#prev').disabled = step === 0;
-    const last = step === steps.length - 1;
-    $('#next').disabled = last && !small; $('#next').textContent = last && small ? 'Done' : 'Next';
-    $('#skip').hidden = step === steps.length - 1;
-    $('#play').textContent = playing ? 'Pause' : 'Play tour';
-    $('#play').hidden = step === steps.length - 1;
+    $('prev').disabled = step === 0;
+    $('next').textContent = step === steps.length - 1 ? 'Done' : 'Next';
     s.enter();
-    $('#candcard').hidden = true;
-    setStoryH();
     kick();
   }
-  // phone: the view controls sit behind one Menu button
-  function closeMenu() { $('#tools').classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false'); }
-  $('#menu').onclick = () => { const o = $('#tools').classList.toggle('open'); $('#menu').setAttribute('aria-expanded', String(o)); };
-  $('#tools').addEventListener('click', (e) => { if (e.target.closest('button') && small) closeMenu(); });
-  function setStoryH() { requestAnimationFrame(() => document.documentElement.style.setProperty('--storyh', $('#story').hidden ? '0px' : $('#story').offsetHeight + 12 + 'px')); }
-  function closeStory() { if ($('#story').hidden) return; playing = false; $('#story').hidden = true; $('#tourbtn').hidden = false; setStoryH(); }
-  function openStory() { $('#candcard').hidden = true; selected = null; S.sel = -1; $('#story').hidden = false; $('#tourbtn').hidden = true; setStoryH(); closeMenu(); kick(); }
-  $('#storyx').onclick = closeStory;
-  $('#candcard').addEventListener('click', (e) => { if (e.target.closest('.cardx')) { selectTract(null); tween('focus', 0, 0.3); } });
-  $('#tourbtn').onclick = () => { openStory(); go(step < 0 || step === steps.length - 1 ? 0 : step); };
-  { // swipe the sheet down to close it
-    let y0 = null;
-    $('#story').addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) y0 = e.clientY; });
-    $('#story').addEventListener('pointerup', (e) => { if (y0 !== null && e.clientY - y0 > 40) closeStory(); y0 = null; });
-    $('#story').addEventListener('pointercancel', () => { y0 = null; });
+  function openTour() {
+    closePanels('story');
+    panels.story.hidden = false; $('tourbtn').setAttribute('aria-expanded', 'true');
+    playing = !reduced; go(0);
   }
-  $('#prev').onclick = () => { playing = false; go(step - 1); };
-  $('#next').onclick = () => { playing = false; if (small && step === steps.length - 1) closeStory(); else go(step + 1); };
-  $('#skip').onclick = () => { playing = false; if (intro) { intro = false; S.fade = 1; S.light = 1; S.sunAz = 315; S.sunAlt = 32; scene.shadowDirty = true; $('#story').hidden = false; } go(steps.length - 1); $('#title').classList.add('small'); };
-  $('#play').onclick = () => { playing = !playing; if (playing && step === steps.length - 1) go(0); else go(step); };
+  function closeTour() {
+    if (panels.story.hidden) return;
+    panels.story.hidden = true; playing = false; $('tourbtn').setAttribute('aria-expanded', 'false');
+    for (const q of candQueue) if (!q.done) q.done = true;
+    candQueue = []; exploreState(); kick();
+  }
+  $('tourbtn').onclick = () => (panels.story.hidden ? openTour() : closeTour());
+  $('storyx').onclick = closeTour;
+  $('prev').onclick = () => { playing = false; go(step - 1); };
+  $('next').onclick = () => { playing = false; if (step === steps.length - 1) closeTour(); else go(step + 1); };
+  {
+    let y0 = null;   // swipe the card down to close it
+    on(panels.story, 'pointerdown', (e) => { if (!e.target.closest('button')) y0 = e.clientY; });
+    on(panels.story, 'pointerup', (e) => { if (y0 !== null && e.clientY - y0 > 40) closeTour(); y0 = null; });
+    on(panels.story, 'pointercancel', () => { y0 = null; });
+  }
 
-  // ---------------- labels (HTML, so no font tiles and they stay crisp)
-  const labelHost = $('#labels');
-  const cityEls = doc.cities.map((c) => { const e = document.createElement('div'); e.className = 'city'; e.textContent = c.name; labelHost.appendChild(e); return { e, c }; });
-  const candEls = cands.map((c, i) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'pin'; b.textContent = c.rank;
-    b.setAttribute('aria-label', `Candidate site ${c.rank}: ${c.area}`);
-    b.onclick = () => showCand(i, true);
-    b.onfocus = () => showCand(i, false);
-    labelHost.appendChild(b);
-    return { e: b, c, i };
+  // Any touch or click on the map stops everything automatic, for good.
+  let intro = false;
+  function stopAuto() {
+    if (intro) { intro = false; S.fade = 1; }
+    playing = false; camAnim = null;
+    for (const q of candQueue) if (!q.done) { q.done = true; tween('cand' + q.i, 1, 0.3); }
+    if (meter && meter.start && !meter.done) meter.interrupted = true;
+    if (!panels.hint.hidden) panels.hint.hidden = true;
+    if (small()) closePanels();
+  }
+
+  // ---------------- pointer: grab-style pan, orbit, pinch, zoom toward the pointer
+  const tip = $('tip');
+  let pointer = null, lastPickAt = 0, pendingClick = null;
+  const rect = () => canvas.getBoundingClientRect();
+  // the point on the terrain under a screen position (ray march, refined), or on the plane z = zf
+  function groundAt(cx, cy, zf) {
+    const r = rect(), { o, d } = cam.ray((cx - r.left) / r.width, (cy - r.top) / r.height);
+    if (zf != null) { if (d[2] > -1e-4) return null; const s = (zf - o[2]) / d[2]; return [o[0] + d[0] * s, o[1] + d[1] * s, zf]; }
+    if (d[2] > -1e-4) return null;
+    // march the ray from the top of the relief down to the slab floor, then bisect the first crossing
+    const g = (s) => { const x = o[0] + d[0] * s, y = o[1] + d[1] * s; return o[2] + d[2] * s - (Math.abs(x) <= 1 && Math.abs(y) <= 1 ? scene.groundZ(x, y) : 0); };
+    let s0 = Math.max(0, (0.12 - o[2]) / d[2]);
+    const s1 = (-0.05 - o[2]) / d[2];
+    if (s1 <= s0) return null;
+    const n = 48, ds = (s1 - s0) / n;
+    let hit = -1;
+    for (let k = 1; k <= n; k++) { if (g(s0 + ds * k) <= 0) { hit = s0 + ds * k; s0 = hit - ds; break; } }
+    if (hit < 0) return null;
+    let lo = s0, hi = hit;
+    for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (g(m) > 0) lo = m; else hi = m; }
+    const x = o[0] + d[0] * hi, y = o[1] + d[1] * hi;
+    return [x, y, o[2] + d[2] * hi];
+  }
+  // keep the world point `a` under screen point (cx, cy)
+  function keepUnder(a, cx, cy) {
+    cam.update(canvas.clientWidth / Math.max(1, canvas.clientHeight));
+    const p = groundAt(cx, cy, a[2]);
+    if (!p) return;
+    cam.t[0] = clamp(cam.t[0] + a[0] - p[0], -1.1, 1.1);
+    cam.t[1] = clamp(cam.t[1] + a[1] - p[1], -1.1, 1.1);
+  }
+  const ptrs = new Map();
+  let drag = null;
+  on(canvas, 'contextmenu', (e) => e.preventDefault());
+  on(canvas, 'pointerdown', (e) => {
+    stopAuto();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const panMode = e.button === 2 || e.shiftKey;
+    drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pan: panMode, moved: false, anchor: panMode ? groundAt(e.clientX, e.clientY) : null };
+    if (ptrs.size === 2) drag.two = null;
+    cam.vel = { yaw: 0, pitch: 0 };
+    if (pointer) pointer.down = true;
+    tip.hidden = true;
   });
-  function showCand(i, fly) {
-    const c = cands[i];
-    const card = $('#candcard');
-    card.innerHTML = '<button class="x cardx" type="button" aria-label="Close details">×</button>' + candTip(c); card.hidden = false;
-    if (small && fly) closeStory();
-    if (c.served && c.served.length) { scene.setFocus(c.served); tween('focus', 1, 0.8); }
-    if (fly) { playing = false; flyTo(candView(c, i), 1.8); }
-  }
-
-  // ---------------- tooltip + picking
-  const tip = $('#tip');
-  let pointer = null, lastPickAt = 0, selected = null;
+  on(canvas, 'pointermove', (e) => {
+    pointer = { x: e.clientX, y: e.clientY, down: !!drag, id: pointer?.id };
+    if (!ptrs.has(e.pointerId)) {
+      if (!coarse && !pendingClick) { const t = performance.now(); if (t - lastPickAt > 30) { lastPickAt = t; scene.requestPick(e.clientX - rect().left, e.clientY - rect().top, cam); kick(); } }
+      return;
+    }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      const mid = [(a.x + b.x) / 2, (a.y + b.y) / 2], dist = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+      if (!drag.two) drag.two = { dist, ang, anchor: groundAt(mid[0], mid[1]) };
+      const g = drag.two;
+      cam.d = clamp(cam.d * g.dist / Math.max(dist, 1), 0.12, 7); g.dist = dist;
+      cam.yaw -= ang - g.ang; g.ang = ang;
+      if (g.anchor) keepUnder(g.anchor, mid[0], mid[1]);   // the spot between the fingers stays put
+      drag.moved = true;
+    } else if (ptrs.size === 1 && drag && !drag.two) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) drag.moved = true;
+      if (drag.moved) {
+        if (drag.pan) { if (drag.anchor) keepUnder(drag.anchor, e.clientX, e.clientY); }
+        else { cam.yaw += dx * 0.006; cam.pitch = clamp(cam.pitch + dy * 0.005, 0.1, 1.535); cam.vel = { yaw: dx * 0.006, pitch: dy * 0.005 }; }
+      }
+      drag.x = e.clientX; drag.y = e.clientY;
+    }
+    kick();
+  });
+  const up = (e) => {
+    ptrs.delete(e.pointerId);
+    if (drag && !drag.moved && e.type === 'pointerup' && !ptrs.size) {      // click / tap
+      const r = rect();
+      pendingClick = { x: e.clientX - r.left, y: e.clientY - r.top, issued: false };
+      pendingClick.issued = scene.requestPick(pendingClick.x, pendingClick.y, cam);   // false while a hover pick is in flight
+      kick();
+    }
+    if (!ptrs.size) drag = null;
+    else if (drag) drag.two = null;
+    if (pointer) pointer.down = false;
+  };
+  on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up);
+  on(canvas, 'pointerleave', () => { pointer = null; tip.hidden = true; S.hover = -1; kick(); });
+  on(canvas, 'wheel', (e) => {
+    e.preventDefault(); stopAuto();
+    // the browser's own wheel direction (no extra inversion); zoom toward the point under the pointer
+    const a = groundAt(e.clientX, e.clientY);
+    cam.d = clamp(cam.d * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)), 0.12, 7);
+    if (a) keepUnder(a, e.clientX, e.clientY);
+    kick();
+  }, { passive: false });
   scene.onPick = (id) => {
+    if (pendingClick && !pendingClick.issued) {   // that was a hover result: now pick where the click was
+      pendingClick.issued = scene.requestPick(pendingClick.x, pendingClick.y, cam); kick();
+      return;
+    }
+    if (pendingClick) {
+      pendingClick = null;
+      if (id >= 200 && id < 210) { const c = cands[id - 200]; userSelect({ type: 'site', rank: c.rank }); flyTo(candView(c)); }
+      else if (id > 0) { const t = byId.get(id); if (t) userSelect({ type: 'tract', geoid: String(t.geoid) }); }
+      else userSelect(null);
+      return;
+    }
     if (!pointer) return;
-    let html = '';
-    if (id >= 200 && id < 210) { html = candTip(cands[id - 200]); S.hover = -1; }
-    else if (id > 0) { const t = byId.get(id); if (t) html = tractTip(t, M); S.hover = id; }
-    else S.hover = -1;
+    S.hover = id > 0 && id < 200 ? id : -1;
     canvas.style.cursor = id > 0 ? 'pointer' : '';
-    pointer.id = id;
+    let html = '';
+    if (id >= 200 && id < 210) { const c = cands[id - 200]; html = `<b>Proposed site ${c.rank}</b>${c.area}`; }
+    else if (id > 0) { const t = byId.get(id); if (t) html = `<b>Tract ${t.name}</b>${fmt.mi(t.dist_mi)} to the nearest grocery store`; }
     if (html && !pointer.down) {
       tip.innerHTML = html; tip.hidden = false;
-      const x = Math.min(pointer.x + 16, innerWidth - tip.offsetWidth - 8), y = Math.min(pointer.y + 16, innerHeight - tip.offsetHeight - 8);
+      const r = root.getBoundingClientRect();
+      const x = Math.min(pointer.x - r.left + 14, r.width - tip.offsetWidth - 8), y = Math.min(pointer.y - r.top + 14, r.height - tip.offsetHeight - 8);
       tip.style.transform = `translate(${x}px,${y}px)`;
     } else tip.hidden = true;
     kick();
   };
-  function selectTract(t, fly) {
-    selected = t; S.sel = t ? t.id : -1;
-    const card = $('#candcard');
-    if (t) { card.innerHTML = '<button class="x cardx" type="button" aria-label="Close details">×</button>' + tractTip(t, M); card.hidden = false; if (small) closeStory(); } else card.hidden = true;
-    if (t && fly) { playing = false; flyTo({ t: [t.cx, t.cy, 0.03], d: 0.85, yaw: cam.yaw, pitch: 0.75 }, 1.6); }
-    kick();
-  }
 
-  // ---------------- controls
-  const ptrs = new Map();
-  let drag = null, interacted = false;
-  // Any touch or click on the map stops everything automatic, for good: tour autoplay, camera
-  // flights, the sites lighting in turn, and the ?perf=1 orbit. On a phone it also closes the tour sheet.
-  const userTook = () => {
-    if (intro) { intro = false; S.fade = 1; $('#skipintro').hidden = true; $('#title').classList.add('small'); go(steps.length - 1); }
-    if (playing) { playing = false; $('#play').textContent = 'Play tour'; }
-    camAnim = null; interacted = true;
-    for (const q of candQueue) if (!q.done) { q.done = true; tween('cand' + q.i, 1, 0.3); }
-    if (meter && meter.start && !meter.done) meter.interrupted = true;
-    if (small) closeStory();
-  };
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('pointerdown', (e) => {
-    userTook();
-    canvas.setPointerCapture(e.pointerId);
-    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pan: e.button === 2 || e.shiftKey, moved: false };
-    if (pointer) pointer.down = true;
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    pointer = { x: e.clientX, y: e.clientY, down: !!drag, id: pointer?.id };
-    const prev = ptrs.get(e.pointerId);
-    if (prev) {
-      if (ptrs.size === 2) {
-        const [a, b] = [...ptrs.values()];
-        const d0 = Math.hypot(a.x - b.x, a.y - b.y), m0 = [(a.x + b.x) / 2, (a.y + b.y) / 2], ang0 = Math.atan2(b.y - a.y, b.x - a.x);
-        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        const [c, d] = [...ptrs.values()];
-        const d1 = Math.hypot(c.x - d.x, c.y - d.y), m1 = [(c.x + d.x) / 2, (c.y + d.y) / 2], ang1 = Math.atan2(d.y - c.y, d.x - c.x);
-        userTook();
-        cam.d = clamp(cam.d * d0 / Math.max(d1, 1), 0.12, 7);
-        cam.yaw -= ang1 - ang0;
-        pan(m1[0] - m0[0], m1[1] - m0[1]);
-      } else if (ptrs.size === 1 && drag) {
-        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) { drag.moved = true; userTook(); }
-        if (drag.moved) {
-          if (drag.pan) pan(dx, dy);
-          else { cam.yaw += dx * 0.006; cam.pitch = clamp(cam.pitch + dy * 0.005, 0.1, 1.535); cam.vel = { yaw: dx * 0.006, pitch: dy * 0.005 }; }
-        }
-        drag.x = e.clientX; drag.y = e.clientY;
-        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      }
-      kick();
-    } else { const t = performance.now(); if (t - lastPickAt > 30) { lastPickAt = t; scene.requestPick(e.clientX, e.clientY, cam); kick(); } }
-  });
-  const up = (e) => {
-    ptrs.delete(e.pointerId);
-    if (drag && !drag.moved && e.type === 'pointerup') {      // click / tap
-      scene.requestPick(e.clientX, e.clientY, cam);
-      pendingClick = { x: e.clientX, y: e.clientY };
-    }
-    if (!ptrs.size) drag = null;
-    if (pointer) pointer.down = false;
-  };
-  let pendingClick = null;
-  const origPick = scene.onPick;
-  scene.onPick = (id) => {
-    origPick(id);
-    if (pendingClick) {
-      pendingClick = null;
-      if (id >= 200 && id < 210) showCand(id - 200, true);
-      else if (id > 0) selectTract(byId.get(id), false);
-      else selectTract(null);
-    }
-  };
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('pointerleave', () => { pointer = null; tip.hidden = true; S.hover = -1; kick(); });
-  canvas.addEventListener('wheel', (e) => {
-    e.preventDefault(); userTook();
-    cam.d = clamp(cam.d * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)), 0.12, 7); kick();
-  }, { passive: false });
-  function pan(dx, dy) {
-    const k = cam.d * 0.0011 * (720 / innerHeight);
-    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), sp = Math.max(Math.sin(cam.pitch), 0.35);
-    cam.t[0] = clamp(cam.t[0] - (dx * cy + dy * sy / sp) * k, -1.1, 1.1);
-    cam.t[1] = clamp(cam.t[1] - (-dx * sy + dy * cy / sp) * k, -1.1, 1.1);
-  }
+  // keyboard (on the canvas only)
   const keys = new Set();
-  addEventListener('keydown', (e) => {
-    if (e.target.closest && e.target.closest('input,textarea,select,dialog')) return;
+  on(canvas, 'keydown', (e) => {
     const k = e.key;
-    if (k === 'Escape') { $('#skipintro').hidden = true; if (intro || step < steps.length - 1) $('#skip').click(); else selectTract(null); return; }
-    if (k === 'ArrowRight' && e.altKey) { $('#next').click(); return; }
-    if (k === 'ArrowLeft' && e.altKey) { $('#prev').click(); return; }
-    if (k === 'PageDown') { $('#next').click(); e.preventDefault(); return; }
-    if (k === 'PageUp') { $('#prev').click(); e.preventDefault(); return; }
-    if (k === 'r' || k === 'R') { userTook(); flyTo(V.hero, 1.2); return; }
-    if (k === '2') { $('#mode2d').click(); return; }
-    if (e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) return;
+    if (k === 'Escape') { if (!panels.story.hidden || !panels.help.hidden) closePanels(); else userSelect(null); return; }
+    if (k === 'r' || k === 'R') { stopAuto(); flyTo(home); return; }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', '+', '=', '-', '_'].includes(k)) {
-      keys.add(k.toLowerCase()); userTook(); e.preventDefault(); kick();
+      keys.add(k.toLowerCase()); stopAuto(); e.preventDefault(); kick();
     }
   });
-  addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-  addEventListener('blur', () => keys.clear());
+  on(canvas, 'keyup', (e) => keys.delete(e.key.toLowerCase()));
+  on(canvas, 'blur', () => keys.clear());
   function keyMove(dt) {
     if (!keys.size) return false;
-    const sh = keys.has('shift');
+    const cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2, r = rect();
     for (const k of keys) {
       if (k === 'arrowleft') cam.yaw -= dt * 1.2; if (k === 'arrowright') cam.yaw += dt * 1.2;
       if (k === 'arrowup') cam.pitch = clamp(cam.pitch + dt * 0.8, 0.1, 1.535); if (k === 'arrowdown') cam.pitch = clamp(cam.pitch - dt * 0.8, 0.1, 1.535);
-      if (k === 'w') pan(0, 500 * dt); if (k === 's') pan(0, -500 * dt); if (k === 'a') pan(500 * dt, 0); if (k === 'd') pan(-500 * dt, 0);
       if (k === '+' || k === '=') cam.d = clamp(cam.d * Math.exp(-dt * 1.5), 0.12, 7);
       if (k === '-' || k === '_') cam.d = clamp(cam.d * Math.exp(dt * 1.5), 0.12, 7);
+      const step = 400 * dt, mv = { w: [0, step], s: [0, -step], a: [step, 0], d: [-step, 0] }[k];
+      if (mv) {   // W moves forward: the same as grabbing the map and pulling it down
+        cam.update(canvas.clientWidth / Math.max(1, canvas.clientHeight));
+        const a = groundAt(r.left + cx, r.top + cy);
+        if (a) keepUnder(a, r.left + cx + mv[0], r.top + cy + mv[1]);
+      }
     }
-    return !sh || true;
+    return true;
   }
 
-  // ---------------- 2D / 3D
-  let flat = false, before = null;
-  $('#mode2d').onclick = () => {
-    flat = !flat; userTook();
-    $('#mode2d').textContent = flat ? '3D view' : '2D view';
-    $('#mode2d').setAttribute('aria-pressed', String(flat));
-    if (flat) { before = cam.get(); tween('exag', 0.0, 1.6); tween('drape', 1); flyTo(V.flat, 1.6); }
-    else { tween('exag', 1, 1.6); flyTo(before || V.hero, 1.6); }
-  };
-  let metric = 1;
-  const mb = $('#metric');
-  if (!M.metric2_label) mb.hidden = true;
-  mb.onclick = () => {
-    metric = metric === 1 ? 2 : 1; scene.setMetric(metric); scene.setStagger(worst.cx, worst.cy);
-    mb.textContent = metric === 1 ? 'Height: no-car households' : 'Height: people beyond cutoff';
-    $('#colrow').textContent = metric === 1 ? 'Column height: ' + M.metric_label : `Column height: ${M.metric2_label}. Navy: USDA vehicle flag`;
-    $('#hatchrow').hidden = !(metric === 2 ? H.veh_flag_units_uncertain : tracts.some((t) => t.la_uncert));
-    if (S.rise < 0.5) tween('rise', 1, 2);
-    kick();
-  };
-  $('#extrude').onclick = () => {
-    const on = S.extrude < 0.5; S.extrude = on ? 1 : 0; scene.shadowDirty = true;
-    $('#extrude').setAttribute('aria-pressed', String(on));
-    $('#extrude').textContent = on ? 'Show columns' : 'Extrude tracts';
-    if (S.rise < 0.5) tween('rise', 1, 2);
-    kick();
-  };
-
   // ---------------- loop
-  let now = performance.now() / 1000, last = now, anim = 0, raf = 0, effectT = 0;
-  const perf = { frames: 0, t0: now, fps: 0, ms: 0, scaleLog: [] };
+  const perf = { frames: 0, t0: now, fps: 0, ms: 0 };
   window.__perf = perf;
-  const fpsEl = params.has('fps') ? $('#fps') : null;
+  const fpsEl = params.has('fps') ? $('fps') : null;
   if (fpsEl) fpsEl.hidden = false;
-  let slow = 0, fast = 0, offered = false, tourTimer = 0, capped = false;
-  $('#struggle-2d').onclick = () => { location.search = '?2d'; };
-  $('#struggle-x').onclick = () => { $('#struggle').hidden = true; };
-  function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { last = performance.now() / 1000; kick(); } });
-  addEventListener('resize', kick);
+  let slow = 0, fast = 0, offered = false, capped = false;
+  function kick() { if (!raf && !paused && !destroyed && !document.hidden) raf = requestAnimationFrame(frame); }
+  on(document, 'visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { last = performance.now() / 1000; kick(); } });
+  const ro = new ResizeObserver(() => kick());
+  ro.observe(container);
+  cleanups.push(() => ro.disconnect());
 
   // render the current view 3 times, each forced to finish (readPixels), and return the median ms
   function probeFrame() {
     const gl = scene.gl, px = new Uint8Array(4), ts = [];
     for (let i = 0; i < 3; i++) {
       const t = performance.now();
-      scene.render(cam, effectT);
+      scene.render(cam, 0);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       ts.push(performance.now() - t);
     }
     return ts.sort((x, y) => x - y)[1];
   }
 
-  // ---------------- ?perf=1 meter
+  // ?perf=1: start-up breakdown, then a 10 s quarter-turn orbit (a touch ends it)
   const meter = PERF ? { first: 0, start: 0, yaw0: 0, iv: [], cpu: [], done: false } : null;
+  let fcp = 0;
+  if (PERF) try { for (const e of performance.getEntriesByType('paint')) if (e.name === 'first-contentful-paint') fcp = e.startTime; } catch (e) { /* */ }
   function meterFrame(cpuMs, raw) {
     const t = performance.now();
     if (!meter.first) { meter.first = t; meter.start = t + 1000; return true; }
@@ -494,229 +592,156 @@ async function run3d(doc, scene) {
     if (meter.interrupted) meter.end = true;
     if (!meter.yaw0) meter.yaw0 = cam.yaw || 1e-6;
     const k = (t - meter.start) / 10000;
-    if (!meter.end) cam.yaw = meter.yaw0 + k * Math.PI / 2;          // a quarter turn in 10 s (a touch ends it)
+    if (!meter.end) cam.yaw = meter.yaw0 + k * Math.PI / 2;
     if (meter.iv.length || raw < 1) { meter.iv.push(raw * 1000); meter.cpu.push(cpuMs); }
-    if (k >= 1 || meter.end) {
-      meter.done = true;
-      const q = (a, f) => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * f))]; };
-      const m = performance.getEntriesByName('t:fetched')[0];
-      const mk = (n) => { const e = performance.getEntriesByName(n)[0]; return e ? Math.round(e.startTime) : null; };
-      const startup = { fetched: mk('t:fetched'), decoded: mk('t:decoded'), context: mk('t:context'), mesh: mk('t:scene'), ui: mk('t:ui'),
-        elevation: mk('t:dem'), core_shaders: mk('t:ready'), idmap: mk('t:idmap'), first_frame: Math.round(meter.first), dist_field: mk('t:dist'), all_shaders: mk('t:warm') };
-      const r = {
-        startup, orbit_interrupted: !!meter.interrupted,
-        first_paint_ms: Math.round(fcp), data_ms: m ? Math.round(m.startTime) : null, first_3d_frame_ms: Math.round(meter.first),
-        frames: meter.iv.length, frame_median_ms: +q(meter.iv, 0.5).toFixed(1), frame_p95_ms: +q(meter.iv, 0.95).toFixed(1),
-        fps_median: +(1000 / q(meter.iv, 0.5)).toFixed(0), cpu_median_ms: +q(meter.cpu, 0.5).toFixed(1),
-        canvas: `${canvas.width}×${canvas.height}`, dpr: +(devicePixelRatio || 1).toFixed(2), res_scale: scene.scale, tier: scene.tier, msaa: scene.msaa,
-        gpu: scene.rendererName || 'unknown', ua: navigator.userAgent,
-      };
-      window.__perfResult = r; console.log('perf', JSON.stringify(r));
-      const el = $('#perfout');
-      el.innerHTML = `<b>Performance (?perf=1)</b><br>` +
-        `First paint <span class="mono">${r.first_paint_ms} ms</span> · data loaded <span class="mono">${r.data_ms} ms</span><br>` +
-        `First 3D frame (interactive) <span class="mono">${r.first_3d_frame_ms} ms</span><br>` +
-        `<span class="muted">Start-up, ms since load: ` + Object.entries(startup).filter(([, v]) => v !== null).map(([k, v]) => `${k.replace('_', ' ')} <span class="mono">${v}</span>`).join(' · ') + `</span><br>` +
-        `${r.orbit_interrupted ? 'Orbit (stopped by a touch)' : '10 s orbit'}: <span class="mono">${r.frames}</span> frames, median <span class="mono">${r.frame_median_ms} ms</span> (${r.fps_median} fps), p95 <span class="mono">${r.frame_p95_ms} ms</span><br>` +
-        `JS per frame (median) <span class="mono">${r.cpu_median_ms} ms</span><br>` +
-        `<span class="muted">${r.canvas} px · DPR ${r.dpr} · ${Math.round(r.res_scale * 100)}% res · tier ${r.tier} · MSAA ${r.msaa || 'off'}<br>${r.gpu}</span><br>` +
-        `<button class="btn" type="button" id="perfcopy">Copy as JSON</button> <button class="btn" type="button" id="perfagain">Run again</button> <button class="btn" type="button" id="perfclose">Close</button>`;
-      el.hidden = false;
-      $('#perfcopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(r, null, 1));
-      $('#perfagain').onclick = () => { el.hidden = true; Object.assign(meter, { start: performance.now() + 500, yaw0: 0, iv: [], cpu: [], done: false, interrupted: false, end: false }); kick(); };
-      $('#perfclose').onclick = () => { el.hidden = true; };
-      return false;
-    }
-    return true;
+    if (k < 1 && !meter.end) return true;
+    meter.done = true;
+    const q = (a, f) => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * f))]; };
+    const mk = (n) => { const e = performance.getEntriesByName(n)[0]; return e ? Math.round(e.startTime) : null; };
+    const startup = { mount: mk('t:mount'), decoded: mk('t:decoded'), mesh: mk('t:scene'), elevation: mk('t:dem'), core_shaders: mk('t:ready'), idmap: mk('t:idmap'),
+      first_frame: Math.round(meter.first), dist_field: mk('t:dist'), all_shaders: mk('t:warm') };
+    const r = {
+      startup, orbit_interrupted: !!meter.interrupted, first_paint_ms: Math.round(fcp), first_3d_frame_ms: Math.round(meter.first),
+      mount_to_first_frame_ms: startup.mount != null ? Math.round(meter.first - startup.mount) : null,
+      frames: meter.iv.length, frame_median_ms: +q(meter.iv, 0.5).toFixed(1), frame_p95_ms: +q(meter.iv, 0.95).toFixed(1),
+      fps_median: +(1000 / q(meter.iv, 0.5)).toFixed(0), cpu_median_ms: +q(meter.cpu, 0.5).toFixed(1),
+      canvas: `${canvas.width}×${canvas.height}`, dpr: +(devicePixelRatio || 1).toFixed(2), res_scale: scene.scale, tier: scene.tier, msaa: scene.msaa,
+      gpu: scene.rendererName || 'unknown', ua: navigator.userAgent,
+    };
+    window.__perfResult = r; console.log('perf', JSON.stringify(r));
+    const el = $('perfout');
+    el.innerHTML = `<b>Performance (?perf=1)</b><br>` +
+      `First paint <span class="mono">${r.first_paint_ms} ms</span> · first 3D frame <span class="mono">${r.first_3d_frame_ms} ms</span> (<span class="mono">${r.mount_to_first_frame_ms} ms</span> after switching to 3D)<br>` +
+      `<span class="muted">Start-up, ms since load: ` + Object.entries(startup).filter(([, v]) => v !== null).map(([k, v]) => `${k.replace('_', ' ')} <span class="mono">${v}</span>`).join(' · ') + `</span><br>` +
+      `${r.orbit_interrupted ? 'Orbit (stopped by a touch)' : '10 s orbit'}: <span class="mono">${r.frames}</span> frames, median <span class="mono">${r.frame_median_ms} ms</span> (${r.fps_median} fps), p95 <span class="mono">${r.frame_p95_ms} ms</span> · JS <span class="mono">${r.cpu_median_ms} ms</span><br>` +
+      `<span class="muted">${r.canvas} px · DPR ${r.dpr} · ${Math.round(r.res_scale * 100)}% res · tier ${r.tier} · MSAA ${r.msaa || 'off'} · ${r.gpu}</span><br>` +
+      `<button class="c" type="button" data-k="perfcopy">Copy as JSON</button> <button class="c" type="button" data-k="perfagain">Run again</button> <button class="c" type="button" data-k="perfclose">Close</button>`;
+    el.hidden = false;
+    $('perfcopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(r, null, 1));
+    $('perfagain').onclick = () => { el.hidden = true; Object.assign(meter, { start: performance.now() + 500, yaw0: 0, iv: [], cpu: [], done: false, interrupted: false, end: false }); kick(); };
+    $('perfclose').onclick = () => { el.hidden = true; };
+    return false;
   }
 
-  let firstDone = false;
+  let firstDone = false, resolveFirst;
+  const firstFrame = new Promise((r) => { resolveFirst = r; });
+  let introT0 = 0;
   function frame(ts) {
     raf = 0;
+    if (paused || destroyed) return;
     const cpu0 = performance.now();
     now = ts / 1000;
     const raw = now - last, dt = Math.min(0.1, raw); last = now;
     let busy = false;
-    // tweens
     for (const [k, tw] of tweens) {
       const p = clamp((now - tw.t0) / tw.dur, 0, 1);
       setKey(k, lerp(tw.from, tw.to, ease(p)));
       if (p >= 1) tweens.delete(k); else busy = true;
     }
-    if (camAnim) {
+    if (intro) {
+      const k = (now - introT0) / 1.2;
+      S.fade = clamp(k / 0.5, 0, 1);
+      cam.set(flight(V.intro0, home)(clamp(k, 0, 1)));
+      if (k >= 1) intro = false; busy = true;
+    } else if (camAnim) {
       const p = clamp((now - camAnim.t0) / camAnim.dur, 0, 1);
       cam.set(camAnim.f(p));
       if (p >= 1) camAnim = null; busy = true;
-    } else if (!drag && (Math.abs(cam.vel.yaw) > 1e-4 || Math.abs(cam.vel.pitch) > 1e-4)) {   // inertia
+    } else if (!drag && (Math.abs(cam.vel.yaw) > 1e-4 || Math.abs(cam.vel.pitch) > 1e-4)) {   // short inertia after a flick
       cam.yaw += cam.vel.yaw; cam.pitch = clamp(cam.pitch + cam.vel.pitch, 0.1, 1.535);
-      cam.vel.yaw *= 0.9; cam.vel.pitch *= 0.9; busy = true;
+      cam.vel.yaw *= 0.85; cam.vel.pitch *= 0.85; busy = true;
     } else cam.vel = { yaw: 0, pitch: 0 };
     if (keyMove(dt)) busy = true;
-    // tour clock
-    if (intro) busy = introFrame() || busy;
-    else if (playing && step >= 0 && steps[step].dur && now - stepT0 > steps[step].dur) go(step + 1);
-    if (step === steps.length - 1 && playing) playing = false;
-    for (const q of candQueue) {
-      if (now >= q.at && !q.done) {
-        q.done = true; tween('cand' + q.i, 1, 0.6);
-        if (!small) showCand(q.i, false);   // on a phone the tour sheet is the one panel; tap a pin for its card
-      }
-    }
+    if (playing && step >= 0 && steps[step].dur && now - stepT0 > steps[step].dur) go(step + 1);
+    if (step === steps.length - 1) playing = false;
+    for (const q of candQueue) if (now >= q.at && !q.done) { q.done = true; tween('cand' + q.i, 1, 0.6); }
     if (candQueue.some((q) => !q.done)) busy = true;
 
-    // size (dynamic resolution)
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (cw < 2 || ch < 2) return;   // hidden container
     const pr = scene.pixelRatio;
-    const W = Math.max(1, Math.round(cw * pr)), H = Math.max(1, Math.round(ch * pr));
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    scene.resize(Math.max(1, Math.round(W * scene.scale)), Math.max(1, Math.round(H * scene.scale)));
+    const W = Math.round(cw * pr), Hh = Math.round(ch * pr);
+    if (canvas.width !== W || canvas.height !== Hh) { canvas.width = W; canvas.height = Hh; }
+    scene.resize(Math.max(1, Math.round(W * scene.scale)), Math.max(1, Math.round(Hh * scene.scale)));
     cam.update(cw / ch);
-    scene.render(cam, 0);   // static: no looping animation anywhere
+    scene.render(cam, 0);
     placeLabels(cw, ch);
     if (!firstDone) {
-      firstDone = true; window.__frame1 = performance.now(); performance.mark('t:frame1');
-      const pre = $('#flat');
-      if (pre.classList.contains('pre')) { pre.style.opacity = 0; setTimeout(() => { pre.hidden = true; pre.classList.remove('pre'); pre.style.opacity = ''; pre.replaceChildren(); }, 300); $('#status').textContent = ''; }
+      firstDone = true; performance.mark('t:frame1'); resolveFirst();
       setTimeout(() => scene.warmRest(() => kick()).then(() => { performance.mark('t:warm'); kick(); }), 50);
     }
 
-    // performance governor: keep ~60 fps by trading render resolution
+    // governor: trade render resolution for frame rate; ask the shell to offer 2D only if the GPU is really slow
     perf.frames++;
-    const fdt = dt * 1000;
-    if (raw < 0.25) perf.ms = perf.ms * 0.9 + fdt * 0.1;
+    if (raw < 0.25) perf.ms = perf.ms * 0.9 + dt * 1000 * 0.1;
     if (now - perf.t0 >= 1) { perf.fps = perf.frames / (now - perf.t0); perf.frames = 0; perf.t0 = now; if (fpsEl) fpsEl.textContent = `${perf.fps.toFixed(0)} fps · ${perf.ms.toFixed(1)} ms · ${(scene.scale * 100).toFixed(0)}% res`; }
-    // time-based governor: step resolution down after 0.5 s of slow frames,
-    // back up after 3 s of fast ones; offer the 2D map if even 50% is too slow
-    // frames more than 250 ms apart are a throttled or background tab, not a slow GPU: don't count them
     if (busy && !params.has('fixedres') && dt > 0 && raw < 0.25) {
       if (perf.ms > 24) { slow += dt; fast = 0; } else if (perf.ms < 17.5) { fast += dt; slow = 0; } else { slow = fast = 0; }
-      if (slow > 0.5 && scene.scale > 0.5 && !capped) {
-        scene.scale = Math.max(0.5, scene.scale * 0.75); slow = 0;
-      } else if (slow > 5 && scene.scale <= 0.5 && !offered && !intro) {
-        // Before offering 2D, time 3 frames forced to finish on the GPU (a one-off ~3-frame stall).
-        // If our own work is fast, the slow frame rate is the browser's frame delivery
-        // (a throttled or background pane, power saving), so restore full resolution and stay quiet.
+      if (slow > 0.5 && scene.scale > 0.5 && !capped) { scene.scale = Math.max(0.5, scene.scale * 0.75); slow = 0; }
+      else if (slow > 5 && scene.scale <= 0.5 && !offered && !intro) {
+        // time 3 frames forced to finish: if our own work is fast, the slow rate is the browser's frame delivery
         const own = probeFrame();
         if (own < 20) { capped = true; scene.scale = 1; slow = 0; }
-        else { offered = true; $('#struggle').hidden = false; }
+        else { offered = true; opts.onStruggle && opts.onStruggle(); }
       }
       if (fast > 3 && scene.scale < 1) { scene.scale = Math.min(1, scene.scale + 0.1); fast = 0; }
     }
+    if (pendingClick && !pendingClick.issued && !scene.pick.fence) { pendingClick.issued = scene.requestPick(pendingClick.x, pendingClick.y, cam); busy = true; }   // pick shaders still warming
     if (meter && meterFrame(performance.now() - cpu0, raw)) busy = true;
     if (busy || scene.pick.fence) kick();
-    else if (playing && !intro && step >= 0 && steps[step].dur && !tourTimer) {   // idle but the tour clock is running: wake at step end
-      tourTimer = setTimeout(() => { tourTimer = 0; kick(); }, Math.max(16, (stepT0 + steps[step].dur - now) * 1000 + 20));
-    }
   }
 
-  function placeLabels(w, h) {
-    const vp = cam.vp;
-    const lit = [];
-    for (const { e, c, i } of candEls) {
-      const on = S.cand[i];
-      const z = scene.groundZ(c.x, c.y) + 0.16 * on + 0.01;   // on top of a short hairline stem
-      const p = project(vp, c.x, c.y, z, w, h);
-      if (!p || on < 0.05) { e.style.opacity = 0; e.tabIndex = -1; e.style.pointerEvents = 'none'; continue; }
-      e.style.opacity = Math.min(1, on * 1.5); e.tabIndex = 0; e.style.pointerEvents = ''; lit.push(p);
-      e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
-    }
-    for (const { e, c } of cityEls) {
-      const z = scene.groundZ(c.x, c.y) + 0.01;
-      const p = project(vp, c.x, c.y, z, w, h);
-      if (!p || S.light < 0.3) { e.style.opacity = 0; continue; }
-      e.style.opacity = Math.min(1, (S.light - 0.3) * 2) * (S.rise > 0.5 ? 0.75 : 1);
-      const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6;   // keep the whole chip on screen
-      const x = clamp(p[0], hw, w - hw), y = p[1] - 15;           // chip centre (it sits 140% of its height above the point)
-      if (lit.some((q) => Math.abs(q[0] - x) < hw + 12 && Math.abs(q[1] - y) < 24)) { e.style.opacity = 0; continue; }   // a lit pin covers it: hide rather than clip
-      e.style.transform = `translate(${x.toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-140%)`;
-    }
-  }
-
-  // ---------------- intro (title sequence)
-  let intro = !reduced && !params.has('explore');
-  let introT0 = 0;
-  function introFrame() {
-    // one camera move, 1.2 s ease-in-out (house style v2), with the title held a beat longer
-    const k = (now - introT0) / 1.2;
-    if (k >= 1.6) { intro = false; $('#skipintro').hidden = true; $('#title').classList.add('small'); $('#story').hidden = false; go(0); return true; }
-    S.fade = clamp(k / 0.5, 0, 1);
-    cam.set(flight(V.intro0, V.hero, 1)(clamp(k, 0, 1)));   // flight() eases
-    return true;
-  }
-
-  // ---------------- go
-  $('#loader').classList.add('done');
-  requestAnimationFrame(() => requestAnimationFrame(() => { const p = $('#poster'); if (p) { p.classList.add('gone'); setTimeout(() => { p.remove(); labelHost.classList.add('on'); }, 600); } else labelHost.classList.add('on'); }));   // first frame is on screen
-  $('#story').hidden = !!intro;
-  $('#skipintro').hidden = !intro;
-  $('#skipintro').onclick = () => { $('#skipintro').hidden = true; $('#skip').click(); };
-  $('#tools').hidden = false;
-  $('#title').classList.add('show');
-  if (intro) { S.light = 1; S.sunAz = 315; S.sunAlt = 32; S.fade = 0; introT0 = performance.now() / 1000 + 0.1; cam.set(V.intro0); }
-  else {
-    $('#title').classList.add('small');
-    cam.set(V.hero);
-    if (params.has('explore') || reduced) go(params.has('explore') ? steps.length - 1 : 0);
-  }
-  if (PERF && small) closeStory();   // the meter panel is the one panel on a phone
+  // ---------------- start
+  exploreState();
+  for (const k of [...tweens.keys()]) { setKey(k, tweens.get(k).to); tweens.delete(k); }   // start in the resting state, no fade-in of layers
+  cam.set(home);
+  if (opts.intro && !reduced && !PERF) { intro = true; S.fade = 0; introT0 = performance.now() / 1000 + 0.05; cam.set(V.intro0); home = V.hero; }
+  else if (opts.intro) home = V.hero, cam.set(home);
+  applySel(opts.selected || null);
+  if (opts.selected) { const v = viewFor(opts.selected); if (v) cam.set(v); }
+  canvas.setAttribute('aria-label', '3D model of Benton and Washington counties. Census tracts are colored by miles to the nearest grocery store and raised by need. Drag to rotate, Shift + drag to pan, scroll to zoom; with the map focused, arrow keys rotate, W A S D pan, plus and minus zoom, R resets. The same data is in the panel and the data table.');
   kick();
-  // after the opening, upgrade the elevation grid on capable desktops
-  const upgrade = () => {
-    if (scene.tier !== 'high' || navigator.connection?.saveData) return;
-    scene.loadDem('data/dem1024.webp', 1024).then(kick).catch(() => {});
-  };
-  setTimeout(() => (window.requestIdleCallback || setTimeout)(upgrade), intro ? 8000 : 1500);
+  // sharper elevation later, on capable desktops
+  const upg = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => {
+    if (destroyed || scene.tier !== 'high' || navigator.connection?.saveData) return;
+    scene.loadDem(asset('./data/dem1024.webp'), 1024).then(kick).catch(() => {});
+  }), 3000);
+  cleanups.push(() => clearTimeout(upg), () => clearTimeout(hintTimer), () => clearTimeout(tourTimer));
 
-  // Benchmark: render n frames, each forced to finish on the GPU (readPixels),
-  // and report the real per-frame cost. Used by scripts/3d/measure.mjs.
+  // test hook: n frames, each forced to finish on the GPU (scripts/3d/measure.mjs)
   window.__bench = (n = 120) => {
     const gl = scene.gl, px = new Uint8Array(4), ts = [];
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
     for (let i = 0; i < n; i++) {
       const t = performance.now();
-      cam.yaw += 0.01; cam.update(cw / ch);
-      scene.render(cam, effectT += 1 / 60);
+      cam.yaw += 0.01; cam.update(cw / ch); scene.render(cam, 0);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       ts.push(performance.now() - t);
     }
     ts.sort((a, b) => a - b);
     return { n, median_ms: +ts[n >> 1].toFixed(2), p95_ms: +ts[Math.floor(n * 0.95)].toFixed(2), w: scene.W, h: scene.H, scale: scene.scale, tier: scene.tier, msaa: scene.msaa };
   };
+  window.__scene = scene; window.__cam = cam;
 
-  // public hooks for the data table
-  window.__focusTract = (t) => selectTract(t, true);
-  window.__focusCand = (c) => { const i = cands.indexOf(c); if (i >= 0) { S.cand[i] = Math.max(S.cand[i], 1); showCand(i, true); kick(); } };
-}
-
-// ------------------------------------------------------------ chrome
-function setupLegend(doc) {
-  const L = $('#legend'), lab = doc.meta.class_labels;
-  const rows = [1, 2, 3, 4, 5].map((c) => `<li><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${lab[c]}</li>`).join('');
-  L.innerHTML = `<button class="legbtn" type="button" aria-expanded="false">Legend</button><div class="lbody">` +
-    `<h2>Miles to nearest grocery store</h2><ul class="classes">${rows}</ul>` +
-    `<ul class="sym"><li><i class="col"></i><span id="colrow">Column height: ${doc.meta.metric_label}</span></li>` +
-    `<li id="hatchrow" hidden><i class="col hatch"></i>Hatched: uncertain (survey margin of error)</li>` +
-    `<li><i class="dot"></i>Grocery store</li><li><i class="pinl">1</i>Candidate site (rank)</li>` +
-    `<li><i class="ring"></i>${(doc.meta.breaks || []).join(', ')} mi from a store</li></ul></div>`;
-  const b = L.querySelector('.legbtn');
-  b.onclick = () => { const o = L.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); };
-  // build stamp: which summary.json these numbers come from
-  const sha = doc.meta.summary_sha256;
-  if (sha && $('#stamp')) $('#stamp').textContent = `Stats ${sha} · `;
-}
-
-function setupTables(doc, scene) {
-  const dlg = $('#tables');
-  let built = false;                       // built on first open (keeps the start-up DOM small)
-  $('#opentables').onclick = () => {
-    if (!built) {
-      built = true;
-      renderTables($('#tablehost'), doc, {
-        onTract: (t) => { dlg.close(); window.__focusTract && window.__focusTract(t); },
-        onCand: (c) => { dlg.close(); window.__focusCand && window.__focusCand(c); },
-      });
-    }
-    dlg.showModal();
+  const handle = {
+    legendHTML: legendHTML(),
+    select(s) { applySel(s); },
+    flyTo(s) { stopAuto(); applySel(s); const v = viewFor(s); if (v) flyTo(v); },
+    getView() {
+      const [lon, lat] = toLL(cam.t[0], cam.t[1]);
+      return { lat, lon, zoom: Math.round(dToZoom(cam.d, lat) * 4) / 4 };
+    },
+    pause() { paused = true; cancelAnimationFrame(raf); raf = 0; closePanels(); tip.hidden = true; },
+    resume() { paused = false; last = performance.now() / 1000; kick(); },
+    destroy() {
+      destroyed = true; cancelAnimationFrame(raf); raf = 0;
+      cleanups.forEach((f) => f());
+      const lose = scene.gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+      root.remove();
+      if (window.__scene === scene) { delete window.__scene; delete window.__cam; delete window.__bench; }
+    },
   };
-  $('#closetables').onclick = () => dlg.close();
+  await firstFrame;
+  if (!PERF) showHint();   // shown once the model is on screen
+  return handle;
 }

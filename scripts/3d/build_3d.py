@@ -76,7 +76,7 @@ def main():
         run([sys.executable, HERE / "build_scene.py", "--cache", CACHE, "--mapshaper", f'"{shim}"'])
         write_meta()
     run([npx(), "--yes", ESBUILD, "scripts/3d/src/main.js", "--bundle", "--format=esm", "--minify",
-         "--target=es2020", "--legal-comments=none", "--outfile=docs/3d/app.js"])
+         "--target=es2020", "--legal-comments=none", "--loader:.css=text", "--outfile=docs/3d/app.js"])
 
 
 if __name__ == "__main__":

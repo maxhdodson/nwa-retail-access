@@ -1,6 +1,6 @@
 # 3D view: performance record
 
-Page: `docs/3d/index.html` ("Far from the store").
+Page: the 3D view of the merged map page (`docs/index.html`, 2D | 3D switch). The renderer is an ES module, `docs/3d/app.js`, that the page loads on the first switch to 3D and mounts in the map container (`mount(container, opts)`; the interface is at the top of `scripts/3d/src/main.js`). `docs/3d/index.html` becomes a redirect to `../?view=3d`. Until the merged page is wired, the module is measured through `scripts/3d/dev.html`, which mounts it the same way.
 Measured on 2026-12-11 (fifth pass: sizes, start-up time and frame cost re-measured after the house-style v2 restyle; Lighthouse and the `?perf=1` orbit are from earlier passes and were not re-run) against the real-data build (`python scripts/3d/build_3d.py`, stats `775d35bfc19c` = first 12 hex of the SHA-256 of `outputs/summary.json`), served by `scripts/3d/serve.mjs` on 127.0.0.1:3913 with gzip, the way GitHub Pages serves it.
 
 ## Budget vs. measured
@@ -15,6 +15,27 @@ Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA
 | Mid-phone frame rate | ≥ 30 fps | **30 fps on Max's iPhone** (orbit median 33 ms, p95 35 ms) at 603×1071 px, DPR 3, the governor at 50% resolution, mid tier. Meets the target, but only at half resolution | Max (iPhone, `?perf=1`) |
 
 There is no third-party basemap at all, so the "excluding basemap tiles" exception is never used.
+
+## Embedded module (2026-12-11, gis-3d, before the page shell is wired)
+
+Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mjs`), so the page's own HTML and 2D map are not counted. The 3D chunk is what a visitor downloads on the first switch to 3D:
+
+| What | Result |
+|---|---|
+| 3D chunk, compressed | **209,763 B**: `app.js` 29,943 (gzip) + `scene.bin.gz` 69,048 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
+| Mount to interactive, simulated mid phone (4× CPU, 1.6 Mbps / 150 ms, 412×915, DPR 2.625) | **1.99 s** from page load, including the harness page and the module fetch. Was 1.56 s for the standalone page, which fetched data in parallel with the script; the shell can win this back by prefetching `scene.bin.gz` when the 2D map is idle |
+| Mount to first frame, desktop (RTX 4070 SUPER, 1280×800) | **178 ms** (`?perf=1`: decoded 49, mesh 61, elevation 156, core shaders 163, first frame 191, all shaders 364 ms since load) |
+| Orbit, desktop (`?perf=1`, 120 Hz display) | 1,192 frames, median 8.3 ms, p95 8.4 ms (120 fps), JS 0.1 ms/frame |
+| Frame cost (`__bench(150)`) | desktop 2.7 ms median on the first pass (includes shader warm-up), 0.5 ms extruded; HiDPI 0.9 ms; mobile profile 1.9 ms |
+| Idle | 1 draw in 2 s with nothing moving (a pending pick read-back) |
+| Software GPU (SwiftShader) | `mount()` rejects with `Error('webgl')` and removes its DOM, so the page stays in 2D |
+| Reduced motion, `intro` asked for | no fly-in, camera still after 1.5 s; `flyTo` jumps; the tour does not autoplay (still on 1 / 5 after 9 s) |
+| `pause()` / `resume()` / `destroy()` | keys do nothing while paused; `destroy()` removes the DOM, listeners and debug hooks and releases the GL context |
+| `getView()` round trip | mounted at 36.25, −94.17, zoom 10 → `getView()` returned 36.25, −94.17, zoom 10 |
+| Grab-style pan | the ground point under the pointer at Shift + drag start lands within 1 px of the pointer at the end |
+| Zoom toward the pointer | the ground point under the pointer stays within 1 px over 5 wheel steps, at four camera angles |
+
+**Not yet measured:** the iPhone again (Max's 4.86 s first frame was the standalone page before the phone round), and the module inside the merged page.
 
 ## Bytes per file (compressed, as transferred)
 
@@ -122,10 +143,10 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 
 | Check | Result |
 |---|---|
-| Software GPU (SwiftShader, `--use-angle=swiftshader`), default URL | Falls back to the 2D SVG map with the note "Your browser or device can't show the 3D view, so this is the 2D map." |
+| Software GPU (SwiftShader, `--use-angle=swiftshader`), default URL | Standalone page (before embedding): falls back to the 2D SVG map with the note "Your browser or device can't show the 3D view, so this is the 2D map." Embedded module: `mount()` rejects with `Error('webgl')` and the page stays in 2D |
 | Same, 3D forced with `?3d` | 214 ms/frame; the governor drops to 0.50 scale within 9 s and offers the 2D map |
-| `prefers-reduced-motion: reduce` | No intro, no autoplay, no pulse; opens on step 1 of 5 with "Play tour" and "Resume motion" offered; tour steps jump straight to each view |
-| Keyboard only | Arrow keys orbit, PageDown goes to step 2 of 5; every control is a real button |
+| `prefers-reduced-motion: reduce` | Embedded module: no intro, no camera moves, the tour does not autoplay and its steps jump straight to each view |
+| Keyboard only | Embedded module: with the map focused, arrows rotate and tilt, W A S D pan, + and − zoom, R resets, Esc closes the tour or help or clears the selection; the pins, Tour, reset, help and option buttons are real buttons |
 
 ## What makes it light and fast
 

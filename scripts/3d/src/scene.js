@@ -1028,7 +1028,7 @@ export class Scene {
 
   // GPU picking into a 1x1 target, read back asynchronously (no pipeline stall)
   requestPick(px, py, cam) {
-    if (this.pick.fence || !this.warm.has('terrainPick') || !this.warm.has('glowPick')) return;
+    if (this.pick.fence || !this.warm.has('terrainPick') || !this.warm.has('glowPick')) return false;   // busy: caller retries
     const gl = this.gl;
     const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
     const nx = px / W * 2 - 1, ny = 1 - py / H * 2, sx = W, sy = H;
@@ -1051,6 +1051,7 @@ export class Scene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.pick.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
+    return true;
   }
 
   resolvePick() {

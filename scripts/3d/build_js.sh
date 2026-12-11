@@ -4,4 +4,4 @@
 set -e
 cd "$(dirname "$0")/../.."
 ${ESBUILD:-esbuild} scripts/3d/src/main.js --bundle --format=esm --minify --target=es2020 \
-  --legal-comments=none --outfile=docs/3d/app.js
+  --legal-comments=none --loader:.css=text --outfile=docs/3d/app.js
