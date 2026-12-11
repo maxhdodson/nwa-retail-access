@@ -492,6 +492,10 @@
       #mapwrap:not(.is3d) .only3d-ui,#mapwrap.is3d .only2d-ui{display:none}
       #mapwrap.is3d.mod-help .help-btn,#mapwrap.is3d.mod-help .help-pop{display:none}  /* a module with its own ? chip */
       .rows3d{list-style:none;margin:0 0 4px;padding:0} .rows3d li{line-height:1.7}
+      /* 3D rows line up with the ramp rows: a 16 px icon column and a 7 px gap; icons keep their own size (Design N9.2) */
+      .legend .extra3d > div:has(> i:first-child),.rows3d li:has(> i:first-child){display:grid;
+        grid-template-columns:16px 1fr;column-gap:7px;align-items:center}
+      #p-legend .extra3d > div > i:first-child,#p-legend .rows3d li > i:first-child{justify-self:center;margin:0}
       /* controls help: "?" above the zoom stack */
       .help-btn{position:absolute;right:16px;bottom:120px;z-index:645;width:32px;height:32px;padding:0;
                 border-radius:50%;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.9);cursor:pointer;
