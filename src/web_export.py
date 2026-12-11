@@ -15,7 +15,7 @@ from pathlib import Path
 
 import geopandas as gpd
 
-from market import store_label, store_owner
+from market import spend_classes, store_label, store_owner
 
 ROOT = Path(__file__).resolve().parents[1]
 GPKG = ROOT / "outputs" / "nwa_retail_access.gpkg"
@@ -42,6 +42,8 @@ def build() -> Path:
     cs = gpd.read_file(GPKG, layer="candidate_sites")
     ring = gpd.read_file(GPKG, layer="site_service_area_1mi")
 
+    spend_cls, spend_cuts, spend_labels = spend_classes(tr)  # the same classes as the 2D map and the print maps
+    tr["spend_cls"] = spend_cls
     tr_w = tr.to_crs(4326)
     tr_w["geometry"] = tr_w.geometry.simplify(0.0001, preserve_topology=True)
     feats = []
@@ -50,7 +52,7 @@ def build() -> Path:
             "type": "Feature",
             "geometry": json.loads(gpd.GeoSeries([r.geometry]).to_json())["features"][0]["geometry"],
             "properties": {
-                "geoid": r.GEOID, "name": r.NAMELSAD, "county": r.county,
+                "geoid": r.GEOID, "name": r.NAMELSAD, "county": r.county, "spend_cls": int(r.spend_cls),
                 "pop": _num(r.pop), "hh_noveh": _num(r.nocar_hh), "med_hhinc": _num(r.med_inc),
                 "dist_mi": _num(r.dist_mi, 2), "dist_class": dist_class(r.dist_mi),
                 "near_store": store_label(r.near_store), "thresh_mi": _num(r.thresh_mi, 1),
@@ -108,6 +110,7 @@ def build() -> Path:
             "stats": "outputs/summary.json (same source as the README and the 2D map)",
             "built_from": "outputs/nwa_retail_access.gpkg",
         },
+        "spend_classes": {"cuts_usd_per_sqmi": [round(c) for c in spend_cuts], "labels": spend_labels},
         "tracts": {"type": "FeatureCollection", "features": feats},
         "stores": stores,
         "candidates": cands,

@@ -774,12 +774,9 @@ def main() -> Path:
 
     # Base (Master, Design R1): residents' food-at-home spending per square mile, the market; 5 quantile classes
     tracts["geoid"] = tracts["GEOID"]
-    sqmi = tracts.to_crs("EPSG:3433").area / (5280 ** 2)
-    tracts["spend_sqmi"] = (tracts["fah_lo"] + tracts["fah_hi"]) / 2 / sqmi
-    cuts = list(tracts["spend_sqmi"].quantile([.2, .4, .6, .8]))
-    tracts["spend_cls"] = np.searchsorted(cuts, tracts["spend_sqmi"].values)
-    SPEND_LABELS = [f"Under {short_density(cuts[0])}"] + [f"{short_density(a)} to {short_density(b)}"
-                                                          for a, b in zip(cuts, cuts[1:])] + [f"{short_density(cuts[-1])} or more"]
+    full = load("tracts_access").set_index("GEOID").loc[tracts["GEOID"]]  # areas from the unsimplified shapes
+    cls, _, SPEND_LABELS = market.spend_classes(full)
+    tracts["spend_cls"] = cls
     tract_layer = folium.GeoJson(
         tracts[["geoid", "tip", "pop_html", "spend_cls", "geometry"]],
         name="Food-at-home spending per sq mi (estimate)",

@@ -77,6 +77,19 @@ SUPER_W = 2.0  # analysis.HUFF_ATTRACT["supercenter"]: the sensitivity format fo
 CHAIN_SUFFIX = re.compile(r"(?: food stores?| grocery stores?| supercenter| neighborhood market)?")
 
 
+def spend_classes(tracts):
+    """The one definition of the spending-density classes used by the print maps, the web map and the 3D view:
+    residents' food-at-home spending per sq mi (midpoint of the lo/hi estimate) over each tract's full (unsimplified)
+    area in EPSG:3433, in 5 quantile classes. Returns (class per tract, cuts, labels)."""
+    import numpy as np
+    sqmi = tracts.to_crs("EPSG:3433").area / (5280 ** 2)
+    v = ((tracts["fah_lo"] + tracts["fah_hi"]) / 2 / sqmi).values
+    cuts = [float(x) for x in np.quantile(v, [.2, .4, .6, .8])]
+    r = lambda x: f"${float(f'{x / 1e6:.2g}'):g}M" if x >= 1e6 else f"${float(f'{x / 1e3:.2g}'):g}K"
+    labels = [f"Under {r(cuts[0])}"] + [f"{r(a)} to {r(b)}" for a, b in zip(cuts, cuts[1:])] + [f"{r(cuts[-1])} or more"]
+    return np.searchsorted(cuts, v), cuts, labels
+
+
 STORE_DISPLAY = {"Whole Foods (Amazon)": "Whole Foods", "The Fresh Market": "Fresh Market"}  # QA pass 76
 
 

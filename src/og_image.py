@@ -37,25 +37,30 @@ def main() -> Path | None:
     if not (HEAD.exists() and BODY.exists()):
         print("    (Segoe UI not found; keeping the existing og image)")
         return None
-    t = json.loads((ROOT / "outputs" / "summary.json").read_text())["tracts"]
+    mk = json.loads((ROOT / "outputs" / "summary.json").read_text())["market"]
+    sig2 = lambda v: f"{float(f'{v / 1e6:.2g}'):g}"
+    tot = f"${sig2(sum(m['spend_lo'] for m in mk['sites']))}–{sig2(sum(m['spend_hi'] for m in mk['sites']))}M"
     card = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(card)
     left, text_w = 64, int(W * 0.45) - 64 - 16
 
-    head = ImageFont.truetype(str(HEAD), 60)
-    lines = wrap(d, "Grocery access in Northwest Arkansas", head, text_w)
-    assert len(lines) <= 3, lines
-    sub = ImageFont.truetype(str(BODY), 25)
+    head = ImageFont.truetype(str(HEAD), 50)
+    lines = wrap(d, "Where should the next grocery store go in Northwest Arkansas?", head, text_w)
+    assert len(lines) <= 4, lines
+    sub = ImageFont.truetype(str(BODY), 23)
     small = ImageFont.truetype(str(BODY), 19)
-    block = len(lines) * 70 + 22 + 34 + 30
+    sublines = wrap(d, f"10 sites · residents' grocery spending captured: {tot} a year (estimate)", sub, text_w)
+    block = len(lines) * 58 + 22 + len(sublines) * 32 + 34
     y = (H - block) // 2
     for ln in lines:
         d.text((left, y), ln, font=head, fill=NAVY)
-        y += 70
+        y += 58
     y += 22
-    d.text((left, y), f"{t['pop_beyond_cutoff']:,} residents beyond the USDA cutoff", font=sub, fill=GRAY2)
-    y += 40
-    d.text((left, y), "Interactive map and 10 candidate store sites", font=small, fill=GRAY2)
+    for ln in sublines:
+        d.text((left, y), ln, font=sub, fill=GRAY2)
+        y += 32
+    y += 8
+    d.text((left, y), "Interactive 2D/3D map · site and parcel screen", font=small, fill=GRAY2)
 
     # right: map 2 around the city corridor, where the candidate sites are. The window sits
     # inside the study area (all map, no white outside it) and clear of the edge city labels.

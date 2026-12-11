@@ -37,6 +37,7 @@ INK, GRAY2, HAIR = "#1D1D1F", "#6E6E73", "#D2D2D7"
 INK2 = MUTED = GRAY2
 STORE = INK
 BLUES = ["#E8F1FA", "#A8CDEF", "#4F9BDB", "#0A63B8", "#062A5C"]
+GREYS = ["#F4F4F5", "#D4D4D8", "#A1A1AA", "#71717A", "#3F3F46"]  # distance (community reach), as on the web map
 DIST_BINS = [0, 0.5, 1, 2, 5, 99]
 DIST_LABELS = ["Under 0.5", "0.5 to 1", "1 to 2", "2 to 5", "5 or more"]
 WATER, SHORE, ROAD, COUNTY = "#D9D9DE", "#AEAEB2", "#AEAEB2", "#6E6E73"
@@ -89,9 +90,9 @@ def base(L, title, subtitle):
     return fig, ax
 
 
-def context(ax, L, labels=True, county_on_dark=False):
-    # water is neutral grey, never blue: on a blue ramp blue water would read as the best class
-    L["water"].plot(ax=ax, facecolor=WATER, edgecolor=SHORE, linewidth=0.4, zorder=2)
+def context(ax, L, labels=True, county_on_dark=False, water=WATER):
+    # water is neutral grey, never blue: on a blue ramp blue water would read as a spending class
+    L["water"].plot(ax=ax, facecolor=water, edgecolor=SHORE, linewidth=0.4, zorder=2)
     L["roads"].plot(ax=ax, color=ROAD, linewidth=0.5, zorder=3)
     L["counties"].boundary.plot(ax=ax, color=COUNTY, linewidth=0.6, zorder=6)
     if labels:
@@ -231,15 +232,50 @@ def parent_handles(g):
 def spend_density(L):
     """Residents' food-at-home spending per sq mi by tract (midpoint of the lo/hi estimate), 5 quantile classes:
     the same classes as the web map's base layer."""
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    import market
     t = L["tracts_access"].copy()
-    t["spend_sqmi"] = (t["fah_lo"] + t["fah_hi"]) / 2 / (t.geometry.area / FT_PER_MI ** 2)
-    cuts = list(t["spend_sqmi"].quantile([.2, .4, .6, .8]))
-    t["cls"] = pd.cut(t["spend_sqmi"], [-1] + cuts + [float("inf")], labels=False)
-    r = lambda v: (f"\\${float(f'{v / 1e6:.2g}'):g}M" if v >= 1e6  # \$: a bare $ starts matplotlib math text
-                   else f"\\${float(f'{v / 1e3:.2g}'):g}K")
-    labels = ([f"Under {r(cuts[0])}"] + [f"{r(a)} to {r(b)}" for a, b in zip(cuts, cuts[1:])]
-              + [f"{r(cuts[-1])} or more"])
-    return t, labels
+    t["cls"], _, labels = market.spend_classes(t)
+    return t, [l.replace("$", "\\$") for l in labels]  # \$: a bare $ starts matplotlib math text
+
+
+def fan_out(ax, xs, ys, gap_pt=15.5):
+    """Print can't zoom, so pins that would cover each other move to the nearest free spot (rings of
+    growing radius, 16 angles), in rank order; returns the placed points in data units."""
+    import numpy as np
+    ax.apply_aspect()
+    T = ax.transData
+    px = gap_pt * ax.figure.dpi / 72
+    placed = []
+    for p in T.transform(np.c_[xs, ys]):
+        q = p
+        free = lambda c: all(np.hypot(*(c - o)) >= px for o in placed)
+        r = px
+        while not free(q) and r < 8 * px:
+            for k in range(16):
+                a = k * np.pi / 8 - np.pi / 2
+                c = p + r * np.array([np.cos(a), np.sin(a)])
+                if free(c):
+                    q = c
+                    break
+            r += px / 2
+        placed.append(q)
+    return T.inverted().transform(np.array(placed))
+
+
+def numbered_sites(ax, sites):
+    """Yellow numbered pins; a pin moved off a crowded spot keeps a thin navy leader to a navy dot at its true point."""
+    xs, ys = sites.geometry.x.values, sites.geometry.y.values
+    pos = fan_out(ax, xs, ys)
+    for (x, y), (px_, py_) in zip(zip(xs, ys), pos):
+        if abs(px_ - x) + abs(py_ - y) > 1:
+            ax.plot([x, px_], [y, py_], color=NAVY, lw=0.7, zorder=10, solid_capstyle="round")
+            ax.scatter([x], [y], s=9, color=NAVY, edgecolors="white", linewidths=0.4, zorder=10)
+    site_marks(ax, pos[:, 0], pos[:, 1])
+    for rank, (px_, py_) in zip(sites["rank"], pos):
+        ax.annotate(str(rank), (px_, py_), ha="center", va="center", fontsize=7 if rank < 10 else 6, color=NAVY,
+                    weight="bold", zorder=12)
 
 
 def store_handle(label="Full grocery store (OSM)*"):
@@ -301,10 +337,7 @@ def map_competition(L):
         t[t["cls"] == i].plot(ax=ax, color=c, alpha=0.45, edgecolor="white", linewidth=0.25, zorder=1)
     context(ax, L)
     g = stores_by_parent(ax, L)
-    site_marks(ax, sites.geometry.x, sites.geometry.y)
-    for _, r in sites.iterrows():
-        ax.annotate(str(r["rank"]), (r.geometry.x, r.geometry.y), ha="center", va="center",
-                    fontsize=7, color=NAVY, weight="bold", zorder=12)
+    numbered_sites(ax, sites)
     h = parent_handles(g) + [Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY,
                                     markeredgewidth=0.9, markersize=10, label="Proposed site (rank)")]
     legend(ax, h, "Today's stores", y=1.0)
@@ -346,18 +379,18 @@ def map_distance(L):
                    f"store. Outlined tracts are low access by the USDA rule (1 mile in town,\n10 in the country); hatched "
                    f"ones are also low income. Straight-line miles from where people live to the nearest of "
                    f"{s['stores']['full_grocery_stores']} mapped stores.")
-    for i, c in enumerate(BLUES):
+    for i, c in enumerate(GREYS):
         t[t["cls"] == i].plot(ax=ax, color=c, edgecolor="white", linewidth=0.3, zorder=1)
-    plt.rcParams["hatch.color"] = "white"
+    plt.rcParams["hatch.color"] = NAVY
     plt.rcParams["hatch.linewidth"] = 0.7
-    t[t["lila"]].plot(ax=ax, facecolor="none", edgecolor="white", linewidth=0, hatch="////", zorder=2)
+    t[t["lila"]].plot(ax=ax, facecolor="none", edgecolor=NAVY, linewidth=0, hatch="////", zorder=2)
     t[t["low_access"]].boundary.plot(ax=ax, color=NAVY, linewidth=1.2, zorder=4)
-    context(ax, L, county_on_dark=True)
+    context(ax, L, county_on_dark=True, water="white")  # white: grey would read as a distance class
     stores(ax, L)
-    h = [Patch(facecolor=c, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, DIST_LABELS)]
+    h = [Patch(facecolor=c, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(GREYS, DIST_LABELS)]
     h += [Patch(facecolor="none", edgecolor=NAVY, linewidth=1.2, label="Low-access tract (USDA)"),
-          Patch(facecolor=BLUES[3], edgecolor="white", hatch="////", linewidth=0, label="Also low income (USDA)"),
-          Patch(facecolor=WATER, edgecolor=SHORE, linewidth=0.4, label="Lake or reservoir"),
+          Patch(facecolor=GREYS[1], edgecolor=NAVY, hatch="////", linewidth=0, label="Also low income (USDA)"),
+          Patch(facecolor="white", edgecolor=SHORE, linewidth=0.4, label="Lake or reservoir"),
           store_handle(), Line2D([], [], color=ROAD, lw=1, label="Interstate / U.S. highway")]
     legend(ax, h, "Miles to nearest grocery store")
     key_numbers(fig, y0=0.33, items=[
@@ -367,52 +400,6 @@ def map_distance(L):
     ])
     furniture(fig, ax, L, STORE_NOTE, access=True)
     return save(fig, "04_community_reach.png")
-
-
-def map_low_access(L):
-    s = L["summary"]["tracts"]
-    t = L["tracts_access"].copy()
-    fig, ax = base(L, "Low food access, low income and households without a car",
-                   f"{s['low_access_units']} of {s['units']} tracts are low access, and {s['lila_units']} of them "
-                   f"are also low income. {s['veh_flag_units']} tracts have an estimated 100+ households without a car\n"
-                   f"more than half a mile from a store; for {s['veh_flag_units_uncertain']} of them the survey margin of "
-                   f"error spans 100 ({s['veh_flag_units'] - s['veh_flag_units_uncertain']} clear, "
-                   f"{s['veh_flag_units_uncertain']} uncertain). USDA ERS definitions.")
-    t[~t["low_access"]].plot(ax=ax, color=ACCESS_OK, edgecolor="white", linewidth=0.3, zorder=1)
-    t[t["low_access"]].plot(ax=ax, color=LOW_ACCESS, edgecolor="white", linewidth=0.3, zorder=1)
-    plt.rcParams["hatch.color"] = LILA_HATCH
-    plt.rcParams["hatch.linewidth"] = 0.8
-    t[t["lila"]].plot(ax=ax, facecolor=LOW_ACCESS, edgecolor=LILA_HATCH, linewidth=0, hatch="////", zorder=2)
-    unc = t[t["la_uncert"]]
-    if len(unc):
-        unc.plot(ax=ax, facecolor="none", edgecolor=MUTED, linestyle="--", linewidth=0.6, hatch="...", zorder=3)
-    context(ax, L)
-    stores(ax, L, size=6)
-    v = t[t["veh_flag"]].copy()
-    v["geometry"] = gpd.points_from_xy(v.pw_lon, v.pw_lat, crs="EPSG:4326").to_crs(PROJ)
-    v.loc[v["veh_flag"] & ~v["veh_uncert"]].plot(ax=ax, marker="s", color=VEH, markersize=34,
-                                                  edgecolor="white", linewidth=0.8, zorder=10)
-    v.loc[v["veh_uncert"]].plot(ax=ax, marker="s", facecolor="white", edgecolor=VEH, markersize=26,
-                                linewidth=1.0, zorder=10)
-    h = [Patch(facecolor=ACCESS_OK, edgecolor=HAIR, label="Has access"),
-         Patch(facecolor=LOW_ACCESS, edgecolor="white", label="Low access"),
-         Patch(facecolor=LOW_ACCESS, edgecolor=LILA_HATCH, hatch="////", linewidth=0, label="Low access + low income")]
-    if len(unc):
-        h.append(Patch(facecolor="white", edgecolor=MUTED, hatch="...", linestyle="--",
-                       label="Uncertain: margin of error crosses the line"))
-    h += [Line2D([], [], marker="s", ls="", markerfacecolor=VEH, markeredgecolor="white", markersize=7,
-                 label="100+ households without a car\nmore than 1/2 mi from a store"),
-          Line2D([], [], marker="s", ls="", markerfacecolor="white", markeredgecolor=VEH, markersize=6.5,
-                 label="Same, but the ACS margin of\nerror dips below 100 (uncertain)"),
-          store_handle()]
-    legend(ax, h)
-    key_numbers(fig, [
-        (f"{s['lila_units']}", f"tracts are both low access and low income\n({s['lila_pop']:,} residents)"),
-        (f"{s['nocar_hh_beyond_half_mile']:,} of {s['nocar_hh_total']:,}",
-         "households without a vehicle live more\nthan half a mile from a store"),
-    ])
-    furniture(fig, ax, L, STORE_NOTE)
-    return save(fig, "02_low_access_no_vehicle.png")
 
 
 def map_sites(L):
@@ -436,13 +423,10 @@ def map_sites(L):
     context(ax, L)
     stores(ax, L, size=6)
     sites.buffer(FT_PER_MI).boundary.plot(ax=ax, color=NAVY, linewidth=0.8, linestyle="--", zorder=7)
-    site_marks(ax, sites.geometry.x, sites.geometry.y)
-    for _, r in sites.iterrows():
-        ax.annotate(str(r["rank"]), (r.geometry.x, r.geometry.y), ha="center", va="center",
-                    fontsize=7, color=NAVY, weight="bold", zorder=12)
+    numbered_sites(ax, sites)
     h = [Patch(facecolor=c, alpha=0.72, edgecolor=HAIR, linewidth=0.4, label=l) for c, l in zip(BLUES, labels)]
     h += [Line2D([], [], marker="o", ls="", markerfacecolor=SUN, markeredgecolor=NAVY, markeredgewidth=0.9,
-                 markersize=10, label="Candidate site (rank)"),
+                 markersize=10, label="Proposed site (rank)"),
           Line2D([], [], color=NAVY, ls="--", lw=0.8, label="1 mile around each site"),
           store_handle("Existing grocery store (OSM)*")]
     legend(ax, h, "Food-at-home spending per sq mi, a year", y=0.80)
