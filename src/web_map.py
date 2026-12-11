@@ -11,6 +11,7 @@ from pathlib import Path
 
 import folium
 import geopandas as gpd
+import pandas as pd
 from branca.element import Element
 from PIL import Image
 
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data" / "processed"
 RAW = ROOT / "data" / "raw"
 DOCS = ROOT / "docs"
+OUT = ROOT / "outputs"
 LILA = "#062A5C"  # hatch color shared with print map 2
 # Screen-pixel nudges that keep city names off the candidate pins (constant at every zoom)
 LABEL_NUDGE_PX = {"Bentonville": (-58, -14), "Rogers": (42, -4), "Springdale": (-62, 2), "Bella Vista": (-30, 0)}
@@ -182,6 +184,80 @@ TIERS = {i: f"Tier {c}" for i, c in enumerate("ABCDEFGHIJ", 1)}
 MARKET_SOURCES = ("<p class='src'>Sources: BLS Consumer Expenditure Survey 2025 (Tables 1203 and 1800); ACS 5-year "
                   "2015–19 and 2020–24; Census Vintage 2025 county estimates; OSM drive network and stores. Huff "
                   "model, uncalibrated.</p>")
+
+
+# --------------------------------------------------------------------------
+# Candidate parcels (src/parcels.py): near the market leaders, a screen, not a deal
+# --------------------------------------------------------------------------
+
+PARCEL_STATUS = {"Vacant land": "Vacant land (estimate)", "Underused": "Underused (estimate)", "Improved": "Improved"}
+PARCEL_VALUE_NOTE = ("Assessor's appraised land value (county mass appraisal, {year}). Not a sale price or asking "
+                     "price. Shortlisted parcels meet size, zoning and traffic screens. This does not mean they are "
+                     "for sale, available, or suitable after a site visit.")
+PARCEL_SOURCES = ("<p class='src'>Sources: Arkansas GIS Office statewide parcels (county assessor data); Fayetteville, "
+                  "Rogers and Bentonville zoning maps; ARDOT HPMS {hy} traffic counts. Owner names and addresses "
+                  "are never downloaded.</p>")
+
+
+def parcel_label(r) -> str:
+    """One line for a pin tooltip and a screen reader."""
+    v = r["appraised_land_per_acre"]
+    val = f"appraised land ${int(v):,} an acre" if pd.notna(v) else "appraised land value not recorded"
+    return (f"Parcel P{int(r['pick'])}: {r['acres']:.1f} acres, {PARCEL_STATUS[r['status']].lower()}, "
+            f"{r['aadt_route']} about {int(sig2(r['aadt'])):,} vehicles a day, {val}")
+
+
+def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> str:
+    head = ('<section class="mkt pcl"><h4>Candidate parcels <span class="est">Screen, not a deal</span></h4>'
+            f"<p class='muted'>Within {screens['search_mi']:g} mile: commercially zoned (a commercial property class where a "
+            "city publishes no zoning map), at least "
+            f"{screens['min_acres']:g} acres alone or with adjacent parcels, and within {screens['aadt_within_ft']:.0f} "
+            f"ft of a road carrying {screens['aadt_min']:,}+ vehicles a day. Highways without driveways don't count.</p>")
+    hy = screens["hpms_year"]
+    if rows.empty:
+        b = stats.get("busiest_road_within_1mi")
+        why = (f"The busiest road within 1 mile, {b['road']}, carries about {int(sig2(b['aadt'])):,} vehicles a day "
+               f"(ARDOT {hy})." if b else "")
+        return (head + f"<p><b>No parcel passes the traffic screen.</b> {why} Of "
+                f"{stats['commercially_usable']} commercially usable parcels within 1 mile, none sits on a road "
+                f"that busy.</p>" + PARCEL_SOURCES.format(hy=hy) + "</section>")
+    items = []
+    for _, r in rows.iterrows():
+        v = r["appraised_land_per_acre"]
+        val = f"${int(v):,} an acre" if pd.notna(v) else "not recorded"
+        ids = r["parcel_ids"].split(" + ")
+        size = (f"{r['acres']:.1f} acres" if len(ids) == 1 else
+                f"{r['acres']:.1f} acres, {len(ids)} adjacent parcels")
+        idtxt = (f"Parcel {ids[0]}" if len(ids) == 1 else "Parcels " + ", ".join(ids))
+        items.append(
+            f'<li><button type="button" data-p="{int(r["pick"])}" aria-label="{html.escape(parcel_label(r))}">'
+            f'<span class="pchip">P{int(r["pick"])}</span><span class="txt"><b>{size} &middot; '
+            f'{r["format_fit"]}</b><small>{PARCEL_STATUS[r["status"]]} &middot; {html.escape(r["aadt_route"])}, '
+            f'about {int(sig2(r["aadt"])):,} vehicles a day</small><small>Appraised land value {val} &middot; '
+            f'{html.escape(r["zoning_or_class"])}</small><small class="pid">{idtxt}</small></span></button></li>')
+    n_more = stats["candidates"] - len(rows)
+    more = f" {n_more} more pass the screens and are in the data file." if n_more > 0 else ""
+    year = int(rows["appraisal_year"].max())
+    return (head + f"<p class='muted'>Ordered by traffic, then vacant or underused land first, then lower appraised "
+            f"land value. Size fit is by acreage only (estimate).{more}</p>"
+            f'<ol class="plist">{"".join(items)}</ol>'
+            f"<p class='muted'>{PARCEL_VALUE_NOTE.format(year=year)}</p>" + PARCEL_SOURCES.format(hy=hy) + "</section>")
+
+
+def parcel_parts(s: dict) -> dict:
+    """{site rank: (card html, pins)} for the searched sites."""
+    pc = s.get("parcels")
+    f = OUT / "candidate_parcels.csv"
+    if not pc or not f.exists():
+        return {}
+    df = pd.read_csv(f)
+    out = {}
+    for rank in pc["sites_searched"]:
+        rows = df[df["site"] == rank].sort_values("pick")
+        pins = [{"p": int(r["pick"]), "lat": r["lat"], "lon": r["lon"], "t": html.escape(parcel_label(r))}
+                for _, r in rows.iterrows()]
+        out[rank] = (parcel_card(rank, rows, pc["by_site"][str(rank)], pc["screens"]), pins)
+    return out
 
 
 def market_item(m: dict) -> str:
@@ -451,6 +527,11 @@ def main() -> Path:
             mr = mp["by_rank"][j["rank"]]  # (m is the folium map)
             j.update({"m": mr["market_rank"], "spend": mr["spend_text"], "both": mr["both"],
                       "card": j["card"] + market_card(mr, mp["n"])})
+        for rank, (pcard, pins) in parcel_parts(s).items():
+            j = site_js[rank - 1]
+            j["card"] += pcard
+            if pins:
+                j["parcels"] = pins
 
     for _, r in places.iterrows():
         p = r.geometry.representative_point()

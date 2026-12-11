@@ -1,0 +1,92 @@
+"""Candidate parcels (src/parcels.py): privacy rules, the screens, and the value label (MARKET_LENS.md P2)."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+S = json.loads((ROOT / "outputs" / "summary.json").read_text())
+PC = S.get("parcels")
+CSV = ROOT / "outputs" / "candidate_parcels.csv"
+PAGE = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+pytestmark = pytest.mark.skipif(PC is None or not CSV.exists(), reason="parcel shortlist not built")
+COLS = ["site", "pick", "parcel_ids", "county", "parcels", "acres", "format_fit", "zoning_or_class", "basis", "aadt",
+        "aadt_route", "aadt_year", "status", "appraised_land_per_acre", "appraisal_year", "lat", "lon"]
+
+
+def sites_js():
+    return json.loads(re.search(r"SITES = (\[.*?\]), HAS3D", PAGE, re.S).group(1))
+
+
+def test_no_personal_fields_requested_or_written():
+    import parcels
+    asked = parcels.PARCEL_FIELDS.split(",")
+    assert not [f for f in asked if re.search(r"own|name|adr|addr|lgl|subdiv", f, re.I)], asked
+    df = pd.read_csv(CSV)
+    assert list(df.columns) == COLS
+    for f in (ROOT / "data" / "raw" / "parcels").glob("*_parcels.geojson"):
+        props = json.loads(f.read_text())["features"][0]["properties"] if f.stat().st_size > 200 else {}
+        assert not [k for k in props if re.search(r"own|name|adr|addr", k, re.I)], f.name
+
+
+def test_raw_parcels_never_committed():
+    assert "data/raw/parcels/" in (ROOT / ".gitignore").read_text()
+    tracked = subprocess.run(["git", "ls-files", "data/raw/parcels"], cwd=ROOT, capture_output=True, text=True).stdout
+    assert tracked.strip() == ""
+
+
+def test_shortlist_passes_every_screen():
+    df = pd.read_csv(CSV)
+    sc = PC["screens"]
+    assert (df["acres"] >= sc["min_acres"]).all()
+    assert (df["aadt"] >= sc["aadt_min"]).all()
+    assert df["basis"].isin(["zoning", "property class"]).all()
+    assert (df.loc[df["basis"] == "property class", "zoning_or_class"].str.contains("property class, not zoning")).all()
+    for site, g in df.groupby("site"):
+        assert list(g["pick"]) == list(range(1, len(g) + 1)) and len(g) <= 10
+        # rank rule: traffic high to low, then vacant / underused / improved
+        key = list(zip(-g["aadt"], g["status"].map({"Vacant land": 0, "Underused": 1, "Improved": 2})))
+        assert key == sorted(key), site
+        assert PC["by_site"][str(site)]["shortlisted"] == len(g)
+
+
+def test_values_two_significant_figures_and_assessment_ratio():
+    v = pd.read_csv(CSV)["appraised_land_per_acre"].dropna().astype(int)
+    for x in v:
+        digits = str(x).rstrip("0")
+        assert len(digits) <= 2, x
+    # Arkansas assesses at 20% of appraised value: confirms which field is the appraisal
+    assert PC["assessed_to_appraised_median"] == pytest.approx(0.2, abs=0.005)
+
+
+def test_page_cards_carry_the_label_and_pins():
+    df = pd.read_csv(CSV)
+    js = {s["rank"]: s for s in sites_js()}
+    for rank in PC["sites_searched"]:
+        card = js[rank]["card"]
+        assert "Candidate parcels" in card and "Screen, not a deal" in card
+        rows = df[df["site"] == rank]
+        if len(rows):
+            assert "Assessor&#x27;s appraised land value" in card or "Assessor's appraised land value" in card
+            assert "Not a sale price or asking price" in card
+            assert "does not mean they are for sale, available, or suitable after a site visit" in card
+            assert len(js[rank]["parcels"]) == len(rows)
+            for pid in rows["parcel_ids"]:
+                assert pid.split(" + ")[0] in card
+        else:
+            assert "No parcel passes the traffic screen" in card and "parcels" not in js[rank]
+    for rank, s in js.items():
+        if rank not in PC["sites_searched"]:
+            assert "Candidate parcels" not in s["card"] and "parcels" not in s
+    assert "Owner names and addresses" in PAGE
+
+
+def test_readme_describes_the_shortlist():
+    assert "Candidate parcels" in README and "not a price" in README
+    assert "data/raw/parcels" in README

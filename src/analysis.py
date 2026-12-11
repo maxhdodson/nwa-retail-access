@@ -502,6 +502,14 @@ def run() -> dict:
                 "draw_top_parent", "draw_top_parent_share", "both"]
         pd.DataFrame(summary["market"]["sites"])[cols].to_csv(OUT / "market_sites.csv", index=False,
                                                               lineterminator="\n")
+        # candidate parcels near the market leaders: Tier A plus any site strong on both lenses
+        import parcels
+        pick = [m["access_rank"] for m in summary["market"]["sites"] if m["tier"] == 1 or m["both"]]
+        searched = sites[sites["rank"].isin(pick)][["rank", "lat", "lon", "place"]].sort_values("rank")
+        try:
+            summary["parcels"] = parcels.run(searched)
+        except RuntimeError as e:  # a parcel server is down: keep the rest of the build
+            print(f"PARCELS SKIPPED: {e}")
     summary["site_selection"]["method"] = ("Greedy heuristic for the maximal covering location problem "
                                            "(Church & ReVelle 1974), need-weighted")
     summary["site_selection"]["equity_comparison"] = equity_comparison(sites, sites_popnly, bgs)

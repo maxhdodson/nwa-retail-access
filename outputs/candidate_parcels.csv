@@ -1,0 +1,21 @@
+site,pick,parcel_ids,county,parcels,acres,format_fit,zoning_or_class,basis,aadt,aadt_route,aadt_year,status,appraised_land_per_acre,appraisal_year,lat,lon
+3,1,815-30656-000,Washington,1,3.56,Small-format size,"Class CI (property class, not zoning)",property class,23565,AR 265,2025,Improved,73000,2026,36.14947,-94.12081
+3,2,815-36112-000,Washington,1,3.05,Small-format size,"Class CV (property class, not zoning)",property class,21777,AR 265,2025,Vacant land,83000,2026,36.15556,-94.11655
+3,3,815-28649-101,Washington,1,4.7,Small-format size,"Class CV (property class, not zoning)",property class,21777,AR 265,2025,Vacant land,86000,2026,36.16272,-94.12054
+3,4,815-28649-213,Washington,1,12.37,Neighborhood-market size,"Class CI (property class, not zoning)",property class,21777,AR 265,2025,Improved,47000,2026,36.15897,-94.11689
+3,5,815-28649-332,Washington,1,11.03,Neighborhood-market size,"Class CI (property class, not zoning)",property class,21777,AR 265,2025,Improved,58000,2026,36.15515,-94.12016
+3,6,815-30637-002,Washington,1,6.08,Neighborhood-market size,"Class CI (property class, not zoning)",property class,21777,AR 265,2025,Improved,66000,2026,36.15142,-94.11625
+3,7,815-28649-211,Washington,1,6.16,Neighborhood-market size,"Class CI (property class, not zoning)",property class,21777,AR 265,2025,Improved,70000,2026,36.15652,-94.11672
+3,8,815-28649-220,Washington,1,3.2,Small-format size,"Class CI (property class, not zoning)",property class,21777,AR 265,2025,Improved,140000,2026,36.1575,-94.11954
+3,9,815-28649-111 + 815-28649-214 + 815-28649-217,Washington,3,3.67,Small-format size,"Class CI (property class, not zoning)",property class,21777,AR 265,2025,Improved,160000,2026,36.15874,-94.1184
+3,10,815-28649-209 + 815-28649-212 + 815-36111-000,Washington,3,4.22,Small-format size,"Class CV (property class, not zoning)",property class,21777,AR 265,2025,Improved,260000,2026,36.15614,-94.11794
+5,1,815-38204-000,Washington,1,9.54,Neighborhood-market size,"Class CV (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Vacant land,210000,2026,36.19082,-94.17733
+5,2,815-29807-024 + 815-33984-000 + 815-33987-000,Washington,3,5.91,Neighborhood-market size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,130000,2026,36.19229,-94.1648
+5,3,815-29792-001,Washington,1,4.68,Small-format size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,130000,2026,36.19488,-94.17691
+5,4,815-29816-040 + 815-33362-000 + 815-33363-000 + 815-33364-000 + 815-33365-000,Washington,5,4.24,Small-format size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,200000,2026,36.19378,-94.17338
+5,5,815-29793-000,Washington,1,4.89,Small-format size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,260000,2026,36.19494,-94.17799
+5,6,815-20658-000 + 815-29816-010 + 815-29816-022 + 815-33366-000 + 815-33366-010,Washington,5,3.24,Small-format size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,270000,2026,36.19386,-94.17211
+5,7,815-29800-010,Washington,1,3.38,Small-format size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,320000,2026,36.19253,-94.17518
+5,8,815-29791-093 + 815-29791-094 + 815-39742-000 + 815-39743-000,Washington,4,5.44,Neighborhood-market size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,420000,2026,36.19395,-94.17574
+5,9,815-29800-201,Washington,1,2.61,Small-format size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,600000,2026,36.19289,-94.18395
+5,10,815-29800-020 + 815-38203-000 + 815-38203-001,Washington,3,3.2,Small-format size,"Class CI (property class, not zoning)",property class,35265,Elm Springs Rd,2025,Improved,770000,2026,36.19255,-94.17668

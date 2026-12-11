@@ -12,3 +12,6 @@ helpers/
 # 3D build cache
 scripts/3d/.cache/
 data/raw/osm/.osmnx_cache/
+
+# Raw parcel, zoning and traffic downloads: re-fetched by the build, never committed
+data/raw/parcels/

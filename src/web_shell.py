@@ -176,6 +176,23 @@ CSS = """
       .mkt h4{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font:600 14px/1.3 var(--text)}
       .mkt .est{font:600 10.5px/1 var(--text);color:var(--gray2);border:1px solid #D2D2D7;border-radius:6px;padding:3px 6px}
       .mkt h5{margin:12px 0 4px;font:600 12.5px/1.3 var(--text)}
+      .pcl{margin-top:14px;padding-top:10px;border-top:1px solid var(--hair)}
+      .plist{list-style:none;margin:6px -16px;padding:0}
+      .plist li + li button{border-top:1px solid var(--hair)}
+      .plist button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:10px 16px;border:0;
+                    background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+      .plist button:hover,.plist button.hov{background:var(--fill)}
+      .plist button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+      .plist .txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+      .plist b{font-weight:600;color:var(--navy)} .plist small{font-size:12px;color:var(--gray2)}
+      .plist small.pid{font-size:11px;overflow-wrap:anywhere}
+      .pchip,.parcel-pin{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+                         min-width:26px;height:20px;padding:0 4px;border-radius:4px;background:#fff;color:var(--navy);
+                         border:2px solid var(--navy);font:700 11px/1 var(--text)}
+      .parcel-pin{box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+      .parcel-icon.hov .parcel-pin{transform:scale(1.2);background:var(--navy);color:#fff}
+      /* zoomed out, the labels would pile up: small squares until zoom 15 (the tooltip still names each) */
+      #mapwrap.pz-lo .parcel-pin{min-width:12px;width:12px;height:12px;padding:0;font-size:0;border-radius:3px}
       .draw div{display:grid;grid-template-columns:minmax(0,1fr) 72px 34px;gap:8px;align-items:center;font-size:12px;
                 min-height:22px}
       .draw .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -312,6 +329,27 @@ JS = r"""
           .addTo(siteLayer);
       });
       __LC__.addOverlay(siteLayer, 'Top 10 candidate sites');
+      // candidate parcels: the selected site's shortlist, shown in the market lens only
+      var parcelLayer = L.layerGroup().addTo(map), ppins = {};
+      function prow(p) { return card.querySelector('.plist button[data-p="' + p + '"]'); }
+      function drawParcels() {
+        parcelLayer.clearLayers(); ppins = {};
+        var s = sel && sel.type === 'site' ? site(sel.rank) : null;
+        if (lens !== 'market' || !s || !s.parcels) return;
+        s.parcels.forEach(function (q) {
+          ppins[q.p] = L.marker([q.lat, q.lon], {
+              icon: L.divIcon({html: '<div class="parcel-pin">P' + q.p + '</div>', iconSize: [30, 20], iconAnchor: [15, 10],
+                               className: 'parcel-icon'}), zIndexOffset: -100, keyboard: false})
+            .bindTooltip(q.t)
+            .on('click', function (e) { L.DomEvent.stopPropagation(e); var b = prow(q.p); if (b) { b.focus(); b.scrollIntoView({block: 'nearest'}); } })
+            .on('mouseover', function () { var b = prow(q.p); if (b) b.classList.add('hov'); })
+            .on('mouseout', function () { var b = prow(q.p); if (b) b.classList.remove('hov'); })
+            .addTo(parcelLayer);
+        });
+      }
+      function pzoom() { wrap.classList.toggle('pz-lo', map.getZoom() < 15); }
+      map.on('zoomend', pzoom); pzoom();
+      function hovParcel(p, on) { var m = ppins[p], e = m && m.getElement(); if (e) e.classList.toggle('hov', on); }
 
       // ---- tracts: a click opens the shared details view instead of a map popup
       var byGeoid = {};
@@ -362,6 +400,7 @@ JS = r"""
         });
         if (hiTract) { tracts.resetStyle(hiTract); hiTract = null; }
         if (sel && sel.type === 'tract') { hiTract = byGeoid[sel.geoid]; hiTract.setStyle(HI); }
+        drawParcels();
         scroller.querySelectorAll('.sites button, .scatter .pt').forEach(function (b) {
           var on = !!sel && sel.type === 'site' && sel.rank == b.dataset.rank;
           if (b.tagName === 'BUTTON') b.setAttribute('aria-current', String(on)); else b.classList.toggle('sel', on);
@@ -370,6 +409,18 @@ JS = r"""
       function showDetail() {
         if (sel) {
           card.innerHTML = sel.type === 'site' ? site(sel.rank).card : byGeoid[sel.geoid].feature.properties.pop_html;
+          card.querySelectorAll('.plist button').forEach(function (b) {
+            var p = +b.dataset.p;
+            b.addEventListener('mouseenter', function () { hovParcel(p, true); });
+            b.addEventListener('mouseleave', function () { hovParcel(p, false); });
+            b.addEventListener('click', function () {  // zoom to the parcel in the open part of the map
+              var q = site(sel.rank).parcels[p - 1], i = inset(), z = Math.max(map.getZoom(), 16);
+              if (view === '3d') return;
+              var to = map.unproject(map.project([q.lat, q.lon], z).subtract([i.left / 2, (i.top - i.bottom) / 2]), z);
+              if (reduced) map.setView(to, z, {animate: false}); else map.flyTo(to, z, {duration: .6});
+              hovParcel(p, true); setTimeout(function () { hovParcel(p, false); }, 1200);
+            });
+          });
           detail.querySelector('.back').textContent = sel.type === 'site' ? 'Sites' : 'Back';
           if (sel.type === 'site') tab = 'sites';
           side.classList.remove('collapsed'); collapseBtn.setAttribute('aria-expanded', 'true');
@@ -422,7 +473,7 @@ JS = r"""
         if (!lensBtns.length || (k !== 'access' && k !== 'market')) return;
         lens = k; wrap.dataset.lens = k;
         lensBtns.forEach(function (b) { var on = b.dataset.lens === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-        dimPins();
+        dimPins(); drawParcels();
         if (h3 && h3.setLens) h3.setLens(k, LENSRANK);  // 3D tip and label text only; pins keep the site number
         syncUrl();
       }
