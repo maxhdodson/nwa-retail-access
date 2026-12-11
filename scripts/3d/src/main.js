@@ -388,10 +388,11 @@ export async function mount(container, opts = {}) {
       if (L < 2 || dy > 0) { dx = 0; dy = -1; L = 0; } else { dx /= L; dy /= L; }   // looking straight down: the stem points up the screen
       const edge = Math.max(0, (pf[0] - p0[0]) * dx + (pf[1] - p0[1]) * dy) + 1;
       let top = Math.max(L, edge + MIN);
-      const clash = (t) => placed.some((q) => Math.hypot(q[0] - (p0[0] + dx * (t + CHIP)), q[1] - (p0[1] + dy * (t + CHIP))) < GAP);
+      const me = S.ringSel === i ? 6 : 0;   // the selected chip wears a 5 px ring: keep the others clear of it
+      const clash = (t) => placed.some((q) => Math.hypot(q[0] - (p0[0] + dx * (t + CHIP)), q[1] - (p0[1] + dy * (t + CHIP))) < GAP + me + q[2]);
       for (let n = 0; n < 40 && clash(top); n++) top += 4;   // climb the stem, up to 160 px
       const sx = p0[0] + dx * edge, sy = p0[1] + dy * edge, cx = p0[0] + dx * (top + CHIP), cy = p0[1] + dy * (top + CHIP);
-      placed.push([cx, cy]); stems.push([sx, sy, cx, cy]);
+      placed.push([cx, cy, me]); stems.push([sx, sy, cx, cy]);
       const a = Math.min(1, o * 1.5);
       e.style.opacity = a; e.tabIndex = 0; e.style.pointerEvents = ''; lit.push([cx, cy]);
       e.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) translate(-50%,-50%)`;
