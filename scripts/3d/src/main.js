@@ -548,7 +548,7 @@ export async function mount(container, opts = {}) {
   let intro = false;
   function stopAuto() {
     if (intro) { intro = false; S.fade = 1; }
-    playing = false; camAnim = null; frameAfterFly = false;
+    playing = false; camAnim = null; frameAfterFly = false; stopFraming();
     for (const q of candQueue) if (!q.done) { q.done = true; tween('cand' + q.i, 1, 0.3); }
     syncArcs();
     if (meter && meter.start && !meter.done) meter.interrupted = true;
@@ -581,7 +581,19 @@ export async function mount(container, opts = {}) {
   }
   // keep the world point `a` under screen point (cx, cy)
   // phones: a selected site or project that lands under the page's bottom sheet (or the top controls) slides into the free band
+  // the page may still be raising its sheet (it opens the card on selection): check again as it settles, for 1.5 s
+  let frameTimers = [], frameUntil = 0;
   function frameSel() {
+    frameNow();
+    if (!small()) return;
+    frameTimers.forEach(clearTimeout);
+    frameTimers = [300, 700, 1500].map((ms) => setTimeout(() => { if (!camAnim && !drag) frameNow(); }, ms));
+    frameUntil = performance.now() + 1500;
+  }
+  function stopFraming() { frameTimers.forEach(clearTimeout); frameTimers = []; frameUntil = 0; }
+  on(document, 'transitionend', () => { if (performance.now() < frameUntil && !camAnim && !drag) frameNow(); });
+  cleanups.push(stopFraming);
+  function frameNow() {
     if (!sel || !small() || sel.type === 'tract') return;
     let x, y, z;
     if (sel.type === 'site') { const i = byRank.get(+sel.rank); if (i == null) return; const c = cands[i]; x = c.x; y = c.y; z = scene.surfaceAt(c.tract || 0, x, y); }
