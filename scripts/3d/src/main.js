@@ -4,7 +4,7 @@
 //   opts: { view:{lat,lon,zoom}, selected, onSelect(sel), onStruggle(), reducedMotion, intro }
 //   sel:  { type:'site', rank } | { type:'tract', geoid } | null
 //   handle: select(sel), flyTo(sel, inset), setView(view), getView(), pause(), resume(), destroy(),
-//           startTour(), setLens(lens, ranks), legendHTML (fires 'legendchange' on the container), helpItems
+//           startTour(), setLens(lens, ranks) (tip and label text only), legendHTML (fires 'legendchange' on the container), helpItems
 //   inset: {left, top, bottom} px of the container covered by the page's panel; targets are framed in the rest
 //   mount() resolves after the first 3D frame; it rejects with Error('webgl') when there is no
 //   usable WebGL2 (none, or a software renderer), so the shell can stay in 2D.
@@ -279,13 +279,16 @@ export async function mount(container, opts = {}) {
   // ---------------- labels (HTML: crisp, no font tiles)
   const labelHost = $('labels');
   const cityEls = doc.cities.map((c) => { const e = document.createElement('div'); e.className = 'city'; e.textContent = c.name; labelHost.appendChild(e); return { e, c }; });
-  // lens: 'access' shows each site's access rank; 'market' shows ranks[accessRank]. Selection stays keyed by access rank.
+  // lens: pins always show the site number (= access rank). In 'market' the tip and label add both ranks,
+  // "Site 9 · Market M2 · Access A9", matching the page's rows and card (Design M6.1, N6.5).
   let lens = 'access', lensRanks = null;
-  const shownRank = (c) => (lens === 'market' && lensRanks && lensRanks[c.rank] != null ? lensRanks[c.rank] : c.rank);
+  const siteLine = (c) => {
+    const m = lens === 'market' && lensRanks ? lensRanks[c.rank] : null;
+    return m != null ? `Site ${c.rank} · Market M${m} · Access A${c.rank}` : `Proposed site ${c.rank}`;
+  };
   function pinText(b, c) {
-    const r = shownRank(c);
-    b.textContent = r;
-    b.setAttribute('aria-label', lens === 'market' && r !== c.rank ? `Proposed site, market rank ${r} (access rank ${c.rank}): ${c.area}` : `Proposed site ${c.rank}: ${c.area}`);
+    b.textContent = c.rank;
+    b.setAttribute('aria-label', `${siteLine(c)}: ${c.area}`);
   }
   const candEls = cands.map((c, i) => {
     const b = document.createElement('button');
@@ -555,7 +558,7 @@ export async function mount(container, opts = {}) {
     S.hover = id > 0 && id < 200 ? id : -1;
     canvas.style.cursor = id > 0 ? 'pointer' : '';
     let html = '';
-    if (id >= 200 && id < 210) { const c = cands[id - 200]; html = lens === 'market' && shownRank(c) !== c.rank ? `<b>Market rank ${shownRank(c)}</b>Access rank ${c.rank} · ${c.area}` : `<b>Proposed site ${c.rank}</b>${c.area}`; }
+    if (id >= 200 && id < 210) { const c = cands[id - 200]; html = `<b>${siteLine(c)}</b>${c.area}`; }
     else if (id > 0) { const t = byId.get(id); if (t) html = `<b>Tract ${t.name}</b>${fmt.mi(t.dist_mi)} to the nearest grocery store`; }
     if (html && !pointer.down) {
       tip.innerHTML = html; tip.hidden = false;
