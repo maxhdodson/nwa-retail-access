@@ -541,7 +541,10 @@ JS = r"""
         var was = detent;
         sel = valid(s); mark(); showDetail(); syncUrl();
         // a tap in 3D framed the site for the old sheet; if the sheet just rose, frame it again for the new one
-        if (h3 && o.from3d && sel && view === '3d' && detent !== was && h3.flyTo) h3.flyTo(sel, inset());
+        // (next tick: the module's own click handler moves its camera after onSelect returns, by pointer or keyboard)
+        if (h3 && o.from3d && sel && view === '3d' && detent !== was && h3.flyTo) {
+          var s0 = sel; setTimeout(function () { if (sel === s0 && view === '3d') h3.flyTo(s0, inset()); }, 0);
+        }
         if (h3 && !o.from3d) { if (sel && sel.type === 'pipe') h3.select(h3.setPipeline ? sel : null); else if (sel && o.fly) h3.flyTo(sel, inset()); else h3.select(sel); }
         if (sel && o.fly && view === '2d') fly2d(sel, o.instant);
       }
