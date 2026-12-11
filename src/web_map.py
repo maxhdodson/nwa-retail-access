@@ -894,6 +894,7 @@ def main() -> Path:
         intro = f'<div class="only-access">{intro}</div><div class="only-market">{mp["intro"]}</div>'
     shell = web_shell.panel_html(kpis=kpis, intro=intro, site_items=site_items, legend=legend, switch=has3d,
                                  title=TITLE if mp else "Grocery access in Northwest Arkansas",
+                                 n_sites=len(sites),
                                  market_items=mp["items"] if mp else "",
                                  footer=f"Together the {len(sites)} sites reach {ss['top10_pop_served']:,} residents")
     page = f"""

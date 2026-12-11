@@ -156,7 +156,13 @@ CSS = """
         .panel.side.dragging{transition:none}
         /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen (Max, iPhone) */
         #mapwrap.sheet-min .panel.side{overflow:hidden}
-        #mapwrap.sheet-min .side-head h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+        /* the collapsed bar is a real control (Design M11.1): "10 proposed sites" + chevron; the title returns at peek */
+        .minbar{display:none}
+        #mapwrap.sheet-min .side-head h1,#mapwrap.sheet-min .side-head .lens{display:none}
+        #mapwrap.sheet-min .minbar{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:0;border:0;
+          background:none;font:600 15px/1.2 var(--text);color:var(--navy);cursor:pointer;text-align:left}
+        #mapwrap.sheet-min .minbar .up{width:8px;height:8px;border:solid var(--navy);border-width:2px 0 0 2px;
+          transform:rotate(45deg);margin-top:4px}
         @media (prefers-reduced-motion: reduce){.panel.side{transition:none}}
         .grab{display:block;flex:none;height:22px;margin:0 -16px;cursor:grab;touch-action:none;position:relative}
         .grab::before{content:"";position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;
@@ -265,7 +271,7 @@ CSS = """
 
 
 def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: str, switch: bool,
-               market_items: str = "", title: str = "Grocery access in Northwest Arkansas") -> str:
+               market_items: str = "", title: str = "Grocery access in Northwest Arkansas", n_sites: int = 10) -> str:
     """The map area: 3D container, switch, shared panel, help, toast. Leaflet's map div is moved in by the JS."""
     seg = ('<div class="seg" role="radiogroup" aria-label="Map view" data-view="2d"><span class="thumb"></span>'
            '<button type="button" role="radio" aria-checked="true" data-view="2d">2D</button>'
@@ -289,7 +295,8 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
       {seg}
       <section class="panel side" id="side" aria-label="About this map">
         <div class="grab" aria-hidden="true"></div>
-        <div class="side-head"><h1>{title}</h1>
+        <div class="side-head"><h1>{title}</h1><button type="button" class="minbar" aria-expanded="false"
+          aria-label="Show the panel">{n_sites} proposed sites<span class="up" aria-hidden="true"></span></button>
           <button type="button" class="collapse" aria-expanded="true" aria-label="Collapse the panel"></button>{lens}</div>
         <div class="scroll">
           {kpis}
@@ -617,6 +624,11 @@ JS = r"""
       });
       function peekH() { return $('.grab').offsetHeight + $('.side-head').offsetHeight + $('.tabs').offsetHeight + 18; }
       function minH() { return $('.grab').offsetHeight + 28; }  // grabber + one title line
+      var minBtn = $('.minbar');
+      minBtn.addEventListener('click', function () {  // keyboard (Enter/Space); a pointer tap is handled by the drag code
+        if (detent !== 'min') return;
+        setDetent('peek'); var t = $('.tabs [aria-selected=true]'); if (t) t.focus();
+      });
       var DETENTS = ['min', 'peek', 'half', 'full'], low = function (d) { return d === 'min' || d === 'peek'; };
       function detentH(d) {
         var h = wrap.clientHeight;
@@ -626,6 +638,7 @@ JS = r"""
         detent = d;
         wrap.classList.toggle('sheet-up', sheetMq.matches && !low(d));  // map controls step aside
         wrap.classList.toggle('sheet-min', sheetMq.matches && d === 'min');
+        minBtn.setAttribute('aria-expanded', String(!(sheetMq.matches && d === 'min')));
         // the 3D module reads --peek for its bottom controls: at 'min' they drop to just above the bar
         wrap.style.setProperty('--peek', sheetMq.matches ? Math.round(d === 'min' ? minH() : peekH()) + 'px' : '0px');
         v3.style.setProperty('--n3d-bottom', (sheetMq.matches ? (d === 'min' ? minH() : peekH()) + 8 : 18) + 'px');
@@ -635,7 +648,7 @@ JS = r"""
       (function drag() {
         var y0 = 0, h0 = 0, moved = false, on = false;
         function down(e) {
-          if (!sheetMq.matches || e.target.closest('button:not(.collapse)')) return;
+          if (!sheetMq.matches || e.target.closest('button:not(.collapse):not(.minbar)')) return;
           on = true; moved = false; y0 = e.clientY; h0 = side.offsetHeight; side.classList.add('dragging');
           e.currentTarget.setPointerCapture(e.pointerId);
         }

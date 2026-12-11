@@ -69,7 +69,8 @@ def test_phone_sheet_collapses_below_peek():
     grabber or header; a tap raises it; the 3D module follows --peek; reduced motion turns the slide off."""
     page = (Path(__file__).resolve().parents[1] / "docs" / "index.html").read_text(encoding="utf-8")
     assert "DETENTS = ['min', 'peek', 'half', 'full']" in page
-    assert "#mapwrap.sheet-min .side-head h1{white-space:nowrap" in page
+    assert re.search(r'<button type="button" class="minbar" aria-expanded="false"\s+aria-label="Show the panel">10 proposed sites', page)
+    assert "minBtn.setAttribute('aria-expanded'" in page and "#mapwrap.sheet-min .minbar{display:flex" in page
     assert "d === 'min' ? minH() : peekH()" in page  # --peek follows the collapsed bar
     assert "@media (prefers-reduced-motion: reduce){.panel.side{transition:none}}" in page
     assert "[$('.grab'), $('.side-head')].forEach" in page  # drag handles only
