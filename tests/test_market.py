@@ -148,6 +148,9 @@ def test_cannibalization_on_page_and_readme():
         assert "Cannibalization, if an existing chain ran it" in card
         assert "not money a store would take in" in card and "Don't add these across sites" in card
         assert "likely understates" in card and "beyond the USDA grocery-access cutoff" in card
+        wh = m["cannibalization"]["Walmart Inc."]["warehouse"]
+        w0, w1 = round(wh[0] * 100), round(wh[1] * 100)
+        assert f"the rest, {f'{w0}–{w1}%' if w0 != w1 else f'{w0}%'}, comes from its membership warehouse clubs" in card
         own = m["cannibalization"]["Walmart Inc."]["own"]
         a, b = round(own[0] * 100), round(own[1] * 100)
         assert (f"{a}–{b}%" if a != b else f"{a}%") in card
