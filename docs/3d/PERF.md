@@ -9,7 +9,7 @@ Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA
 
 | Budget | Target | Measured | By |
 |---|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **211 KB** (215,798 B by gzip of the files after the phone round; 217,029 B on the wire in puppeteer). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the earlier v2 files agreed within 0.1% |
+| First load, compressed, no basemap | ≤ 2.5 MB | **214 KB**: the 3D chunk the page loads on the first switch to 3D (214,027 B by gzip, after the ground-rings, key and pipeline round; 215,798 B for the standalone page after the phone round). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the earlier v2 files agreed within 0.1% |
 | Interactive, mid phone on 4G | < 3 s | **FAILED on a real phone: 4.86 s** to the first 3D frame on Max's iPhone (before the phone round, see below). Simulated: 1.56 s (puppeteer, 4× CPU, 1.6 Mbps / 150 ms), which missed the phone's real cost. **After the phone round: not yet re-measured on a phone** | Max (iPhone); gis-3d (simulated) |
 | Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.5 ms** median (1440×900, MSAA 4×), 1.0 ms at 2880×1800 | gis-3d |
 | Mid-phone frame rate | ≥ 30 fps | **30 fps on Max's iPhone** (orbit median 33 ms, p95 35 ms) at 603×1071 px, DPR 3, the governor at 50% resolution, mid tier. Meets the target, but only at half resolution | Max (iPhone, `?perf=1`) |
