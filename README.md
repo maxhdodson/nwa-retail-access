@@ -4,9 +4,9 @@ A spatial analysis of how far people in Benton and Washington counties live from
 
 > **In short:** 154,627 people in Benton and Washington counties (27.6%) live farther from a full grocery store than the USDA cutoff, and 300,578 (53.6%) do when distance is measured along roads. The gap is not where people expect it: it sits in fast-growing suburban edges, not in poor or rural areas. Ten well-placed stores would bring 76,477 of those residents within a mile, and the need is sharpest in five Springdale tracts that are both low access and low income.
 >
-> [Interactive map](docs/index.html) · [3D view](docs/3d/index.html) · [Method](#method) · [Limits](#limits)
+> [Interactive map](https://maxhdodson.github.io/nwa-retail-access/) · [3D view](https://maxhdodson.github.io/nwa-retail-access/3d/) · [Method](#method) · [Limits](#limits)
 
-**Interactive map:** [`docs/index.html`](docs/index.html) (hosted on GitHub Pages once published)
+**Interactive map:** [https://maxhdodson.github.io/nwa-retail-access/](https://maxhdodson.github.io/nwa-retail-access/) · **3D view:** [https://maxhdodson.github.io/nwa-retail-access/3d/](https://maxhdodson.github.io/nwa-retail-access/3d/) (source: [`docs/index.html`](docs/index.html), [`docs/3d/`](docs/3d/))
 
 ![Interactive map](docs/webmap-preview.jpg)
 
