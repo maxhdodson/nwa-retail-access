@@ -438,20 +438,15 @@ mx3 = float(np.nanmax((vals.fah_lo + vals.fah_hi).values) / 2) if has3 else 1.0 
 has3d = has3 and "ALAND" in vals and vals.ALAND.notna().all() and (vals.ALAND > 0).all()
 dens = ((vals.fah_lo + vals.fah_hi) / 2 / (vals.ALAND / 2589988.11)) if has3d else None
 mx3d = float(np.nanmax(dens.values)) if has3d else 1.0
-# colour: the 2D base map's classes, food-at-home spending per sq mi in 5 quantile classes, computed as
-# src/web_map.py does (its simplified tracts, area in EPSG:3433), so a tract is the same blue in both views
+# colour: the spending classes as the analysis defines them (spend_classes in the export: full tract areas in
+# EPSG:3433, 5 quantile classes), so a tract is the same blue in 3D, on the web map and in print
 spend_cls, spend_labels = {}, None
-_tp = ROOT / "data" / "processed" / "tracts_access.geojson"
-if has3 and _tp.exists():
-    _t = gpd.read_file(_tp)
-    _t["geometry"] = _t.geometry.simplify(0.0004, preserve_topology=True)
-    _sq = (_t["fah_lo"] + _t["fah_hi"]) / 2 / (_t.to_crs("EPSG:3433").area / (5280 ** 2))
-    _cuts = list(_sq.quantile([.2, .4, .6, .8]))
-    spend_cls = dict(zip(_t["GEOID"].astype(str), np.searchsorted(_cuts, _sq.values).tolist()))
-    def _sd(v):
-        r = lambda x: float(f"{x:.2g}")
-        return f"${r(v / 1e6):g}M" if v >= 1e6 else f"${r(v / 1e3):g}K"
-    spend_labels = [f"Under {_sd(_cuts[0])}"] + [f"{_sd(a)} to {_sd(b)}" for a, b in zip(_cuts, _cuts[1:])] + [f"{_sd(_cuts[-1])} or more"]
+if not args.placeholder:
+    _ex = json.loads(pathlib.Path(args.real).read_text(encoding="utf-8"))
+    if _ex.get("spend_classes"):
+        spend_labels = list(_ex["spend_classes"]["labels"])
+        spend_cls = {str(f["properties"]["geoid"] if "geoid" in f["properties"] else f["properties"]["GEOID"]): int(f["properties"]["spend_cls"])
+                     for f in _ex["tracts"]["features"] if f["properties"].get("spend_cls") is not None}
 tracts = []
 for i, r in vals.iterrows():
     cx, cy = to_norm(float(r.cx), float(r.cy))
