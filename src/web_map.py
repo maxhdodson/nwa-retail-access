@@ -122,6 +122,136 @@ def site_card(r) -> str:
             "1-mile reach.</p>")
 
 
+# --------------------------------------------------------------------------
+# Market lens (src/market.py): the same sites, scored on estimated demand.
+# Every modelled figure is a directional estimate; dollar figures are ranges.
+# --------------------------------------------------------------------------
+
+def sig2(v: float) -> float:
+    if not v:
+        return 0
+    import math
+    return round(v, 1 - int(math.floor(math.log10(abs(v)))))
+
+
+def num_range(lo: float, hi: float) -> str:
+    a, b = sig2(lo), sig2(hi)
+    return f"{a:,.0f}–{b:,.0f}" if a != b else f"about {a:,.0f}"
+
+
+def signed_range(lo: float, hi: float) -> str:
+    f = lambda v: f"{'+' if v >= 0 else '−'}{abs(sig2(v)):,.0f}"
+    return f"{f(lo)} to {f(hi)}" if f(lo) != f(hi) else f(lo)
+
+
+def plain_money(lo: float, hi: float) -> str:
+    unit, d = ("billion", 1e9) if hi >= 1e9 else ("million", 1e6)
+    a, b = sig2(lo / d), sig2(hi / d)
+    return f"${a:g}–{b:g} {unit}"
+
+
+def market_card(m: dict, n: int) -> str:
+    shares = sorted(m["share_b15"].items(), key=lambda kv: -kv[1])
+    top, rest = shares[:4], sum(v for _, v in shares[4:])
+    bars = "".join(f'<div><span class="who">{html.escape(k)}{" stores" if k not in ("Unbranded in OSM", "Other chains") else ""}</span>'
+                   f'<span class="bar"><i style="width:{v * 100:.0f}%"></i></span><b>{v:.0%}</b></div>'
+                   for k, v in top + ([("Other chains", rest)] if rest > 0.0005 else []))
+    sc = "; ".join(f"{m['share_b15'].get(p, 0):.0%} for {p}" for p in ("Walmart Inc.", "Harps", "ALDI"))
+    tp = m["draw_top_parent"]
+    lo, hi = m["shift_usd"][tp]
+    inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
+    inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
+    facts = [("Market rank", f"#{m['market_rank']} of {n} (access #{m['access_rank']})"),
+             ("Residents' food-at-home spending reached", m["spend_text"]),
+             ("Households expected to shop here", num_range(*m["exp_hh"])),
+             ("Within 3 drive miles", f"{m['hh_3mi']:,} households, {plain_money(inc_lo, inc_hi)} income a year"),
+             ("Population growth reached", f"{signed_range(*m['growth_reached'])} residents")]
+    rows = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
+    return (f'<section class="mkt"><h4>Market potential <span class="est">Estimate (directional)</span></h4>'
+            f'<dl class="facts">{rows}</dl>'
+            f'<h5>Whose shoppers it would draw</h5><div class="draw">{bars}</div>'
+            f"<p class='muted'>If a chain already here ran it, that chain's share would move from its own stores: "
+            f"{sc}. About {plain_money(lo, hi)} a year of residents' food-at-home spending would shift from "
+            f"{html.escape(tp)} stores. Huff model, uncalibrated: store pull is assumed, and the supercenter value "
+            "drives the largest share.</p></section>")
+
+
+def market_item(m: dict) -> str:
+    both = '<em class="both">Strong on both</em>' if m["both"] else ""
+    return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
+            f'{" data-both" if m["both"] else ""}><span class="chip">{m["market_rank"]}</span>'
+            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>{m["spend_text"]} '
+            f'&middot; access #{m["access_rank"]}</small></span><span class="chev" aria-hidden="true"></span></button></li>')
+
+
+def market_scatter(mk: dict, sites) -> str:
+    """2x2 view: access (new residents reached) against market potential (spending, with its range)."""
+    pts = [(m, int(sites.loc[sites["rank"] == m["access_rank"], "pop_served"].iloc[0])) for m in mk["sites"]]
+    W, H, l, r, t, b = 328, 236, 34, 12, 16, 40
+    # zoomed to the data (a scatter needs no zero baseline); even-thousand and even-million ticks
+    xmin = int((min(p for _, p in pts) - 500) // 2000 * 2000)
+    xmax = int(-(-(max(p for _, p in pts) + 500) // 2000) * 2000)
+    ylo = int(min(m["spend_lo"] for m, _ in pts) // 2e6 * 2)
+    yhi = int(-(-max(m["spend_hi"] for m, _ in pts) // 2e6) * 2)
+    X = lambda v: l + (W - l - r) * (v - xmin) / (xmax - xmin)
+    Y = lambda v: t + (H - t - b) * (1 - (v / 1e6 - ylo) / (yhi - ylo))
+    mid = lambda m: (m["spend_lo"] + m["spend_hi"]) / 2
+    import statistics
+    mx, my = statistics.median(p for _, p in pts), statistics.median(mid(m) for m, _ in pts)
+    g = []
+    for v in range(xmin, xmax + 1, 2000):
+        g.append(f'<text x="{X(v):.1f}" y="{H - b + 14}" text-anchor="middle">{v // 1000}k</text>')
+    for v in range(ylo, yhi + 1, 4 if yhi - ylo > 10 else 2):
+        g.append(f'<line x1="{l}" x2="{W - r}" y1="{Y(v * 1e6):.1f}" y2="{Y(v * 1e6):.1f}" class="grid"/>'
+                 f'<text x="{l - 6}" y="{Y(v * 1e6) + 3.5:.1f}" text-anchor="end">{v}</text>')
+    g.append(f'<line x1="{X(mx):.1f}" x2="{X(mx):.1f}" y1="{t}" y2="{H - b}" class="med"/>'
+             f'<line x1="{l}" x2="{W - r}" y1="{Y(my):.1f}" y2="{Y(my):.1f}" class="med"/>'
+             f'<text x="{W - r}" y="{t - 4}" text-anchor="end" class="q">Strong on both</text>')
+    for m, p in sorted(pts, key=lambda q: -q[0]["access_rank"]):
+        x, y = X(p), Y(mid(m))
+        lab = (f'Site #{m["access_rank"]}, {html.escape(m["place"])}: {p:,} new residents reached, '
+               f'{m["spend_text"]} (estimate)')
+        g.append(f'<g class="pt{" both" if m["both"] else ""}" data-rank="{m["access_rank"]}" tabindex="0" '
+                 f'role="button" aria-label="{lab}"><title>{lab}</title>'
+                 f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{Y(m["spend_lo"]):.1f}" y2="{Y(m["spend_hi"]):.1f}" class="wh"/>'
+                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="9"/><text x="{x:.1f}" y="{y + 3.5:.1f}" '
+                 f'text-anchor="middle">{m["access_rank"]}</text></g>')
+    return (f'<figure class="scatter"><svg viewBox="0 0 {W} {H}" role="group" aria-label="Access against market '
+            f'potential for the 10 sites">{"".join(g)}'
+            f'<text x="{(l + W - r) / 2:.0f}" y="{H - 6}" text-anchor="middle" class="ax">New residents reached '
+            f'(access) &#8594;</text><text transform="translate(10 {(t + H - b) / 2:.0f}) rotate(-90)" '
+            f'text-anchor="middle" class="ax">Spending reached, million $ a year</text></svg>'
+            '<figcaption>Dots are numbered by access rank. Bars show the estimate range; dashed lines are the '
+            'medians.</figcaption></figure>')
+
+
+def market_parts(s: dict, sites) -> dict | None:
+    mk = s.get("market")
+    if not mk:
+        return None
+    n = len(mk["sites"])
+    cg = mk["growth"]["county_estimates_v2025"]["Both counties"]
+    reg = mk["region_food_at_home"]
+    both = [m for m in mk["sites"] if m["both"]]
+    names = ", ".join(f"#{m['access_rank']} {html.escape(m['place'])}" for m in both)
+    kpis = (f'<div class="kpis only-market"><div><b>{plain_money(reg["lo"], reg["hi"])}</b><span>residents\' '
+            f'food-at-home spending a year</span><em>Estimate</em></div><div><b>+{cg["growth_pct"]:.0%}</b><span>people '
+            f'since 2020 (Census, to July 2025)</span></div><div><b>{len(both)} of {n}</b><span>sites strong on '
+            'both lenses</span></div></div>')
+    intro = ("<p>The same 10 sites, screened the way a retail site team would: how much nearby residents spend on "
+             "groceries, how fast the area is growing, and whose shoppers a new store would draw. Every figure here "
+             "is a directional estimate.</p>" + market_scatter(mk, sites) +
+             f"<p>The two lenses agree only loosely (rank correlation {mk['spearman_access_vs_market']:.2f} across "
+             f"{n} sites). Need is greatest where people are far from stores; spending is greatest where many "
+             f"households live close together. Strong on both: {names}.</p>"
+             "<p class='muted'>Spending is residents' estimated food-at-home spending from BLS averages by income, "
+             "not money a store would take in. This screens demand only; it says nothing about costs or whether a "
+             "store would be profitable.</p>")
+    items = "".join(market_item(m) for m in sorted(mk["sites"], key=lambda m: m["market_rank"]))
+    by_rank = {m["access_rank"]: m for m in mk["sites"]}
+    return {"kpis": kpis, "intro": intro, "items": items, "by_rank": by_rank, "n": n}
+
+
 def store_name(name) -> str:
     """OSM stores without a name read as a plain phrase, not "(unnamed)"."""
     return "nearest store (no name in OSM)" if not name or name == "(unnamed)" else html.escape(name)
@@ -298,9 +428,15 @@ def main() -> Path:
     # Candidate sites are drawn by the page script (web_shell.JS) from this list, so the 2D map, the 3D view,
     # the sites list and the details card share one source
     assert list(sites["rank"]) == list(range(1, len(sites) + 1)), "site ranks must run 1..N"
+    mp = market_parts(s, sites)
     site_js = [{"rank": int(r["rank"]), "place": html.escape(r["place"]), "lat": round(r.geometry.y, 5),
                 "lon": round(r.geometry.x, 5), "reach": f"{int(r['pop_served']):,}", "card": site_card(r)}
                for _, r in sites.iterrows()]
+    if mp:
+        for j in site_js:
+            mr = mp["by_rank"][j["rank"]]  # (m is the folium map)
+            j.update({"m": mr["market_rank"], "spend": mr["spend_text"], "both": mr["both"],
+                      "card": j["card"] + market_card(mr, mp["n"])})
 
     for _, r in places.iterrows():
         p = r.geometry.representative_point()
@@ -338,7 +474,11 @@ def main() -> Path:
               '<div><span class="dot"></span>Grocery store (OSM)*</div>'
               '<div><span class="pin"></span>Candidate site, 1-mile reach</div>'
               '<div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>')
+    if mp:
+        kpis = kpis.replace('<div class="kpis">', '<div class="kpis only-access">') + mp["kpis"]
+        intro = f'<div class="only-access">{intro}</div><div class="only-market">{mp["intro"]}</div>'
     shell = web_shell.panel_html(kpis=kpis, intro=intro, site_items=site_items, legend=legend, switch=has3d,
+                                 market_items=mp["items"] if mp else "",
                                  footer=f"Together the {len(sites)} sites reach {ss['top10_pop_served']:,} residents")
     page = f"""
     <style>

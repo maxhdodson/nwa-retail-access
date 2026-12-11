@@ -44,6 +44,10 @@ ACS_TABLES = {
     "b19113": "Median family income (USDA low-income test)",
     "c17002": "Ratio of income to poverty level",
     "b25044": "Tenure by vehicles available (households)",
+    # market lens (src/market.py)
+    "b19001": "Household income in the past 12 months, 16 brackets",
+    "b19025": "Aggregate household income (2024 dollars)",
+    "b11001": "Households by type (total households check)",
 }
 TIGER = "https://www2.census.gov/geo/tiger/TIGER2024"
 FILES = {
@@ -170,6 +174,76 @@ def osm(manifest: dict, force: bool) -> None:
     record(manifest, rel, OVERPASS, f"{len(payload['elements'])} features; OSM data (c) OpenStreetMap contributors, ODbL")
 
 
+# Market lens growth inputs (src/market.py). All keyless Census files.
+ACS2019_SEQ = ("https://www2.census.gov/programs-surveys/acs/summary_file/2019/data/5_year_seq_by_state/"
+               "Arkansas/Tracts_Block_Groups_Only/")
+ACS2019_B01003 = (2, 129)  # sequence file 2, column 129 (2019_5yr_Summary_FileTemplates.zip, seq2.xlsx)
+TRACT_REL_URL = "https://www2.census.gov/geo/docs/maps-data/data/rel2020/tract/tab20_tract20_tract10_natl.txt"
+POPEST_URL = ("https://www2.census.gov/programs-surveys/popest/tables/2020-2025/counties/totals/"
+              "co-est2025-pop-05.xlsx")
+
+
+def acs2019_tract_pop(manifest: dict, force: bool) -> None:
+    """ACS 2015-2019 5-year total population (B01003) for 2010 tracts, from the
+    old sequence-file format (the table-based files start with 2021)."""
+    rel = "acs/acs5_2019_b01003_tracts2010_nwa.csv"
+    out = RAW / rel
+    if out.exists() and not force:
+        return
+    import pandas as pd
+    print("ACS 2015-2019: tract population from the Arkansas sequence files")
+    seq, col = ACS2019_B01003
+    geo = pd.read_csv(io.BytesIO(fetch(ACS2019_SEQ + "g20195ar.csv").content), header=None, dtype=str,
+                      encoding="latin-1")[[2, 4, 48]]
+    geo.columns = ["sumlev", "logrecno", "geo_id"]
+    geo = geo[(geo["sumlev"] == "140") & geo["geo_id"].str[-11:-6].isin([STATE + c for c in COUNTIES])]
+    z = zipfile.ZipFile(io.BytesIO(fetch(f"{ACS2019_SEQ}20195ar{seq:04d}000.zip").content))
+    val = {}
+    for kind in ("e", "m"):
+        df = pd.read_csv(z.open(f"{kind}20195ar{seq:04d}000.txt"), header=None, dtype=str)
+        val[kind] = df.set_index(5)[col]
+    tab = pd.DataFrame({"GEOID10": geo["geo_id"].str[-11:].values,
+                        "pop_2019": geo["logrecno"].map(val["e"]).astype(int).values,
+                        "pop_2019_moe": geo["logrecno"].map(val["m"]).astype(int).values})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tab.sort_values("GEOID10").to_csv(out, index=False, lineterminator="\n")
+    record(manifest, rel, ACS2019_SEQ, f"B01003 (sequence {seq}, column {col}), summary level 140, "
+                                       "Benton+Washington; 2010 tract boundaries")
+
+
+def tract_crosswalk(manifest: dict, force: bool) -> None:
+    rel = "census/tract20_tract10_nwa.txt"
+    out = RAW / rel
+    if out.exists() and not force:
+        return
+    print("Census 2020-2010 tract relationship file: keeping NWA rows")
+    lines = fetch(TRACT_REL_URL).content.decode("utf-8-sig").splitlines()
+    keep = [lines[0]] + [ln for ln in lines[1:]
+                         if ln.split("|")[1][:5] in {STATE + c for c in COUNTIES}
+                         or ln.split("|")[8][:5] in {STATE + c for c in COUNTIES}]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(keep) + "\n", newline="\n")
+    record(manifest, rel, TRACT_REL_URL, "rows with a Benton or Washington 2020 or 2010 tract")
+
+
+def county_estimates(manifest: dict, force: bool) -> None:
+    rel = "census/popest_v2025_nwa_counties.csv"
+    out = RAW / rel
+    if out.exists() and not force:
+        return
+    import pandas as pd
+    print("Census Vintage 2025 county population estimates")
+    x = pd.read_excel(io.BytesIO(fetch(POPEST_URL).content), header=None)
+    rows = []
+    for name in COUNTIES.values():
+        r = x[x[0].astype(str).str.strip(".").str.startswith(name)].iloc[0]
+        rows.append({"county": name.split()[0], "base_2020_04_01": int(r[1]),
+                     **{f"jul_{y}": int(r[2 + i]) for i, y in enumerate(range(2020, 2026))}})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(out, index=False, lineterminator="\n")
+    record(manifest, rel, POPEST_URL, "Benton and Washington rows of CO-EST2025-POP-05")
+
+
 def main(force: bool = False) -> None:
     RAW.mkdir(parents=True, exist_ok=True)
     manifest = load_manifest()
@@ -186,6 +260,9 @@ def main(force: bool = False) -> None:
         time.sleep(1)
     urban_areas(manifest, force)
     osm(manifest, force)
+    acs2019_tract_pop(manifest, force)
+    tract_crosswalk(manifest, force)
+    county_estimates(manifest, force)
     if not (RAW / USDA_REL).exists():
         print(f"Optional: USDA Food Access Research Atlas not found. USDA blocks scripted\n"
               f"  downloads, so save it by hand from {USDA_URL}\n  to data/raw/{USDA_REL} to enable the USDA check.")

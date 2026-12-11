@@ -418,5 +418,961 @@
         }
       }
     ]
+  },
+  "market": {
+    "method": "Huff (1963) with OSM drive distance, uncalibrated; food-at-home spending from ACS B19001 x BLS CE 2025 (national means by income, high end; South-region scaling, low end)",
+    "rings_mi": [
+      3.0,
+      5.0
+    ],
+    "betas": [
+      1.5,
+      2.0
+    ],
+    "ce_food_at_home": {
+      "<15k": 3524,
+      "15-30k": 3542,
+      "30-40k": 4349,
+      "40-50k": 5235,
+      "50-70k": 5694,
+      "70-100k": 5948,
+      "100-150k": 7369,
+      "150-200k": 8921,
+      "200k+": 10658
+    },
+    "ce_all_units": 6491,
+    "ce_south": 5280,
+    "households_check": {
+      "05007": {
+        "b19001": 111919,
+        "b11001": 111919
+      },
+      "05143": {
+        "b19001": 97184,
+        "b11001": 97184
+      }
+    },
+    "region_food_at_home": {
+      "lo": 1109519198,
+      "hi": 1363994150
+    },
+    "growth": {
+      "periods": "ACS 2015-2019 vs 2020-2024 (non-overlapping 5-year periods)",
+      "pop_2019_2010tracts": 498048,
+      "pop_2019_on_2020tracts": 498048,
+      "pop_2024": 560397,
+      "tracts_boundary_changed": 58,
+      "tracts_growth_significant": 55,
+      "tracts": 111,
+      "county_estimates_v2025": {
+        "Benton": {
+          "base_2020": 284333,
+          "jul_2025": 332554,
+          "growth": 48221,
+          "growth_pct": 0.17
+        },
+        "Washington": {
+          "base_2020": 245847,
+          "jul_2025": 271213,
+          "growth": 25366,
+          "growth_pct": 0.103
+        },
+        "Both counties": {
+          "base_2020": 530180,
+          "jul_2025": 603767,
+          "growth": 73587,
+          "growth_pct": 0.139
+        }
+      }
+    },
+    "parents": {
+      "ALDI": 6,
+      "Grocery Outlet": 1,
+      "Harps": 12,
+      "Natural Grocers": 1,
+      "Target": 2,
+      "The Fresh Market": 1,
+      "Walmart Inc.": 33,
+      "Whole Foods (Amazon)": 2,
+      "Unbranded in OSM": 23
+    },
+    "spearman_access_vs_market": 0.37,
+    "both_lenses": [
+      1,
+      3,
+      6
+    ],
+    "sites": [
+      {
+        "access_rank": 1,
+        "market_rank": 1,
+        "place": "Bentonville",
+        "spend_lo": 15379588,
+        "spend_hi": 21354625,
+        "spend_text": "$15\u201321 million a year",
+        "spend_hi_moe_b15": 985828,
+        "exp_hh": [
+          2626,
+          2867
+        ],
+        "hh_3mi": 8763,
+        "agg_inc_3mi": 1310111100,
+        "agg_inc_3mi_moe": 153448449,
+        "hh_3to5mi": 11434,
+        "pop_3mi": 23963,
+        "growth_3mi": 8799,
+        "growth_3mi_moe": 1329,
+        "growth_reached": [
+          1605,
+          2175
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.522,
+        "share_b15": {
+          "ALDI": 0.07633443105155886,
+          "Grocery Outlet": 0.0016004779274618303,
+          "Harps": 0.13171431822511492,
+          "Natural Grocers": 0.006447659449795867,
+          "Target": 0.011119298622440108,
+          "The Fresh Market": 0.01642955468837188,
+          "Walmart Inc.": 0.5215435038896314,
+          "Whole Foods (Amazon)": 0.02486750471127899,
+          "Unbranded in OSM": 0.20994325143434603
+        },
+        "share_b2": {
+          "ALDI": 0.0795911446064237,
+          "Grocery Outlet": 0.0007072639840517367,
+          "Harps": 0.13555090508905315,
+          "Natural Grocers": 0.003741210002149995,
+          "Target": 0.009622692584115845,
+          "The Fresh Market": 0.016815187508943143,
+          "Walmart Inc.": 0.5413085081068167,
+          "Whole Foods (Amazon)": 0.023935805454207357,
+          "Unbranded in OSM": 0.18872728266423835
+        },
+        "shift_usd": {
+          "ALDI": [
+            1174469,
+            1701208
+          ],
+          "Grocery Outlet": [
+            11767,
+            29565
+          ],
+          "Harps": [
+            2011063,
+            2851223
+          ],
+          "Natural Grocers": [
+            61788,
+            116722
+          ],
+          "Target": [
+            168747,
+            211651
+          ],
+          "The Fresh Market": [
+            260864,
+            370117
+          ],
+          "Walmart Inc.": [
+            8062207,
+            11633796
+          ],
+          "Whole Foods (Amazon)": [
+            386923,
+            519223
+          ],
+          "Unbranded in OSM": [
+            3192903,
+            3981183
+          ]
+        },
+        "both": true
+      },
+      {
+        "access_rank": 2,
+        "market_rank": 8,
+        "place": "Rogers",
+        "spend_lo": 12625095,
+        "spend_hi": 15608952,
+        "spend_text": "$13\u201316 million a year",
+        "spend_hi_moe_b15": 755108,
+        "exp_hh": [
+          2070,
+          2167
+        ],
+        "hh_3mi": 3190,
+        "agg_inc_3mi": 570294700,
+        "agg_inc_3mi_moe": 93782123,
+        "hh_3to5mi": 9873,
+        "pop_3mi": 8835,
+        "growth_3mi": 3714,
+        "growth_3mi_moe": 541,
+        "growth_reached": [
+          1006,
+          1210
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.497,
+        "share_b15": {
+          "ALDI": 0.06809017198862133,
+          "Grocery Outlet": 0.0017756663479236185,
+          "Harps": 0.12377027419169803,
+          "Natural Grocers": 0.009267101479125977,
+          "Target": 0.022039238631791126,
+          "The Fresh Market": 0.027264864637938327,
+          "Walmart Inc.": 0.4971456410353224,
+          "Whole Foods (Amazon)": 0.030746301918068132,
+          "Unbranded in OSM": 0.21990073976951108
+        },
+        "share_b2": {
+          "ALDI": 0.05873044916303109,
+          "Grocery Outlet": 0.0008724680272450889,
+          "Harps": 0.11971042046890265,
+          "Natural Grocers": 0.006481104410938064,
+          "Target": 0.036202310457200244,
+          "The Fresh Market": 0.04446067816708406,
+          "Walmart Inc.": 0.4947902433223235,
+          "Whole Foods (Amazon)": 0.03545606919128933,
+          "Unbranded in OSM": 0.20329625679198607
+        },
+        "shift_usd": {
+          "ALDI": [
+            723706,
+            1039733
+          ],
+          "Grocery Outlet": [
+            10387,
+            26835
+          ],
+          "Harps": [
+            1478688,
+            1894623
+          ],
+          "Natural Grocers": [
+            76698,
+            136994
+          ],
+          "Target": [
+            295202,
+            605864
+          ],
+          "The Fresh Market": [
+            374536,
+            755677
+          ],
+          "Walmart Inc.": [
+            6302477,
+            7771456
+          ],
+          "Whole Foods (Amazon)": [
+            400558,
+            576858
+          ],
+          "Unbranded in OSM": [
+            2509047,
+            3358788
+          ]
+        },
+        "both": false
+      },
+      {
+        "access_rank": 3,
+        "market_rank": 3,
+        "place": "Springdale",
+        "spend_lo": 15335050,
+        "spend_hi": 20091185,
+        "spend_text": "$15\u201320 million a year",
+        "spend_hi_moe_b15": 880417,
+        "exp_hh": [
+          2957,
+          3154
+        ],
+        "hh_3mi": 11763,
+        "agg_inc_3mi": 999271800,
+        "agg_inc_3mi_moe": 97705852,
+        "hh_3to5mi": 18482,
+        "pop_3mi": 33867,
+        "growth_3mi": 1384,
+        "growth_3mi_moe": 1907,
+        "growth_reached": [
+          652,
+          687
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.508,
+        "share_b15": {
+          "ALDI": 0.0870443367668756,
+          "Grocery Outlet": 0.0021286244604744532,
+          "Harps": 0.12258252313242039,
+          "Natural Grocers": 0.02883169337614711,
+          "Target": 0.015140403250326914,
+          "The Fresh Market": 0.007744192705621808,
+          "Walmart Inc.": 0.5081971917612756,
+          "Whole Foods (Amazon)": 0.03180815904311474,
+          "Unbranded in OSM": 0.19652287550374342
+        },
+        "share_b2": {
+          "ALDI": 0.1046389237452744,
+          "Grocery Outlet": 0.0011227907379548,
+          "Harps": 0.10923076246556625,
+          "Natural Grocers": 0.038097242251797295,
+          "Target": 0.01503916011255133,
+          "The Fresh Market": 0.005152275227173952,
+          "Walmart Inc.": 0.5131934053794666,
+          "Whole Foods (Amazon)": 0.03263620593674247,
+          "Unbranded in OSM": 0.18088923414347294
+        },
+        "shift_usd": {
+          "ALDI": [
+            1323065,
+            2076593
+          ],
+          "Grocery Outlet": [
+            18583,
+            40536
+          ],
+          "Harps": [
+            1793265,
+            2314809
+          ],
+          "Natural Grocers": [
+            437725,
+            760608
+          ],
+          "Target": [
+            233450,
+            303850
+          ],
+          "The Fresh Market": [
+            88953,
+            152710
+          ],
+          "Walmart Inc.": [
+            7807597,
+            10337885
+          ],
+          "Whole Foods (Amazon)": [
+            493996,
+            666424
+          ],
+          "Unbranded in OSM": [
+            2935736,
+            3686937
+          ]
+        },
+        "both": true
+      },
+      {
+        "access_rank": 4,
+        "market_rank": 7,
+        "place": "Springdale",
+        "spend_lo": 12679236,
+        "spend_hi": 15782962,
+        "spend_text": "$13\u201316 million a year",
+        "spend_hi_moe_b15": 622873,
+        "exp_hh": [
+          2502,
+          2508
+        ],
+        "hh_3mi": 8797,
+        "agg_inc_3mi": 762933200,
+        "agg_inc_3mi_moe": 170833873,
+        "hh_3to5mi": 15474,
+        "pop_3mi": 27225,
+        "growth_3mi": 1486,
+        "growth_3mi_moe": 1696,
+        "growth_reached": [
+          -21,
+          313
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.507,
+        "share_b15": {
+          "ALDI": 0.08239534205282227,
+          "Grocery Outlet": 0.0023487196340590223,
+          "Harps": 0.13544683037438296,
+          "Natural Grocers": 0.019599595123013687,
+          "Target": 0.013250955715357197,
+          "The Fresh Market": 0.009649152932722713,
+          "Walmart Inc.": 0.5067709506898868,
+          "Whole Foods (Amazon)": 0.02685595303595578,
+          "Unbranded in OSM": 0.2036825004417997
+        },
+        "share_b2": {
+          "ALDI": 0.08693475230753361,
+          "Grocery Outlet": 0.0014310232772844198,
+          "Harps": 0.1400481405471617,
+          "Natural Grocers": 0.0204214928052848,
+          "Target": 0.011723969260288786,
+          "The Fresh Market": 0.0076079253709817555,
+          "Walmart Inc.": 0.517617341658126,
+          "Whole Foods (Amazon)": 0.023951680923941863,
+          "Unbranded in OSM": 0.1902636738493971
+        },
+        "shift_usd": {
+          "ALDI": [
+            1045774,
+            1333889
+          ],
+          "Grocery Outlet": [
+            18417,
+            37351
+          ],
+          "Harps": [
+            1728623,
+            2161058
+          ],
+          "Natural Grocers": [
+            249122,
+            318458
+          ],
+          "Target": [
+            152210,
+            212177
+          ],
+          "The Fresh Market": [
+            102754,
+            160001
+          ],
+          "Walmart Inc.": [
+            6523625,
+            8107010
+          ],
+          "Whole Foods (Amazon)": [
+            312414,
+            431508
+          ],
+          "Unbranded in OSM": [
+            2396971,
+            3205086
+          ]
+        },
+        "both": false
+      },
+      {
+        "access_rank": 5,
+        "market_rank": 4,
+        "place": "Springdale",
+        "spend_lo": 15091488,
+        "spend_hi": 18897351,
+        "spend_text": "$15\u201319 million a year",
+        "spend_hi_moe_b15": 754513,
+        "exp_hh": [
+          2886,
+          2949
+        ],
+        "hh_3mi": 11770,
+        "agg_inc_3mi": 1141338000,
+        "agg_inc_3mi_moe": 107610626,
+        "hh_3to5mi": 12541,
+        "pop_3mi": 34625,
+        "growth_3mi": 2921,
+        "growth_3mi_moe": 1612,
+        "growth_reached": [
+          267,
+          465
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.513,
+        "share_b15": {
+          "ALDI": 0.10320282369335947,
+          "Grocery Outlet": 0.00183962807149848,
+          "Harps": 0.13964796532384283,
+          "Natural Grocers": 0.01604027863038563,
+          "Target": 0.012663300918287898,
+          "The Fresh Market": 0.009943045256183338,
+          "Walmart Inc.": 0.5133476725213001,
+          "Whole Foods (Amazon)": 0.02385917432247227,
+          "Unbranded in OSM": 0.17945611126266997
+        },
+        "share_b2": {
+          "ALDI": 0.1346345995914149,
+          "Grocery Outlet": 0.0008904629140565563,
+          "Harps": 0.15165336574573376,
+          "Natural Grocers": 0.014182260581501701,
+          "Target": 0.010578894275644611,
+          "The Fresh Market": 0.00784640836827542,
+          "Walmart Inc.": 0.5158268807490785,
+          "Whole Foods (Amazon)": 0.018934232267090997,
+          "Unbranded in OSM": 0.14545289550720356
+        },
+        "shift_usd": {
+          "ALDI": [
+            1540658,
+            2518168
+          ],
+          "Grocery Outlet": [
+            13851,
+            34402
+          ],
+          "Harps": [
+            2095208,
+            2837984
+          ],
+          "Natural Grocers": [
+            216515,
+            293304
+          ],
+          "Target": [
+            167663,
+            239087
+          ],
+          "The Fresh Market": [
+            131495,
+            195974
+          ],
+          "Walmart Inc.": [
+            7763576,
+            9775814
+          ],
+          "Whole Foods (Amazon)": [
+            300116,
+            450707
+          ],
+          "Unbranded in OSM": [
+            2233252,
+            3325367
+          ]
+        },
+        "both": false
+      },
+      {
+        "access_rank": 6,
+        "market_rank": 5,
+        "place": "Rogers",
+        "spend_lo": 13340828,
+        "spend_hi": 16997200,
+        "spend_text": "$13\u201317 million a year",
+        "spend_hi_moe_b15": 585803,
+        "exp_hh": [
+          2413,
+          2523
+        ],
+        "hh_3mi": 10200,
+        "agg_inc_3mi": 982692700,
+        "agg_inc_3mi_moe": 89596507,
+        "hh_3to5mi": 18108,
+        "pop_3mi": 29010,
+        "growth_3mi": 3466,
+        "growth_3mi_moe": 1408,
+        "growth_reached": [
+          797,
+          813
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.489,
+        "share_b15": {
+          "ALDI": 0.06810789554966695,
+          "Grocery Outlet": 0.0016688317996227464,
+          "Harps": 0.11699239227625322,
+          "Natural Grocers": 0.008628953190959219,
+          "Target": 0.017896723062257536,
+          "The Fresh Market": 0.022355540316699715,
+          "Walmart Inc.": 0.4894964871345929,
+          "Whole Foods (Amazon)": 0.028051098896047885,
+          "Unbranded in OSM": 0.24680207777389984
+        },
+        "share_b2": {
+          "ALDI": 0.059626460918712175,
+          "Grocery Outlet": 0.0008077648243120932,
+          "Harps": 0.10884037026714555,
+          "Natural Grocers": 0.005860848348337329,
+          "Target": 0.0230989048713321,
+          "The Fresh Market": 0.028525582609409527,
+          "Walmart Inc.": 0.4899171299516889,
+          "Whole Foods (Amazon)": 0.027753023963161344,
+          "Unbranded in OSM": 0.2555699142459011
+        },
+        "shift_usd": {
+          "ALDI": [
+            787957,
+            1149254
+          ],
+          "Grocery Outlet": [
+            10637,
+            28234
+          ],
+          "Harps": [
+            1449768,
+            1985196
+          ],
+          "Natural Grocers": [
+            76571,
+            143424
+          ],
+          "Target": [
+            253317,
+            390758
+          ],
+          "The Fresh Market": [
+            321690,
+            490186
+          ],
+          "Walmart Inc.": [
+            6581749,
+            8362522
+          ],
+          "Whole Foods (Amazon)": [
+            378594,
+            483963
+          ],
+          "Unbranded in OSM": [
+            3338962,
+            4137720
+          ]
+        },
+        "both": true
+      },
+      {
+        "access_rank": 7,
+        "market_rank": 9,
+        "place": "Rogers",
+        "spend_lo": 10726556,
+        "spend_hi": 14903738,
+        "spend_text": "$11\u201315 million a year",
+        "spend_hi_moe_b15": 405462,
+        "exp_hh": [
+          1991,
+          2245
+        ],
+        "hh_3mi": 10655,
+        "agg_inc_3mi": 898434600,
+        "agg_inc_3mi_moe": 80225026,
+        "hh_3to5mi": 11631,
+        "pop_3mi": 27537,
+        "growth_3mi": 636,
+        "growth_3mi_moe": 1312,
+        "growth_reached": [
+          420,
+          556
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.498,
+        "share_b15": {
+          "ALDI": 0.07309890729783088,
+          "Grocery Outlet": 0.0016373223277234862,
+          "Harps": 0.1173238967053423,
+          "Natural Grocers": 0.007067022090435962,
+          "Target": 0.011744617372592685,
+          "The Fresh Market": 0.015886525925434495,
+          "Walmart Inc.": 0.4982709008063426,
+          "Whole Foods (Amazon)": 0.02433244026206704,
+          "Unbranded in OSM": 0.25063836721223043
+        },
+        "share_b2": {
+          "ALDI": 0.07223517751807099,
+          "Grocery Outlet": 0.0008378730496142848,
+          "Harps": 0.11394330212929124,
+          "Natural Grocers": 0.004508908852193839,
+          "Target": 0.01044673391906406,
+          "The Fresh Market": 0.015333971711447679,
+          "Walmart Inc.": 0.49529369459480943,
+          "Whole Foods (Amazon)": 0.021986171547925596,
+          "Unbranded in OSM": 0.26541416667758283
+        },
+        "shift_usd": {
+          "ALDI": [
+            760184,
+            1078251
+          ],
+          "Grocery Outlet": [
+            9043,
+            24517
+          ],
+          "Harps": [
+            1233886,
+            1758264
+          ],
+          "Natural Grocers": [
+            48356,
+            104233
+          ],
+          "Target": [
+            116031,
+            178453
+          ],
+          "The Fresh Market": [
+            172218,
+            244508
+          ],
+          "Walmart Inc.": [
+            5364217,
+            7475156
+          ],
+          "Whole Foods (Amazon)": [
+            240782,
+            367164
+          ],
+          "Unbranded in OSM": [
+            2781839,
+            3673191
+          ]
+        },
+        "both": false
+      },
+      {
+        "access_rank": 8,
+        "market_rank": 6,
+        "place": "Rogers",
+        "spend_lo": 13487306,
+        "spend_hi": 16968402,
+        "spend_text": "$13\u201317 million a year",
+        "spend_hi_moe_b15": 625905,
+        "exp_hh": [
+          2280,
+          2321
+        ],
+        "hh_3mi": 5120,
+        "agg_inc_3mi": 970108500,
+        "agg_inc_3mi_moe": 116997179,
+        "hh_3to5mi": 9607,
+        "pop_3mi": 13209,
+        "growth_3mi": 3699,
+        "growth_3mi_moe": 889,
+        "growth_reached": [
+          1072,
+          1263
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.506,
+        "share_b15": {
+          "ALDI": 0.07007287744119076,
+          "Grocery Outlet": 0.0016989974202207719,
+          "Harps": 0.12015089080626543,
+          "Natural Grocers": 0.008016224183829112,
+          "Target": 0.016845215196529244,
+          "The Fresh Market": 0.02603866852211741,
+          "Walmart Inc.": 0.505955483878994,
+          "Whole Foods (Amazon)": 0.03154627117031896,
+          "Unbranded in OSM": 0.21967537138053433
+        },
+        "share_b2": {
+          "ALDI": 0.06330151098981869,
+          "Grocery Outlet": 0.0008098996485196939,
+          "Harps": 0.1103447610686878,
+          "Natural Grocers": 0.005312563464671157,
+          "Target": 0.022282872245426428,
+          "The Fresh Market": 0.04289651298261605,
+          "Walmart Inc.": 0.5092072297546666,
+          "Whole Foods (Amazon)": 0.03985808278037558,
+          "Unbranded in OSM": 0.20598656706521784
+        },
+        "shift_usd": {
+          "ALDI": [
+            858546,
+            1150864
+          ],
+          "Grocery Outlet": [
+            10617,
+            27527
+          ],
+          "Harps": [
+            1484672,
+            1967734
+          ],
+          "Natural Grocers": [
+            69345,
+            127307
+          ],
+          "Target": [
+            235183,
+            394810
+          ],
+          "The Fresh Market": [
+            376808,
+            782607
+          ],
+          "Walmart Inc.": [
+            6855728,
+            8698473
+          ],
+          "Whole Foods (Amazon)": [
+            437590,
+            700887
+          ],
+          "Unbranded in OSM": [
+            2775985,
+            3588831
+          ]
+        },
+        "both": false
+      },
+      {
+        "access_rank": 9,
+        "market_rank": 2,
+        "place": "Fayetteville",
+        "spend_lo": 15372465,
+        "spend_hi": 21285886,
+        "spend_text": "$15\u201321 million a year",
+        "spend_hi_moe_b15": 994110,
+        "exp_hh": [
+          2874,
+          3150
+        ],
+        "hh_3mi": 10178,
+        "agg_inc_3mi": 980508600,
+        "agg_inc_3mi_moe": 114000359,
+        "hh_3to5mi": 12000,
+        "pop_3mi": 22828,
+        "growth_3mi": 5393,
+        "growth_3mi_moe": 1052,
+        "growth_reached": [
+          291,
+          581
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.507,
+        "share_b15": {
+          "ALDI": 0.07135653925901647,
+          "Grocery Outlet": 0.002094087611825099,
+          "Harps": 0.1568036530114574,
+          "Natural Grocers": 0.019804644453385593,
+          "Target": 0.015134772993774758,
+          "The Fresh Market": 0.006474784408541422,
+          "Walmart Inc.": 0.5072196138492483,
+          "Whole Foods (Amazon)": 0.02772236297615568,
+          "Unbranded in OSM": 0.19338954143659529
+        },
+        "share_b2": {
+          "ALDI": 0.0664902435352502,
+          "Grocery Outlet": 0.001047455851613715,
+          "Harps": 0.1850522125658831,
+          "Natural Grocers": 0.02002953785616258,
+          "Target": 0.01601015722570676,
+          "The Fresh Market": 0.004018502260786537,
+          "Walmart Inc.": 0.5101923749221846,
+          "Whole Foods (Amazon)": 0.026037910514747225,
+          "Unbranded in OSM": 0.17112160526766515
+        },
+        "shift_usd": {
+          "ALDI": [
+            1100693,
+            1421275
+          ],
+          "Grocery Outlet": [
+            18094,
+            39859
+          ],
+          "Harps": [
+            2400961,
+            3895441
+          ],
+          "Natural Grocers": [
+            305306,
+            432533
+          ],
+          "Target": [
+            235900,
+            348390
+          ],
+          "The Fresh Market": [
+            72688,
+            127890
+          ],
+          "Walmart Inc.": [
+            7837657,
+            10955803
+          ],
+          "Whole Foods (Amazon)": [
+            431391,
+            564133
+          ],
+          "Unbranded in OSM": [
+            2893148,
+            3594765
+          ]
+        },
+        "both": false
+      },
+      {
+        "access_rank": 10,
+        "market_rank": 10,
+        "place": "Bella Vista",
+        "spend_lo": 9349474,
+        "spend_hi": 12473050,
+        "spend_text": "$9.3\u201312 million a year",
+        "spend_hi_moe_b15": 593305,
+        "exp_hh": [
+          1658,
+          1769
+        ],
+        "hh_3mi": 2545,
+        "agg_inc_3mi": 339035200,
+        "agg_inc_3mi_moe": 59843012,
+        "hh_3to5mi": 3456,
+        "pop_3mi": 6973,
+        "growth_3mi": 700,
+        "growth_3mi_moe": 602,
+        "growth_reached": [
+          488,
+          504
+        ],
+        "draw_top_parent": "Walmart Inc.",
+        "draw_top_parent_share": 0.505,
+        "share_b15": {
+          "ALDI": 0.0606774713044343,
+          "Grocery Outlet": 0.0019585033072013172,
+          "Harps": 0.11888977774734685,
+          "Natural Grocers": 0.0065078415667990655,
+          "Target": 0.009233108151571042,
+          "The Fresh Market": 0.012384257306770487,
+          "Walmart Inc.": 0.5052071351375026,
+          "Whole Foods (Amazon)": 0.019760050966725312,
+          "Unbranded in OSM": 0.2653818545116491
+        },
+        "share_b2": {
+          "ALDI": 0.049454398105278755,
+          "Grocery Outlet": 0.0009743677201182544,
+          "Harps": 0.10584027562811134,
+          "Natural Grocers": 0.0037248684821112603,
+          "Target": 0.006729572344682495,
+          "The Fresh Market": 0.010318583888675181,
+          "Walmart Inc.": 0.4920018874130106,
+          "Whole Foods (Amazon)": 0.01510532960690164,
+          "Unbranded in OSM": 0.3158507168111105
+        },
+        "shift_usd": {
+          "ALDI": [
+            501280,
+            695528
+          ],
+          "Grocery Outlet": [
+            9723,
+            22266
+          ],
+          "Harps": [
+            1070754,
+            1363109
+          ],
+          "Natural Grocers": [
+            36940,
+            72873
+          ],
+          "Target": [
+            68568,
+            106413
+          ],
+          "The Fresh Market": [
+            106418,
+            145187
+          ],
+          "Walmart Inc.": [
+            4735089,
+            6148571
+          ],
+          "Whole Foods (Amazon)": [
+            153876,
+            227836
+          ],
+          "Unbranded in OSM": [
+            2472441,
+            3930237
+          ]
+        },
+        "both": false
+      }
+    ]
   }
 }

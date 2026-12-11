@@ -1,0 +1,11 @@
+access_rank,market_rank,place,spend_lo,spend_hi,spend_text,exp_hh,hh_3mi,agg_inc_3mi,hh_3to5mi,growth_3mi,growth_3mi_moe,growth_reached,draw_top_parent,draw_top_parent_share,both
+1,1,Bentonville,15379588,21354625,$15–21 million a year,"[2626, 2867]",8763,1310111100,11434,8799,1329,"[1605, 2175]",Walmart Inc.,0.522,True
+2,8,Rogers,12625095,15608952,$13–16 million a year,"[2070, 2167]",3190,570294700,9873,3714,541,"[1006, 1210]",Walmart Inc.,0.497,False
+3,3,Springdale,15335050,20091185,$15–20 million a year,"[2957, 3154]",11763,999271800,18482,1384,1907,"[652, 687]",Walmart Inc.,0.508,True
+4,7,Springdale,12679236,15782962,$13–16 million a year,"[2502, 2508]",8797,762933200,15474,1486,1696,"[-21, 313]",Walmart Inc.,0.507,False
+5,4,Springdale,15091488,18897351,$15–19 million a year,"[2886, 2949]",11770,1141338000,12541,2921,1612,"[267, 465]",Walmart Inc.,0.513,False
+6,5,Rogers,13340828,16997200,$13–17 million a year,"[2413, 2523]",10200,982692700,18108,3466,1408,"[797, 813]",Walmart Inc.,0.489,True
+7,9,Rogers,10726556,14903738,$11–15 million a year,"[1991, 2245]",10655,898434600,11631,636,1312,"[420, 556]",Walmart Inc.,0.498,False
+8,6,Rogers,13487306,16968402,$13–17 million a year,"[2280, 2321]",5120,970108500,9607,3699,889,"[1072, 1263]",Walmart Inc.,0.506,False
+9,2,Fayetteville,15372465,21285886,$15–21 million a year,"[2874, 3150]",10178,980508600,12000,5393,1052,"[291, 581]",Walmart Inc.,0.507,False
+10,10,Bella Vista,9349474,12473050,$9.3–12 million a year,"[1658, 1769]",2545,339035200,3456,700,602,"[488, 504]",Walmart Inc.,0.505,False

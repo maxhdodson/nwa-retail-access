@@ -1,13 +1,33 @@
 {
+  "acs/acs5_2019_b01003_tracts2010_nwa.csv": {
+    "downloaded": "2026-12-11",
+    "note": "B01003 (sequence 2, column 129), summary level 140, Benton+Washington; 2010 tract boundaries",
+    "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/data/5_year_seq_by_state/Arkansas/Tracts_Block_Groups_Only/"
+  },
   "acs/acs5_2024_b01003_nwa.csv": {
     "downloaded": "2026-12-11",
     "note": "filtered to Benton+Washington county, tract and block-group rows, plus the Arkansas state row and the Fayetteville-Springdale-Rogers MSA row",
     "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01003.dat"
   },
+  "acs/acs5_2024_b11001_nwa.csv": {
+    "downloaded": "2026-12-11",
+    "note": "filtered to Benton+Washington county, tract and block-group rows, plus the Arkansas state row and the Fayetteville-Springdale-Rogers MSA row",
+    "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b11001.dat"
+  },
+  "acs/acs5_2024_b19001_nwa.csv": {
+    "downloaded": "2026-12-11",
+    "note": "filtered to Benton+Washington county, tract and block-group rows, plus the Arkansas state row and the Fayetteville-Springdale-Rogers MSA row",
+    "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19001.dat"
+  },
   "acs/acs5_2024_b19013_nwa.csv": {
     "downloaded": "2026-12-11",
     "note": "filtered to Benton+Washington county, tract and block-group rows, plus the Arkansas state row and the Fayetteville-Springdale-Rogers MSA row",
     "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19013.dat"
+  },
+  "acs/acs5_2024_b19025_nwa.csv": {
+    "downloaded": "2026-12-11",
+    "note": "filtered to Benton+Washington county, tract and block-group rows, plus the Arkansas state row and the Fayetteville-Springdale-Rogers MSA row",
+    "source": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19025.dat"
   },
   "acs/acs5_2024_b19113_nwa.csv": {
     "downloaded": "2026-12-11",
@@ -31,6 +51,16 @@
   "cenpop/CenPop2020_Mean_TR05.txt": {
     "downloaded": "2026-12-11",
     "source": "https://www2.census.gov/geo/docs/reference/cenpop2020/tract/CenPop2020_Mean_TR05.txt"
+  },
+  "census/popest_v2025_nwa_counties.csv": {
+    "downloaded": "2026-12-11",
+    "note": "Benton and Washington rows of CO-EST2025-POP-05",
+    "source": "https://www2.census.gov/programs-surveys/popest/tables/2020-2025/counties/totals/co-est2025-pop-05.xlsx"
+  },
+  "census/tract20_tract10_nwa.txt": {
+    "downloaded": "2026-12-11",
+    "note": "rows with a Benton or Washington 2020 or 2010 tract",
+    "source": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/tract/tab20_tract20_tract10_natl.txt"
   },
   "osm/drive_network_nwa.npz": {
     "downloaded": "2026-12-11",

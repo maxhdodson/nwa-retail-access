@@ -33,7 +33,8 @@ def test_embedded_sites_match_analysis():
 
 
 def test_panel_lists_every_site_in_rank_order():
-    ranks = [int(x) for x in re.findall(r'<li><button type="button" data-rank="(\d+)"', PAGE)]
+    access_list = re.search(r'<ol class="sites only-access">(.*?)</ol>', PAGE, re.S).group(1)
+    ranks = [int(x) for x in re.findall(r'<li><button type="button" data-rank="(\d+)"', access_list)]
     assert ranks == list(range(1, len(SITES) + 1))
     for _, r in SITES.iterrows():
         assert f"{int(r['pop_served']):,} new residents &middot; {int(r['nocar_hh']):,} households without a car" in PAGE

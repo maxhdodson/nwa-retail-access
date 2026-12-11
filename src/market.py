@@ -1,0 +1,313 @@
+"""Market lens: the same 10 candidate sites, screened the way a retail
+site-selection team would, on public data and with every model figure
+labelled as a directional estimate.
+
+ 1. Trade areas by road: one Dijkstra from each site (and each existing store)
+    over the OSM drive network gives drive miles to every block group's
+    population-weighted centroid. Rings: primary <= 3 drive miles, secondary
+    3-5 (an assumption for a suburban grocery store).
+ 2. Huff (1963) shares with drive distance: if a site opened alone, the
+    probability each block group's households shop there, given every
+    existing store. Uncalibrated; reported for decay 1.5 and 2.0.
+ 3. Residents' estimated food-at-home spending, from ACS household income
+    brackets (B19001) times BLS Consumer Expenditure Survey 2025 means by
+    income (high end), scaled to the South-region mean (low end).
+ 4. Growth: ACS 2015-19 vs 2020-24 population (non-overlapping periods),
+    2010 tracts moved onto 2020 tracts by land-area share.
+ 5. Whose trips a site would draw, grouped by parent company from OSM brand
+    tags. Shown as scenarios; no operator is assumed.
+
+This screens demand only. It says nothing about costs or whether a store
+would be profitable. Method brief: helpers/research/MARKET_LENS.md (Research).
+"""
+from __future__ import annotations
+
+import math
+
+import geopandas as gpd
+import networkx as nx
+import numpy as np
+import pandas as pd
+
+import analysis as A
+
+# BLS Consumer Expenditure Survey, Table 1203 (income before taxes), calendar
+# year 2025, released October 2026: mean annual food-at-home spending per
+# consumer unit, by income range.
+# https://www.bls.gov/cex/tables/calendar-year/mean-item-share-average-standard-error/cu-income-before-taxes-2025.xlsx
+CE_FOOD_AT_HOME = {"<15k": 3524, "15-30k": 3542, "30-40k": 4349, "40-50k": 5235, "50-70k": 5694,
+                   "70-100k": 5948, "100-150k": 7369, "150-200k": 8921, "200k+": 10658}
+CE_ALL_UNITS = 6491
+# BLS CE Table 1800 (region of residence), 2025: South food at home.
+# https://www.bls.gov/cex/tables/calendar-year/mean-item-share-average-standard-error/cu-region-1-year-average-2025.xlsx
+CE_SOUTH = 5280
+SOUTH_SCALE = CE_SOUTH / CE_ALL_UNITS
+
+# ACS B19001 bracket -> CE income range, with the fraction of the bracket.
+# $60-75k is split 2/3 to $50-70k and 1/3 to $70-100k (uniform within the bracket; EST).
+B19001_TO_CE = {
+    "E002": [("<15k", 1.0)], "E003": [("<15k", 1.0)],
+    "E004": [("15-30k", 1.0)], "E005": [("15-30k", 1.0)], "E006": [("15-30k", 1.0)],
+    "E007": [("30-40k", 1.0)], "E008": [("30-40k", 1.0)],
+    "E009": [("40-50k", 1.0)], "E010": [("40-50k", 1.0)],
+    "E011": [("50-70k", 1.0)],
+    "E012": [("50-70k", 2 / 3), ("70-100k", 1 / 3)],
+    "E013": [("70-100k", 1.0)],
+    "E014": [("100-150k", 1.0)], "E015": [("100-150k", 1.0)],
+    "E016": [("150-200k", 1.0)],
+    "E017": [("200k+", 1.0)],
+}
+
+PRIMARY_MI, SECONDARY_MI = 3.0, 5.0   # ring trade areas (EST convention)
+BETAS = (1.5, 2.0)
+MIN_MI = 0.25                          # distance floor, as in analysis.huff_check
+
+# OSM brand -> parent company (plain-text data; no position on any chain).
+PARENT = {"walmart": "Walmart Inc.", "walmart neighborhood market": "Walmart Inc.",
+          "sam's club": "Walmart Inc.", "harps": "Harps", "aldi": "ALDI", "target": "Target",
+          "whole foods market": "Whole Foods (Amazon)", "the fresh market": "The Fresh Market",
+          "natural grocers": "Natural Grocers", "grocery outlet": "Grocery Outlet"}
+UNBRANDED = "Unbranded in OSM"
+SCENARIO_PARENTS = ("Walmart Inc.", "Harps", "ALDI")
+
+
+def parent_of(brand: str) -> str:
+    b = (brand or "").strip().lower()
+    return PARENT.get(b, UNBRANDED if not b else (brand or "").strip())
+
+
+# --------------------------------------------------------------------------
+# Inputs
+# --------------------------------------------------------------------------
+
+def income_frame() -> pd.DataFrame:
+    """Per block group: households, aggregate income and food-at-home spending range."""
+    inc = A.read_acs("b19001")
+    agg = A.read_acs("b19025")
+    hh = A.read_acs("b11001")
+    df = pd.DataFrame(index=inc.index)
+    df["hh_inc"] = inc["B19001_E001"]
+    df["hh_b11001"] = hh["B11001_E001"]
+    df["agg_inc"] = agg["B19025_E001"].clip(lower=0).fillna(0)
+    df["agg_inc_moe"] = agg["B19025_M001"].clip(lower=0).fillna(0)
+    fah = np.zeros(len(df))
+    moe2 = np.zeros(len(df))
+    for col, parts in B19001_TO_CE.items():
+        ce = sum(CE_FOOD_AT_HOME[k] * f for k, f in parts)
+        fah += inc[f"B19001_{col}"].fillna(0).values * ce
+        moe2 += (inc[f"B19001_{col.replace('E', 'M')}"].clip(lower=0).fillna(0).values * ce) ** 2
+    df["fah_hi"] = fah
+    df["fah_lo"] = fah * SOUTH_SCALE
+    df["fah_hi_moe"] = np.sqrt(moe2)  # root-sum-of-squares approximation
+    df["sumlev"] = df.index.str[:7]
+    df["GEOID"] = df.index.str[9:]
+    return df
+
+
+def tract_growth() -> pd.DataFrame:
+    """ACS 2015-19 population on 2020 tracts (land-area crosswalk) vs ACS 2020-24."""
+    old = pd.read_csv(A.RAW / "acs" / "acs5_2019_b01003_tracts2010_nwa.csv", dtype={"GEOID10": str})
+    rel = pd.read_csv(A.RAW / "census" / "tract20_tract10_nwa.txt", sep="|", dtype=str)
+    for c in ("AREALAND_TRACT_10", "AREALAND_TRACT_20", "AREALAND_PART"):
+        rel[c] = rel[c].astype(float)
+    rel = rel[rel["GEOID_TRACT_10"].isin(old["GEOID10"]) & rel["GEOID_TRACT_20"].str[:5].isin(A.COUNTIES)]
+    rel["share10"] = rel["AREALAND_PART"] / rel["AREALAND_TRACT_10"]
+    rel["share20"] = rel["AREALAND_PART"] / rel["AREALAND_TRACT_20"]
+    rel = rel.merge(old, left_on="GEOID_TRACT_10", right_on="GEOID10")
+    rel["p"] = rel["share10"] * rel["pop_2019"]
+    rel["m2"] = (rel["share10"] * rel["pop_2019_moe"]) ** 2
+    rel["same"] = (rel["share10"] >= 0.99) & (rel["share20"] >= 0.99)
+    g = rel.groupby("GEOID_TRACT_20").agg(pop_2019x=("p", "sum"), m2=("m2", "sum"), same=("same", "any"))
+    pop = A.read_acs("b01003")
+    pop = pop[pop.index.str.startswith("1400000")]
+    new = pd.DataFrame({"pop_2024": pop["B01003_E001"].values,
+                        "pop_2024_moe": pop["B01003_M001"].clip(lower=0).values},
+                       index=pop.index.str[9:])
+    t = new.join(g, how="left")
+    t["pop_2019x"] = t["pop_2019x"].fillna(0)
+    t["pop_2019x_moe"] = np.sqrt(t["m2"].fillna(0))
+    t["boundary_changed"] = ~t["same"].fillna(False).astype(bool)
+    t["growth"] = t["pop_2024"] - t["pop_2019x"]
+    t["growth_moe"] = np.sqrt(t["pop_2024_moe"] ** 2 + t["pop_2019x_moe"] ** 2)
+    t["growth_significant"] = t["growth"].abs() >= t["growth_moe"]
+    t.attrs["pop_2019_total"] = int(old["pop_2019"].sum())
+    return t.drop(columns=["m2", "same"])
+
+
+def county_growth() -> dict:
+    c = pd.read_csv(A.RAW / "census" / "popest_v2025_nwa_counties.csv")
+    out = {}
+    for r in c.itertuples():
+        out[r.county] = {"base_2020": int(r.base_2020_04_01), "jul_2025": int(r.jul_2025),
+                         "growth": int(r.jul_2025 - r.base_2020_04_01),
+                         "growth_pct": round((r.jul_2025 - r.base_2020_04_01) / r.base_2020_04_01, 3)}
+    tot_b = sum(v["base_2020"] for v in out.values())
+    tot_e = sum(v["jul_2025"] for v in out.values())
+    out["Both counties"] = {"base_2020": tot_b, "jul_2025": tot_e, "growth": tot_e - tot_b,
+                            "growth_pct": round((tot_e - tot_b) / tot_b, 3)}
+    return out
+
+
+# --------------------------------------------------------------------------
+# Drive distances
+# --------------------------------------------------------------------------
+
+def drive_miles(net, src_x, src_y, dst_node, dst_hop) -> np.ndarray:
+    """Drive miles from each source point (rows) to each destination (columns)."""
+    s_node, s_hop = net.snap(np.asarray(src_x, float), np.asarray(src_y, float))
+    out = np.empty((len(s_node), len(dst_node)))
+    for i, (n, h) in enumerate(zip(s_node, s_hop)):
+        dist = nx.single_source_dijkstra_path_length(net.g, int(n), weight="weight")
+        out[i] = np.array([dist[int(m)] for m in dst_node]) + dst_hop + h
+    return np.maximum(out / A.FT_PER_MI, MIN_MI)
+
+
+# --------------------------------------------------------------------------
+# Site scores
+# --------------------------------------------------------------------------
+
+def money_range(lo: float, hi: float) -> str:
+    """'$14–17 million a year': both ends to 2 significant figures."""
+    def sig2(v):
+        if v <= 0:
+            return 0.0
+        return round(v, 1 - int(math.floor(math.log10(abs(v)))))
+    unit, div = ("billion", 1e9) if hi >= 1e9 else ("million", 1e6) if hi >= 1e6 else ("thousand", 1e3)
+    a, b = sig2(lo / div), sig2(hi / div)
+    if a == b:  # keep it a range after rounding
+        a, b = math.floor(lo / div * 10) / 10, math.ceil(hi / div * 10) / 10
+    f = lambda v: f"{v:g}"
+    return f"${f(a)}–{f(b)} {unit} a year"
+
+
+def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> tuple[dict, pd.DataFrame]:
+    import network
+    inc = income_frame()
+    growth = tract_growth()
+    bgi = inc[inc["sumlev"] == "1500000"].set_index("GEOID")
+    dem = b[["GEOID", "tract", "pop", "pw_x", "pw_y"]].join(bgi, on="GEOID")
+    dem = dem[dem["hh_inc"] > 0].reset_index(drop=True)
+    # allocate tract growth to block groups by population share (EST)
+    tpop = b.groupby("tract")["pop"].sum()
+    gshare = (dem["pop"] / dem["tract"].map(tpop)).fillna(0)
+    dem["growth"] = dem["tract"].map(growth["growth"]).fillna(0) * gshare
+    dem["growth_moe"] = dem["tract"].map(growth["growth_moe"]).fillna(0) * gshare
+
+    net = network.DriveNetwork()
+    d_node, d_hop = net.snap(dem.pw_x.values, dem.pw_y.values)
+    d_store = drive_miles(net, st.geometry.x, st.geometry.y, d_node, d_hop).T  # bg x store
+    ss = sites.sort_values("rank").reset_index(drop=True)
+    d_site = drive_miles(net, ss.geometry.x, ss.geometry.y, d_node, d_hop).T  # bg x site
+
+    a = A.store_attract(st)
+    parent = st["brand"].fillna("").map(parent_of).values
+    parents = sorted(set(parent), key=lambda p: (p == UNBRANDED, p))
+    hh = dem["hh_inc"].values.astype(float)
+    fah = {"lo": dem["fah_lo"].values, "hi": dem["fah_hi"].values}
+
+    rows = []
+    for k, r in ss.iterrows():
+        ds = d_site[:, k]
+        ring1, ring2 = ds <= PRIMARY_MI, (ds > PRIMARY_MI) & (ds <= SECONDARY_MI)
+        row = {"rank": int(r["rank"]), "place": r["place"],
+               "hh_3mi": int(dem.loc[ring1, "hh_inc"].sum()),
+               "agg_inc_3mi": float(dem.loc[ring1, "agg_inc"].sum()),
+               "agg_inc_3mi_moe": float(np.sqrt((dem.loc[ring1, "agg_inc_moe"] ** 2).sum())),
+               "hh_3to5mi": int(dem.loc[ring2, "hh_inc"].sum()),
+               "growth_3mi": float(dem.loc[ring1, "growth"].sum()),
+               "growth_3mi_moe": float(np.sqrt((dem.loc[ring1, "growth_moe"] ** 2).sum())),
+               "pop_3mi": int(dem.loc[ring1, "pop"].sum())}
+        spend = []
+        for beta in BETAS:
+            u = a * d_store ** -beta
+            us = ds ** -beta  # new-site attractiveness 1.0
+            tot = u.sum(axis=1) + us
+            p_new = us / tot
+            before = u / u.sum(axis=1, keepdims=True)
+            after = u / tot[:, None]
+            shift = before - after                       # bg x store
+            drawn = (hh[:, None] * shift).sum(axis=0)    # households, by store
+            by_par = pd.Series(drawn).groupby(parent).sum()
+            share = (by_par / drawn.sum()).reindex(parents).fillna(0.0)
+            key = f"b{beta:g}".replace(".", "")
+            row[f"exp_hh_{key}"] = float((hh * p_new).sum())
+            row[f"agg_inc_reached_{key}"] = float((dem["agg_inc"].values * p_new).sum())
+            row[f"growth_reached_{key}"] = float((dem["growth"].values * p_new).sum())
+            row[f"share_{key}"] = {k: float(v) for k, v in share.items()}
+            for lvl in ("lo", "hi"):
+                v = float((p_new * fah[lvl]).sum())
+                row[f"spend_{lvl}_{key}"] = v
+                spend.append(v)
+                usd = pd.Series((shift * fah[lvl][:, None]).sum(axis=0)).groupby(parent).sum()
+                row[f"shift_{lvl}_{key}"] = usd.reindex(parents).fillna(0).round(0).to_dict()
+            row[f"spend_hi_moe_{key}"] = float(np.sqrt(((p_new * dem["fah_hi_moe"].values) ** 2).sum()))
+        row["spend_lo"], row["spend_hi"] = min(spend), max(spend)
+        row["spend_mid_b15"] = (row["spend_lo_b15"] + row["spend_hi_b15"]) / 2
+        top = max(row["share_b15"], key=row["share_b15"].get)
+        row["draw_top_parent"], row["draw_top_parent_share"] = top, row["share_b15"][top]
+        rows.append(row)
+
+    m = pd.DataFrame(rows)
+    comp = m.apply(lambda r: 1 - r["draw_top_parent_share"], axis=1)
+    order = sorted(range(len(m)), key=lambda i: (-m.loc[i, "spend_mid_b15"], -m.loc[i, "growth_reached_b15"],
+                                                 -comp[i]))
+    m["market_rank"] = 0
+    for pos, i in enumerate(order, 1):
+        m.loc[i, "market_rank"] = pos
+    m = m.rename(columns={"rank": "access_rank"})
+    rho = float(m[["access_rank", "market_rank"]].rank().corr(method="pearson").iloc[0, 1])
+    # "Strong on both": above the median on access (new residents) and market (spending midpoint)
+    pop_served = ss.set_index("rank")["pop_served"]
+    m["pop_served"] = m["access_rank"].map(pop_served).astype(int)
+    m["both"] = (m["pop_served"] > m["pop_served"].median()) & (m["spend_mid_b15"] > m["spend_mid_b15"].median())
+
+    region_fah = (float((dem["fah_lo"]).sum()), float(dem["fah_hi"].sum()))
+    county_hh = inc[inc["sumlev"] == "0500000"][["GEOID", "hh_inc", "hh_b11001"]]
+    summary = {
+        "method": "Huff (1963) with OSM drive distance, uncalibrated; food-at-home spending from ACS "
+                  "B19001 x BLS CE 2025 (national means by income, high end; South-region scaling, low end)",
+        "rings_mi": [PRIMARY_MI, SECONDARY_MI],
+        "betas": list(BETAS),
+        "ce_food_at_home": CE_FOOD_AT_HOME, "ce_all_units": CE_ALL_UNITS, "ce_south": CE_SOUTH,
+        "households_check": {r.GEOID: {"b19001": int(r.hh_inc), "b11001": int(r.hh_b11001)}
+                             for r in county_hh.itertuples()},
+        "region_food_at_home": {"lo": round(region_fah[0]), "hi": round(region_fah[1])},
+        "growth": {
+            "periods": "ACS 2015-2019 vs 2020-2024 (non-overlapping 5-year periods)",
+            "pop_2019_2010tracts": growth.attrs["pop_2019_total"],
+            "pop_2019_on_2020tracts": round(float(growth["pop_2019x"].sum())),
+            "pop_2024": int(growth["pop_2024"].sum()),
+            "tracts_boundary_changed": int(growth["boundary_changed"].sum()),
+            "tracts_growth_significant": int(growth["growth_significant"].sum()),
+            "tracts": int(len(growth)),
+            "county_estimates_v2025": county_growth(),
+        },
+        "parents": {p: int((parent == p).sum()) for p in parents},
+        "spearman_access_vs_market": round(rho, 2),
+        "both_lenses": [int(x) for x in m.loc[m["both"], "access_rank"]],
+        "sites": [],
+    }
+    for r in m.sort_values("access_rank").itertuples():
+        summary["sites"].append({
+            "access_rank": int(r.access_rank), "market_rank": int(r.market_rank), "place": r.place,
+            "spend_lo": round(r.spend_lo), "spend_hi": round(r.spend_hi),
+            "spend_text": money_range(r.spend_lo, r.spend_hi),
+            "spend_hi_moe_b15": round(r.spend_hi_moe_b15),
+            "exp_hh": sorted([round(r.exp_hh_b2), round(r.exp_hh_b15)]),
+            "hh_3mi": r.hh_3mi, "agg_inc_3mi": round(r.agg_inc_3mi),
+            "agg_inc_3mi_moe": round(r.agg_inc_3mi_moe), "hh_3to5mi": r.hh_3to5mi,
+            "pop_3mi": r.pop_3mi,
+            "growth_3mi": round(r.growth_3mi), "growth_3mi_moe": round(r.growth_3mi_moe),
+            "growth_reached": sorted([round(r.growth_reached_b2), round(r.growth_reached_b15)]),
+            "draw_top_parent": r.draw_top_parent, "draw_top_parent_share": round(r.draw_top_parent_share, 3),
+            "share_b15": dict(r.share_b15), "share_b2": dict(r.share_b2),
+            "shift_usd": {p: [round(min(r.shift_lo_b15[p], r.shift_lo_b2[p])),
+                              round(max(r.shift_hi_b15[p], r.shift_hi_b2[p]))] for p in parents},
+            "both": bool(r.both),
+        })
+    return summary, m
+
+
+if __name__ == "__main__":
+    import json
+    print(json.dumps(A.run().get("market"), indent=1)[:4000])

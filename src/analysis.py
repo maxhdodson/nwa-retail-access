@@ -494,6 +494,14 @@ def run() -> dict:
     summary["usda_check"] = usda_check()
     summary["network_comparison"] = drive
     summary["huff_check"] = huff_check(bgs, st, sites)
+    if network_ready():
+        import market  # market lens: same sites, demand-side screen (directional estimates)
+        summary["market"], _ = market.run(bgs, st, sites)
+        cols = ["access_rank", "market_rank", "place", "spend_lo", "spend_hi", "spend_text", "exp_hh",
+                "hh_3mi", "agg_inc_3mi", "hh_3to5mi", "growth_3mi", "growth_3mi_moe", "growth_reached",
+                "draw_top_parent", "draw_top_parent_share", "both"]
+        pd.DataFrame(summary["market"]["sites"])[cols].to_csv(OUT / "market_sites.csv", index=False,
+                                                              lineterminator="\n")
     summary["site_selection"]["method"] = ("Greedy heuristic for the maximal covering location problem "
                                            "(Church & ReVelle 1974), need-weighted")
     summary["site_selection"]["equity_comparison"] = equity_comparison(sites, sites_popnly, bgs)
@@ -522,6 +530,11 @@ def run() -> dict:
     st_in.drop(columns="geometry").to_csv(OUT / "grocery_stores.csv", index=False, lineterminator="\n")
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2), newline="\n")
     return summary
+
+
+def network_ready() -> bool:
+    import network
+    return network.SNAP.exists()
 
 
 def weighted_median(values: pd.Series, weights: pd.Series) -> float:
