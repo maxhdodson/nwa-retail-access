@@ -292,7 +292,7 @@ def test_opportunity_areas_and_recommendation():
     assert [a["short_name"] for a in S["site_selection"]["areas"]] == ["Benton County", "Central Fayetteville"]
     assert "alternative pads" not in PAGE and "alternative pads" not in README
     assert "Sites in the same area are alternative locations, not separate stores." in PAGE and "not separate stores." in README
-    assert "#3 sits near Cave Springs, south of the Bentonville cluster" in PAGE and "toward Rogers" not in PAGE
+    assert "#3 sits in Rogers, near Cave Springs, south of the Bentonville cluster" in PAGE and "toward Rogers" not in PAGE
     assert "Recommendation: put the next store at site #1" in PAGE and "put the next store at **site #1" in README
 
 
