@@ -81,3 +81,18 @@ def test_phone_sheet_collapses_below_peek():
     assert "d === 'min' ? minH() : peekH()" in page  # --peek follows the collapsed bar
     assert "@media (prefers-reduced-motion: reduce){.panel.side{transition:none}}" in page
     assert "[$('.grab'), $('.side-head')].forEach" in page  # drag handles only
+
+
+def test_no_internal_notes_in_published_page():
+    """The page and its scripts/styles carry no reviewer names or review-round tags (anyone can view the source)."""
+    import re
+    src = PAGE.replace("Max Dodson", "")
+    for pat in (r"\bMax\b", r"\bMaster\b", r"Design [MNR]\d", r"\bQA\b", r"gis-3d", r"\(Research"):
+        assert not re.search(pat, src), pat
+
+
+def test_community_reach_speaks_to_visitors():
+    sec = PAGE[PAGE.index('id="community-reach"'):PAGE.index("<h3>Print maps</h3>")]
+    for bad in ("For context, not for ranking", ">README<", "access instead", "Turn on"):
+        assert bad not in sec, bad
+    assert "context, not a factor in the ranking" in sec

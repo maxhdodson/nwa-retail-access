@@ -469,7 +469,7 @@
       p.lede{font-weight:600;color:var(--navy);margin-top:0} h4.short-h{margin:12px 0 6px;font-size:13px}
       ol.sites.short{margin-bottom:6px}
       .rows3d{list-style:none;margin:0 0 4px;padding:0} .rows3d li{line-height:1.7}
-      /* 3D rows line up with the ramp rows: a 16 px icon column and a 7 px gap; icons keep their own size (Design N9.2) */
+      /* 3D rows line up with the ramp rows: a 16 px icon column and a 7 px gap; icons keep their own size */
       .legend .extra3d > div:has(> i:first-child),.rows3d li:has(> i:first-child){display:grid;
         grid-template-columns:16px 1fr;column-gap:7px;align-items:center}
       #p-legend .extra3d > div > i:first-child,#p-legend .rows3d li > i:first-child{justify-self:center;margin:0}
@@ -501,9 +501,9 @@
         .panel.side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:none;height:96px;
                     border-radius:16px 16px 0 0;border-bottom:0;transition:height .25s var(--ease);z-index:670}
         .panel.side.dragging{transition:none}
-        /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen (Max, iPhone) */
+        /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen */
         #mapwrap.sheet-min .panel.side{overflow:hidden}
-        /* the collapsed bar is a real control (Design M11.1): "10 proposed sites" + chevron; the title returns at peek */
+        /* the collapsed bar is a real control: "10 proposed sites" + chevron; the title returns at peek */
         #mapwrap.sheet-min .side-head h1{display:none}
         #mapwrap.sheet-min .minbar{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:0;border:0;
           background:none;font:600 15px/1.2 var(--text);color:var(--navy);cursor:pointer;text-align:left}
@@ -526,16 +526,16 @@
       .sites li.tier{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding:12px 16px 4px;font-size:12.5px;
                      color:var(--gray2)} .sites li.tier b{color:var(--ink)} .sites li.tier small{margin-left:auto}
       .sites li.tier:first-child{padding-top:2px}
-      /* tier groups (Max): a 3 px navy accent down each group, lighter from A to D, and a faint header band */
+      /* tier groups: a 3 px navy accent down each group, lighter from A to D, and a faint header band */
       .sites.mkt li[data-tier]{border-left:3px solid var(--tier-c)}
       .sites.mkt [data-tier="1"]{--tier-c:#041E42}
       .sites.mkt [data-tier="2"]{--tier-c:rgba(4,30,66,.62)}
       .sites.mkt [data-tier="3"]{--tier-c:rgba(4,30,66,.42)}
-      .sites.mkt [data-tier="4"]{--tier-c:rgba(4,30,66,.28)}  /* Design N12.1/N12.2: the accent carries the order */
+      .sites.mkt [data-tier="4"]{--tier-c:rgba(4,30,66,.28)}  /* the accent carries the order */
       .sites.mkt li.tier{background:rgba(4,30,66,.05);padding-top:8px;padding-bottom:6px;margin-top:10px;
                          border-radius:0 6px 6px 0} .sites.mkt li.tier:first-child{margin-top:0}
-      .sites.mkt li.tier small.tier-sub{flex-basis:100%;margin:0;font-size:12px;color:var(--gray2)}  /* Design N12.3 */
-      .leaflet-tooltip.area-tip{font-size:12px;line-height:1.35;padding:4px 7px;max-width:240px;white-space:normal;box-shadow:0 1px 4px rgba(0,0,0,.18)}  /* compact, delayed area tip (Max) */
+      .sites.mkt li.tier small.tier-sub{flex-basis:100%;margin:0;font-size:12px;color:var(--gray2)}
+      .leaflet-tooltip.area-tip{font-size:12px;line-height:1.35;padding:4px 7px;max-width:240px;white-space:normal;box-shadow:0 1px 4px rgba(0,0,0,.18)}  /* compact, delayed area tip */
       p.src{font-size:11px;line-height:1.4;color:var(--gray2);margin-top:10px}
       #card{display:flex;flex-direction:column}
       #card h3{order:-2} #card .mkt{order:-1}
@@ -552,7 +552,7 @@
       .pipe-icon .pdot.s-opened{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
       .pipe-icon.sel .pdot,.pipe-icon:hover .pdot,.pipe-icon:focus-visible .pdot{width:16px;height:16px;
         box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)}
-      .pipe-leg{margin-top:6px} .pipe-leg b{display:block;font-weight:600}  /* one symbol per row (Design N8.1) */
+      .pipe-leg{margin-top:6px} .pipe-leg b{display:block;font-weight:600}  /* one symbol per row */
       .pipe-leg span{display:flex;align-items:center}
       p.pipe-note{display:flex;align-items:baseline;gap:2px;font-size:12.5px;margin:8px 0 0;color:var(--ink)}
       .pcl{margin-top:14px;padding-top:10px;border-top:1px solid var(--hair)}
@@ -583,7 +583,7 @@
       .plist.low .pchip,.parcel-icon.low .parcel-pin{border-style:dashed;color:var(--gray2);border-color:var(--gray2)}
       .pcl h5 .est{white-space:normal;line-height:1.3;font-weight:500}
       .parcel-icon.hov .parcel-pin{transform:scale(1.2);background:var(--navy);color:#fff}
-      /* zoomed out, labels would pile up: one count badge until zoom 15 (Design M7.1) */
+      /* zoomed out, labels would pile up: one count badge until zoom 15 */
       #mapwrap.pz-lo .parcel-icon,#mapwrap:not(.pz-lo) .parcel-count{display:none}
       .draw div{display:grid;grid-template-columns:minmax(0,1fr) 72px 34px;gap:8px;align-items:center;font-size:12px;
                 min-height:22px}
@@ -659,24 +659,29 @@
          commercially zoned, 2.5+ acres, within 500 ft of a road carrying 20,000+ vehicles a day; appraised land
          value is the assessor's, not a price.</p>
       <h3 id="community-reach">Community reach</h3>
-      <p>For context, not for ranking: straight-line distance from where people live (each tract's population-weighted
-         centroid) to the nearest of 81 full grocery stores mapped in OpenStreetMap.
-         Half of residents live within 1.2 miles of one. <b>154,627</b>
-         residents (27.6%) live beyond the USDA cutoff (1 mile in town, 10 in the
-         country), and <b>45 of 111</b> tracts are low access by the USDA rule
-         (10 also low income, with 46,414 residents). The 10 sites would bring 22,733 of those
-         residents within the cutoff; a selection made for access instead would reach
-         76,477 (<a href="https://github.com/maxhdodson/nwa-retail-access#community-reach">README</a>). Turn on
-         <b>Community reach</b> or <b>Block groups beyond the cutoff</b> in the map's layers to see where they live.</p>
+      <p>The U.S. Department of Agriculture counts people as having low access to a grocery store when they live
+         more than 1 mile from one in a town, or more than 10 miles in the country. Measured from where people live
+         (each tract's population-weighted centroid) to the nearest of 81 full grocery
+         stores mapped in OpenStreetMap, half of residents in the two counties live within
+         1.2 miles of one. <b>154,627</b> residents
+         (27.6%) live beyond that cutoff, and <b>45 of 111</b>
+         census tracts are low access by the USDA rule (10 also low income, with 46,414
+         residents).</p>
+      <p>This is context, not a factor in the ranking. Site-selection teams still look at it: grant and loan programs
+         such as the federal Healthy Food Financing Initiative fund grocery stores in underserved areas, and a store that fills a gap can help with
+         community and permitting support.</p>
+      <p>Together the 10 sites would bring <b>22,733</b> residents who now live beyond the
+         cutoff within it. The <b>Community reach</b> and <b>Block groups beyond the cutoff</b> map layers show where
+         they live.</p>
       <p>On real roads the gap is wider: driving distance is a median 1.52 times the straight line, and the same USDA rules applied to driving distance flag 72 tracts instead of 45.</p>
       
       <h3>Where grocers are already building</h3>
       <p>Since 2024, 5 new grocery store projects with a known location have been
          announced or approved in the two counties. <b>2 of 5</b>
          are within 2 miles of one of our candidate sites (2 with planning approval): Centerton, 0.9 mi from #5 (approved, Sep 2025); Cave Springs, 1.5 mi from #1 (approved, Sep 2026). The others are farther out: Fayetteville, 2.8 mi from #9 (rezoning approved by the planning commission, Jan 2026; council vote unconfirmed); Lowell, 3.3 mi from #1 (approved, Mar 2026); Pea Ridge, 8.7 mi from #4 (announced, no approval found, Sep 2025).
-         A few projects are a small sample, so a project near one of our sites is consistent with the method, not
-         proof of it. Turn on <b>Grocery pipeline</b> in the map's
-         layers to see them all.</p>
+         A few projects are a small sample, so a project near a selected site is consistent with the method, not
+         proof of it. The <b>Grocery pipeline</b> map layer
+         shows them all.</p>
       <p><b>Counting the 4 projects with planning approval as open stores</b>, the model keeps
          9 of the 10 sites (#10 is replaced).
          Residents beyond the USDA cutoff stay at 154,627.</p>
@@ -695,7 +700,7 @@
                contributors, ODbL; Arkansas GIS Office parcels, city zoning maps and ARDOT traffic counts are public
                records with no license stated, used here only as a derived shortlist; terrain tiles under their
                providers' terms; code MIT.</p></div>
-          <div><h4>Process</h4><ol class="how-steps"><li><b>Question.</b> Where should the next full grocery store go in Benton and Washington counties: which sites capture the most residents' grocery spending, against today's competition, with buildable land nearby?</li><li><b>Data.</b> Keyless public downloads only, cached with their URLs and dates in a manifest.</li><li><b>Distance.</b> From each tract's and block group's population-weighted center to the nearest store: straight line, like the USDA, and along the 42,088-node OSM drive network (shortest path).</li><li><b>USDA rules.</b> For community reach: low access (500 people or a third of the tract beyond 1 mi in town, 10 mi rural), low income and the vehicle flag, with survey margins of error.</li><li><b>Site selection.</b> A greedy maximum-capture model over 7,341 grid points picks the 10 sites with the most spending captured (BLS averages by income times ACS households, split across stores by an uncalibrated Huff model over drive distance), each competing with today's stores and the sites picked before it. Every figure is a directional estimate.</li><li><b>Parcel screen.</b> Around the Tier A sites: commercially zoned land of 2.5+ acres (alone or as an assemblage) within 500 ft of a 20,000-vehicle road, ranked by traffic band, then parcels to combine. Owner fields are never downloaded; appraised value is not a price.</li><li><b>Maps.</b> This Leaflet map (folium), three 300 dpi print maps (matplotlib) and a custom WebGL 3D view.</li><li><b>Checks.</b> 184 automated tests run on every build: populations reconcile exactly to ACS county totals, the USDA flags are recomputed independently, and the headline numbers on this page and in the README must match the analysis output.</li></ol>
+          <div><h4>Process</h4><ol class="how-steps"><li><b>Question.</b> Where should the next full grocery store go in Benton and Washington counties: which sites capture the most residents' grocery spending, against today's competition, with buildable land nearby?</li><li><b>Data.</b> Keyless public downloads only, cached with their URLs and dates in a manifest.</li><li><b>Distance.</b> From each tract's and block group's population-weighted center to the nearest store: straight line, like the USDA, and along the 42,088-node OSM drive network (shortest path).</li><li><b>USDA rules.</b> For community reach: low access (500 people or a third of the tract beyond 1 mi in town, 10 mi rural), low income and the vehicle flag, with survey margins of error.</li><li><b>Site selection.</b> A greedy maximum-capture model over 7,341 grid points picks the 10 sites with the most spending captured (BLS averages by income times ACS households, split across stores by an uncalibrated Huff model over drive distance), each competing with today's stores and the sites picked before it. Every figure is a directional estimate.</li><li><b>Parcel screen.</b> Around the Tier A sites: commercially zoned land of 2.5+ acres (alone or as an assemblage) within 500 ft of a 20,000-vehicle road, ranked by traffic band, then parcels to combine. Owner fields are never downloaded; appraised value is not a price.</li><li><b>Maps.</b> This Leaflet map (folium), three 300 dpi print maps (matplotlib) and a custom WebGL 3D view.</li><li><b>Checks.</b> 186 automated tests run on every build: populations reconcile exactly to ACS county totals, the USDA flags are recomputed independently, and the headline numbers on this page and in the README must match the analysis output.</li></ol>
             <h4>Tools</h4><p>Python, GeoPandas, OSMnx, NetworkX, matplotlib, Leaflet via folium, WebGL, GitHub Pages.</p>
             <h4>Built with</h4><p>Built with AI coding agents (Claude Code). The analysis was re-derived from the
                raw data in a separate review, and automated tests check the headline numbers on every build.</p></div>
@@ -745,7 +750,7 @@
           .addTo(siteLayer);
       });
       layer_control_0002.addOverlay(siteLayer, 'Top 10 candidate sites');
-      // Design M13.1: pins that would hide each other fan out to a free spot, with a leader line to the true point
+      // pins that would hide each other fan out to a free spot, with a leader line to the true point
       var leaders = L.layerGroup().addTo(siteLayer), PIN_GAP = 28;
       function layoutPins() {
         leaders.clearLayers();
@@ -763,9 +768,9 @@
           var ll = q === p ? L.latLng(s.lat, s.lon) : map.layerPointToLatLng(q);
           pins[s.rank].setLatLng(ll);
           if (q !== p) {
-            L.polyline([[s.lat, s.lon], ll], {color: '#041E42', weight: 1.5, interactive: false}).addTo(leaders);
+            L.polyline([[s.lat, s.lon], ll], {color: '#041E42', weight: 1.5, interactive: false}).addTo;
             L.circleMarker([s.lat, s.lon], {radius: 3, color: '#fff', weight: 1, fillColor: '#041E42', fillOpacity: 1,
-                                            interactive: false}).addTo(leaders);
+                                            interactive: false}).addTo;
           }
         });
       }
@@ -830,10 +835,10 @@
           .addTo(parcelLayer);
         setActParcel(actP);
       }
-      function setActParcel(p) {  // the parcel last clicked in the list: navy fill on the map (Design N7.1)
+      function setActParcel(p) {  // the parcel last clicked in the list: navy fill on the map
         actP = p;
         Object.keys(ppins).forEach(function (k) { var e = ppins[k].getElement(); if (e) e.classList.toggle('act', +k === p); });
-        card.querySelectorAll('.plist button').forEach(function (b) {  // and in the list (Design N7.6)
+        card.querySelectorAll('.plist button').forEach(function (b) {  // and in the list
           b.classList.toggle('act', +b.dataset.p === p); b.setAttribute('aria-current', String(+b.dataset.p === p));
         });
       }
@@ -841,7 +846,7 @@
       map.on('zoomend', pzoom); pzoom();
       function hovParcel(p, on) { var m = ppins[p], e = m && m.getElement(); if (e) e.classList.toggle('hov', on); }
 
-      // ---- area hover tips (Max): never instant. A small tip shows only after the pointer rests ~700 ms on
+      // ---- area hover tips: never instant. A small tip shows only after the pointer rests ~700 ms on
       // one area or store dot; moving on, leaving, panning or zooming cancels it; one at a time. Mouse only: a tap
       // opens the details, as before. Site pins keep their instant tooltips.
       (function areaTips(groups) {

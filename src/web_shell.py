@@ -123,7 +123,7 @@ CSS = """
       p.lede{font-weight:600;color:var(--navy);margin-top:0} h4.short-h{margin:12px 0 6px;font-size:13px}
       ol.sites.short{margin-bottom:6px}
       .rows3d{list-style:none;margin:0 0 4px;padding:0} .rows3d li{line-height:1.7}
-      /* 3D rows line up with the ramp rows: a 16 px icon column and a 7 px gap; icons keep their own size (Design N9.2) */
+      /* 3D rows line up with the ramp rows: a 16 px icon column and a 7 px gap; icons keep their own size */
       .legend .extra3d > div:has(> i:first-child),.rows3d li:has(> i:first-child){display:grid;
         grid-template-columns:16px 1fr;column-gap:7px;align-items:center}
       #p-legend .extra3d > div > i:first-child,#p-legend .rows3d li > i:first-child{justify-self:center;margin:0}
@@ -155,9 +155,9 @@ CSS = """
         .panel.side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:none;height:96px;
                     border-radius:16px 16px 0 0;border-bottom:0;transition:height .25s var(--ease);z-index:670}
         .panel.side.dragging{transition:none}
-        /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen (Max, iPhone) */
+        /* collapsed: only the grabber and one title line, so the map (2D or 3D) fills the screen */
         #mapwrap.sheet-min .panel.side{overflow:hidden}
-        /* the collapsed bar is a real control (Design M11.1): "10 proposed sites" + chevron; the title returns at peek */
+        /* the collapsed bar is a real control: "10 proposed sites" + chevron; the title returns at peek */
         #mapwrap.sheet-min .side-head h1{display:none}
         #mapwrap.sheet-min .minbar{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:0;border:0;
           background:none;font:600 15px/1.2 var(--text);color:var(--navy);cursor:pointer;text-align:left}
@@ -180,16 +180,16 @@ CSS = """
       .sites li.tier{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding:12px 16px 4px;font-size:12.5px;
                      color:var(--gray2)} .sites li.tier b{color:var(--ink)} .sites li.tier small{margin-left:auto}
       .sites li.tier:first-child{padding-top:2px}
-      /* tier groups (Max): a 3 px navy accent down each group, lighter from A to D, and a faint header band */
+      /* tier groups: a 3 px navy accent down each group, lighter from A to D, and a faint header band */
       .sites.mkt li[data-tier]{border-left:3px solid var(--tier-c)}
       .sites.mkt [data-tier="1"]{--tier-c:#041E42}
       .sites.mkt [data-tier="2"]{--tier-c:rgba(4,30,66,.62)}
       .sites.mkt [data-tier="3"]{--tier-c:rgba(4,30,66,.42)}
-      .sites.mkt [data-tier="4"]{--tier-c:rgba(4,30,66,.28)}  /* Design N12.1/N12.2: the accent carries the order */
+      .sites.mkt [data-tier="4"]{--tier-c:rgba(4,30,66,.28)}  /* the accent carries the order */
       .sites.mkt li.tier{background:rgba(4,30,66,.05);padding-top:8px;padding-bottom:6px;margin-top:10px;
                          border-radius:0 6px 6px 0} .sites.mkt li.tier:first-child{margin-top:0}
-      .sites.mkt li.tier small.tier-sub{flex-basis:100%;margin:0;font-size:12px;color:var(--gray2)}  /* Design N12.3 */
-      .leaflet-tooltip.area-tip{font-size:12px;line-height:1.35;padding:4px 7px;max-width:240px;white-space:normal;box-shadow:0 1px 4px rgba(0,0,0,.18)}  /* compact, delayed area tip (Max) */
+      .sites.mkt li.tier small.tier-sub{flex-basis:100%;margin:0;font-size:12px;color:var(--gray2)}
+      .leaflet-tooltip.area-tip{font-size:12px;line-height:1.35;padding:4px 7px;max-width:240px;white-space:normal;box-shadow:0 1px 4px rgba(0,0,0,.18)}  /* compact, delayed area tip */
       p.src{font-size:11px;line-height:1.4;color:var(--gray2);margin-top:10px}
       #card{display:flex;flex-direction:column}
       #card h3{order:-2} #card .mkt{order:-1}
@@ -206,7 +206,7 @@ CSS = """
       .pipe-icon .pdot.s-opened{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
       .pipe-icon.sel .pdot,.pipe-icon:hover .pdot,.pipe-icon:focus-visible .pdot{width:16px;height:16px;
         box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)}
-      .pipe-leg{margin-top:6px} .pipe-leg b{display:block;font-weight:600}  /* one symbol per row (Design N8.1) */
+      .pipe-leg{margin-top:6px} .pipe-leg b{display:block;font-weight:600}  /* one symbol per row */
       .pipe-leg span{display:flex;align-items:center}
       p.pipe-note{display:flex;align-items:baseline;gap:2px;font-size:12.5px;margin:8px 0 0;color:var(--ink)}
       .pcl{margin-top:14px;padding-top:10px;border-top:1px solid var(--hair)}
@@ -237,7 +237,7 @@ CSS = """
       .plist.low .pchip,.parcel-icon.low .parcel-pin{border-style:dashed;color:var(--gray2);border-color:var(--gray2)}
       .pcl h5 .est{white-space:normal;line-height:1.3;font-weight:500}
       .parcel-icon.hov .parcel-pin{transform:scale(1.2);background:var(--navy);color:#fff}
-      /* zoomed out, labels would pile up: one count badge until zoom 15 (Design M7.1) */
+      /* zoomed out, labels would pile up: one count badge until zoom 15 */
       #mapwrap.pz-lo .parcel-icon,#mapwrap:not(.pz-lo) .parcel-count{display:none}
       .draw div{display:grid;grid-template-columns:minmax(0,1fr) 72px 34px;gap:8px;align-items:center;font-size:12px;
                 min-height:22px}
@@ -262,7 +262,7 @@ def panel_html(*, kpis: str, intro: str, legend: str, switch: bool, market_items
            ) if switch else ""
     tab = lambda k, label, on: (f'<button type="button" role="tab" id="t-{k}" aria-controls="p-{k}" data-tab="{k}" '
                                 f'aria-selected="{str(on).lower()}"{"" if on else " tabindex=-1"}>{label}</button>')
-    # one ranking (Max): the sites by spending captured; community reach is a line on each card, not a lens
+    # one ranking: the sites by spending captured; community reach is a line on each card, not a lens
     market = (f'<p class="foot rowkey">Each row: spending captured a year &middot; share from its own stores if '
               f'Walmart Inc. ran the site &middot; growth &middot; land nearby. All estimates.</p>'
               f'<ol class="sites mkt">{market_items}</ol><p class="foot">The spending ranges overlap, so the '
@@ -348,7 +348,7 @@ JS = r"""
           .addTo(siteLayer);
       });
       __LC__.addOverlay(siteLayer, 'Top 10 candidate sites');
-      // Design M13.1: pins that would hide each other fan out to a free spot, with a leader line to the true point
+      // pins that would hide each other fan out to a free spot, with a leader line to the true point
       var leaders = L.layerGroup().addTo(siteLayer), PIN_GAP = 28;
       function layoutPins() {
         leaders.clearLayers();
@@ -366,9 +366,9 @@ JS = r"""
           var ll = q === p ? L.latLng(s.lat, s.lon) : map.layerPointToLatLng(q);
           pins[s.rank].setLatLng(ll);
           if (q !== p) {
-            L.polyline([[s.lat, s.lon], ll], {color: '__NAVY__', weight: 1.5, interactive: false}).addTo(leaders);
+            L.polyline([[s.lat, s.lon], ll], {color: '__NAVY__', weight: 1.5, interactive: false}).addTo;
             L.circleMarker([s.lat, s.lon], {radius: 3, color: '#fff', weight: 1, fillColor: '__NAVY__', fillOpacity: 1,
-                                            interactive: false}).addTo(leaders);
+                                            interactive: false}).addTo;
           }
         });
       }
@@ -433,10 +433,10 @@ JS = r"""
           .addTo(parcelLayer);
         setActParcel(actP);
       }
-      function setActParcel(p) {  // the parcel last clicked in the list: navy fill on the map (Design N7.1)
+      function setActParcel(p) {  // the parcel last clicked in the list: navy fill on the map
         actP = p;
         Object.keys(ppins).forEach(function (k) { var e = ppins[k].getElement(); if (e) e.classList.toggle('act', +k === p); });
-        card.querySelectorAll('.plist button').forEach(function (b) {  // and in the list (Design N7.6)
+        card.querySelectorAll('.plist button').forEach(function (b) {  // and in the list
           b.classList.toggle('act', +b.dataset.p === p); b.setAttribute('aria-current', String(+b.dataset.p === p));
         });
       }
@@ -444,7 +444,7 @@ JS = r"""
       map.on('zoomend', pzoom); pzoom();
       function hovParcel(p, on) { var m = ppins[p], e = m && m.getElement(); if (e) e.classList.toggle('hov', on); }
 
-      // ---- area hover tips (Max): never instant. A small tip shows only after the pointer rests ~700 ms on
+      // ---- area hover tips: never instant. A small tip shows only after the pointer rests ~700 ms on
       // one area or store dot; moving on, leaving, panning or zooming cancels it; one at a time. Mouse only: a tap
       // opens the details, as before. Site pins keep their instant tooltips.
       (function areaTips(groups) {

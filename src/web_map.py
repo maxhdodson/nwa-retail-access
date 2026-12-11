@@ -431,9 +431,9 @@ def pipeline_section(pp: dict, places: dict) -> str:
       <p>Since 2024, {pp['store_projects_located']} new grocery store projects with a known location have been
          announced or approved in the two counties. <b>{pp['store_projects_near']} of {pp['store_projects_located']}</b>
          are within {pp['near_mi']:g} miles of one of our candidate sites ({pp['approved_near']} with planning approval): {near}. The others are farther out: {far_t}.
-         A few projects are a small sample, so a project near one of our sites is consistent with the method, not
-         proof of it. Turn on <b>Grocery pipeline</b> in the map's
-         layers to see them all.</p>{sens}
+         A few projects are a small sample, so a project near a selected site is consistent with the method, not
+         proof of it. The <b>Grocery pipeline</b> map layer
+         shows them all.</p>{sens}
       <p class="src">Projects from city planning decisions and local news, compiled from public documents only;
          links and dates for each are in
          <a href="{REPO}/blob/main/data/raw/pipeline/grocery_pipeline.csv">grocery_pipeline.csv</a>. Locations at a road
@@ -1018,15 +1018,20 @@ def main() -> Path:
       <h2>What the map shows</h2>
       {business_lead(s)}
       <h3 id="community-reach">Community reach</h3>
-      <p>For context, not for ranking: straight-line distance from where people live (each tract's population-weighted
-         centroid) to the nearest of {s['stores']['full_grocery_stores']} full grocery stores mapped in OpenStreetMap.
-         Half of residents live within {t['median_dist_mi_pop_weighted']:.1f} miles of one. <b>{t['pop_beyond_cutoff']:,}</b>
-         residents ({t['pop_beyond_cutoff_share']:.1%}) live beyond the USDA cutoff (1 mile in town, 10 in the
-         country), and <b>{t['low_access_units']} of {t['units']}</b> tracts are low access by the USDA rule
-         ({t['lila_units']} also low income, with {t['lila_pop']:,} residents). The {len(sites)} sites would bring {ss['top10_pop_served']:,} of those
-         residents within the cutoff; a selection made for access instead would reach
-         {s['access_first']['top10_pop_served']:,} (<a href="{REPO}#community-reach">README</a>). Turn on
-         <b>Community reach</b> or <b>Block groups beyond the cutoff</b> in the map's layers to see where they live.</p>
+      <p>The U.S. Department of Agriculture counts people as having low access to a grocery store when they live
+         more than 1 mile from one in a town, or more than 10 miles in the country. Measured from where people live
+         (each tract's population-weighted centroid) to the nearest of {s['stores']['full_grocery_stores']} full grocery
+         stores mapped in OpenStreetMap, half of residents in the two counties live within
+         {t['median_dist_mi_pop_weighted']:.1f} miles of one. <b>{t['pop_beyond_cutoff']:,}</b> residents
+         ({t['pop_beyond_cutoff_share']:.1%}) live beyond that cutoff, and <b>{t['low_access_units']} of {t['units']}</b>
+         census tracts are low access by the USDA rule ({t['lila_units']} also low income, with {t['lila_pop']:,}
+         residents).</p>
+      <p>This is context, not a factor in the ranking. Site-selection teams still look at it: grant and loan programs
+         such as the federal Healthy Food Financing Initiative fund grocery stores in underserved areas, and a store that fills a gap can help with
+         community and permitting support.</p>
+      <p>Together the {len(sites)} sites would bring <b>{ss['top10_pop_served']:,}</b> residents who now live beyond the
+         cutoff within it. The <b>Community reach</b> and <b>Block groups beyond the cutoff</b> map layers show where
+         they live.</p>
       {drive_p}
       {pipeline_section(s.get("pipeline"), {})}
       <h3>Print maps</h3>
