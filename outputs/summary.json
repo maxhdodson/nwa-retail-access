@@ -354,6 +354,7 @@
     "areas": [
       {
         "name": "Benton County: Bentonville, Centerton and Cave Springs",
+        "label": "Benton County",
         "ranks": [
           1,
           2,
@@ -451,6 +452,7 @@
       },
       {
         "name": "Central Fayetteville",
+        "label": "Central Fayetteville",
         "ranks": [
           4,
           7,
