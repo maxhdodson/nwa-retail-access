@@ -514,8 +514,9 @@
         #mapwrap{height:86vh;height:86svh}
         .seg{top:12px}
         .leaflet-top .leaflet-control{margin-top:12px} .leaflet-right .leaflet-control{margin-right:12px}
-        .leaflet-bottom{bottom:var(--peek);transition:opacity .2s var(--ease)}
-        #mapwrap.sheet-up .leaflet-bottom{opacity:0;pointer-events:none}
+        .leaflet-bottom,.credit3d{bottom:var(--sheet-h,var(--peek))}  /* credits stay visible, just above the sheet */
+        .leaflet-control-zoom,.leaflet-control-scale{transition:opacity .2s var(--ease)}
+        #mapwrap.sheet-up .leaflet-control-zoom,#mapwrap.sheet-up .leaflet-control-scale{opacity:0;pointer-events:none}
         .panel.side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:none;height:96px;
                     border-radius:16px 16px 0 0;border-bottom:0;transition:height .25s var(--ease);z-index:670}
         .panel.side.dragging{transition:none}
@@ -760,7 +761,7 @@
       function setDetent(d) {
         detent = d;
         wrap.classList.toggle('sheet-up', sheetMq.matches && d !== 'peek');  // map controls step aside
-        if (sheetMq.matches) side.style.height = Math.round(detentH(d)) + 'px';
+        if (sheetMq.matches) { side.style.height = Math.round(detentH(d)) + 'px'; wrap.style.setProperty('--sheet-h', Math.round(detentH(d)) + 'px'); }
       }
       (function drag() {
         var y0 = 0, h0 = 0, moved = false, on = false;
@@ -773,6 +774,7 @@
           if (!on) return;
           var dy = y0 - e.clientY; if (Math.abs(dy) > 4) moved = true;
           side.style.height = Math.max(peekH(), Math.min(wrap.clientHeight * .88, h0 + dy)) + 'px';
+          wrap.style.setProperty('--sheet-h', side.style.height);
         }
         function up() {
           if (!on) return;
@@ -808,7 +810,7 @@
         wrap.style.setProperty('--peek', sheetMq.matches ? peekH() + 'px' : '0px');
         v3.style.setProperty('--n3d-top', (sheetMq.matches ? 56 : 64) + 'px');  // clear of the switch
         v3.style.setProperty('--n3d-bottom', (sheetMq.matches ? peekH() + 8 : 18) + 'px');  // clear of the sheet
-        if (sheetMq.matches) setDetent(detent); else side.style.height = '';
+        if (sheetMq.matches) setDetent(detent); else { side.style.height = ''; wrap.style.removeProperty('--sheet-h'); }
         var z = c.querySelector('.leaflet-bottom.leaflet-right');  // zoom + scale stack: "?" goes above all of it
         var b = view === '2d' && z ? w.bottom - z.getBoundingClientRect().top + 8 : 30;
         helpBtn.style.bottom = helpPop.style.bottom = b + 'px';
