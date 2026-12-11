@@ -3,12 +3,14 @@
 // Contract with the page shell (docs/index.html):
 //   opts: { view:{lat,lon,zoom}, selected, onSelect(sel), onStruggle(), reducedMotion, intro }
 //   sel:  { type:'site', rank } | { type:'tract', geoid } | null
-//   handle: select(sel), flyTo(sel), getView(), pause(), resume(), destroy(), legendHTML
+//   handle: select(sel), flyTo(sel, inset), setView(view), getView(), pause(), resume(), destroy(),
+//           startTour(), legendHTML (fires 'legendchange' on the container), helpItems
+//   inset: {left, top, bottom} px of the container covered by the page's panel; targets are framed in the rest
 //   mount() resolves after the first 3D frame; it rejects with Error('webgl') when there is no
 //   usable WebGL2 (none, or a software renderer), so the shell can stay in 2D.
 import { Scene } from './scene.js';
 import { project } from './gl.js';
-import { decodeScene, fetchBytes, fmt } from './data.js';
+import { decodeScene, fetchBytes, fmt, CLASS_COLORS } from './data.js';
 import CSS from './ui.css';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -69,22 +71,17 @@ const TEMPLATE = `
 <canvas data-k="gl" tabindex="0"></canvas>
 <div data-k="labels" aria-hidden="false"></div>
 <div data-k="tools" role="toolbar" aria-label="3D view options">
-  <button class="c" data-k="metric" type="button" aria-pressed="false">Height: no-car households</button>
-  <button class="c" data-k="extrude" type="button" aria-pressed="false">Extrude tracts</button>
+  <button class="c t" data-k="metric" type="button" aria-pressed="false">Height: no-car households</button>
+  <button class="c t" data-k="extrude" type="button" aria-pressed="false">Extrude tracts</button>
+  <button class="c t" data-k="reset" type="button">Reset view</button>
 </div>
 <button class="c" data-k="more" type="button" aria-expanded="false" aria-label="3D view options">⋯</button>
-<div data-k="chips">
-  <button class="c" data-k="tourbtn" type="button" aria-expanded="false">Tour</button>
-  <button class="c ic" data-k="reset" type="button" aria-label="Reset view" title="Reset view">⟲</button>
-  <button class="c ic" data-k="helpbtn" type="button" aria-expanded="false" aria-controls="n3d-help" aria-label="Controls help" title="Controls help">?</button>
-</div>
 <div data-k="hint" class="p" role="status" hidden></div>
-<section data-k="help" id="n3d-help" class="p" hidden aria-label="How to use the 3D view"></section>
 <section data-k="story" class="p" hidden aria-live="polite" aria-label="Tour">
-  <div class="row"><span data-k="stepnum"></span><div data-k="dots"></div><button class="x" data-k="storyx" type="button" aria-label="Close the tour">×</button></div>
+  <div class="n3d-row"><span data-k="stepnum"></span><div data-k="dots"></div><button class="x" data-k="storyx" type="button" aria-label="Close the tour">×</button></div>
   <h3 data-k="steptitle"></h3>
   <p data-k="stepbody"></p>
-  <div class="row"><button class="c" data-k="prev" type="button">Back</button><button class="c pri" data-k="next" type="button">Next</button></div>
+  <div class="n3d-row"><button class="c" data-k="prev" type="button">Back</button><button class="c pri" data-k="next" type="button">Next</button></div>
 </section>
 <div data-k="tip" class="p" hidden role="tooltip"></div>
 <div data-k="perfout" class="p" hidden role="status"></div>
@@ -184,6 +181,8 @@ export async function mount(container, opts = {}) {
     home = { t: [clamp(x, -1.1, 1.1), clamp(y, -1.1, 1.1), 0.02], d: zoomToD(opts.view.zoom ?? 10, opts.view.lat), yaw: 0, pitch: TOPPITCH };
   }
 
+  const lc = (t) => String(t).replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase());
+
   // ---------------- tweens + camera moves (every move ≤ 1.2 s; none under reduced motion)
   let now = performance.now() / 1000, last = now, raf = 0, paused = false, destroyed = false;
   const tweens = new Map();
@@ -206,6 +205,55 @@ export async function mount(container, opts = {}) {
   // the resting state when no tour is running: distance colours, need columns, stores, every site lit
   function exploreState() {
     tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); setCands(1);
+  }
+
+  // ---------------- framing in the part of the container the page's panel leaves free
+  // the panel's cover while the tour runs: given by startTour(inset); else, on wide screens, the 360 px side panel
+  let tourInset = null;
+  const defaultInset = () => (container.clientWidth >= 1000 ? { left: 392, top: 0, bottom: 0 } : { left: 0, top: 0, bottom: 0 });
+  const tv = (v) => withInset(v, tourInset);
+  const aspect = () => container.clientWidth / Math.max(1, container.clientHeight);
+  // shift a view so its target sits at the centre of the free area
+  function withInset(v, ins) {
+    if (!ins) return v;
+    const Hc = container.clientHeight;
+    const dx = ((ins.left || 0) - (ins.right || 0)) / 2, dy = ((ins.top || 0) - (ins.bottom || 0)) / 2;   // px the target moves on screen
+    if (!dx && !dy) return v;
+    const k = 2 * v.d * Math.tan(cam.fov / 2) / Hc;                                                     // world units per px at the target
+    const rx = Math.cos(v.yaw), ry = -Math.sin(v.yaw), fx = Math.sin(v.yaw), fy = Math.cos(v.yaw), sp = Math.max(Math.sin(v.pitch), 0.3);
+    // target moves right by dx: the camera looks further left; moves down by dy: the camera looks further ahead
+    const t = [v.t[0] - rx * dx * k + fx * dy * k / sp, v.t[1] - ry * dx * k + fy * dy * k / sp, v.t[2]];
+    return { ...v, t };
+  }
+  // zoom out from a view until every site's pin head is inside the free rectangle
+  function fitSites(ins) {
+    const W = container.clientWidth, Hc = container.clientHeight;
+    const story = panels.story.hidden ? 0 : panels.story.offsetHeight;
+    const peek = parseFloat(getComputedStyle(container).getPropertyValue('--peek')) || 0;
+    const r = small()
+      ? { l: 34, t: 74, r: W - 34, b: Hc - Math.max(story + peek + 30, (ins && ins.bottom || 0) + 30) }
+      : { l: (ins && ins.left || 0) + 40, t: 70, r: W - (story ? panels.story.offsetWidth + 40 : 40), b: Hc - (ins && ins.bottom || 0) - 50 };
+    const tmp = new Camera();
+    let v = { ...V.cands, t: [...V.cands.t] };
+    for (let n = 0; n < 40; n++) {
+      // centre the sites' box in the free rectangle, then check all heads fit
+      tmp.set(v); tmp.update(aspect());
+      let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+      for (const c of cands) {
+        const p = project(tmp.vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.17, W, Hc);
+        if (!p) { minx = -1e9; break; }
+        minx = Math.min(minx, p[0] - 16); maxx = Math.max(maxx, p[0] + 16); miny = Math.min(miny, p[1] - 16); maxy = Math.max(maxy, p[1] + 16);
+      }
+      if (minx > -1e8 && minx >= r.l && maxx <= r.r && miny >= r.t && maxy <= r.b) break;
+      if (minx > -1e8) {   // move the box's centre toward the free area's centre, and zoom out a little
+        const k = 2 * v.d * Math.tan(tmp.fov / 2) / Hc, sp = Math.max(Math.sin(v.pitch), 0.3);
+        const dx = (r.l + r.r) / 2 - (minx + maxx) / 2, dy = (r.t + r.b) / 2 - (miny + maxy) / 2;
+        const rx = Math.cos(v.yaw), ry = -Math.sin(v.yaw), fx = Math.sin(v.yaw), fy = Math.cos(v.yaw);
+        v.t = [v.t[0] - rx * dx * k * 0.8 + fx * dy * k * 0.8 / sp, v.t[1] - ry * dx * k * 0.8 + fy * dy * k * 0.8 / sp, v.t[2]];
+      }
+      v.d = Math.min(7, v.d * 1.06);
+    }
+    return v;
   }
 
   // ---------------- selection (the shell shows the details card)
@@ -259,43 +307,28 @@ export async function mount(container, opts = {}) {
     }
   }
 
-  // ---------------- panels: only one open at a time (tour, help, options menu, hint)
-  const panels = { story: $('story'), help: $('help'), tools: $('tools'), hint: $('hint') };
+  // ---------------- panels: only one open at a time (tour, options menu, hint)
+  const panels = { story: $('story'), tools: $('tools'), hint: $('hint') };
   function closePanels(except) {
     if (except !== 'story' && !panels.story.hidden) closeTour();
-    if (except !== 'help') { panels.help.hidden = true; $('helpbtn').setAttribute('aria-expanded', 'false'); }
     if (except !== 'tools') { root.classList.remove('menu-open'); $('more').setAttribute('aria-expanded', 'false'); }
     if (except !== 'hint') panels.hint.hidden = true;
   }
 
-  // ---------------- controls help (also the tour's last step)
-  const lc = (t) => String(t).replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase());
-  const helpHTML = () => `
-    <div class="row"><b>Controls</b><button class="x" data-k="helpx" type="button" aria-label="Close help">×</button></div>
-    <dl>
-      <dt>Mouse</dt><dd>Drag to rotate and tilt · Shift + drag or right-drag to pan · Scroll to zoom toward the pointer · Click a tract or a numbered site for details</dd>
-      <dt>Trackpad</dt><dd>The same, and pinch to zoom</dd>
-      <dt>Touch</dt><dd>Drag to rotate · Two fingers to pan and turn · Pinch to zoom · Tap for details</dd>
-      <dt>Keyboard</dt><dd>Click the map first. Arrows rotate and tilt · W A S D pan · + and − zoom · R resets the view</dd>
-    </dl>
-    <dl>
-      <dt>Buttons</dt><dd>${M.metric2_label ? `<b>Height</b> switches the column height between ${lc(M.metric_label)} and ${lc(M.metric2_label)} · ` : ''}<b>Extrude tracts</b> raises whole tracts instead of columns · <b>⟲</b> resets the view · <b>Tour</b> walks through the story</dd>
-      <dt>What you see</dt><dd>Tract color: miles to the nearest full grocery store (darker is farther) · Column height: the Height measure, navy when the tract has the USDA vehicle flag, navy hatching when that flag is uncertain · Yellow numbered pins: the 10 proposed store sites · Dark dots: grocery stores</dd>
-    </dl>`;
-  function openHelp() {
-    closePanels('help');
-    const h = panels.help;
-    h.innerHTML = helpHTML(); h.hidden = false; $('helpbtn').setAttribute('aria-expanded', 'true');
-    h.querySelector('[data-k="helpx"]').onclick = () => { closePanels(); $('helpbtn').focus(); };
-  }
-  $('helpbtn').onclick = () => (panels.help.hidden ? openHelp() : closePanels());
+  // ---------------- controls help: short lines the page lists in its own "?" popover
+  const helpItems = coarse
+    ? ['Drag to rotate and tilt', 'Two fingers to pan and turn; pinch to zoom', 'Tap a tract or a numbered site for its details', '"⋯" has Height, Extrude tracts and Reset view']
+    : ['Drag to rotate and tilt', 'Shift + drag or right-drag to pan (the ground follows the pointer)', 'Scroll or pinch to zoom toward the pointer', 'Click a tract or a numbered site for its details',
+      'With the map focused: arrows rotate and tilt, W A S D pan, + and − zoom, R resets the view'];
+  if (M.metric2_label) helpItems.push(`Height switches the columns between ${lc(M.metric_label)} and ${lc(M.metric2_label)}`);
+  helpItems.push('Extrude tracts raises whole tracts instead of columns');
 
   // first visit: one compact hint, 4 s, never stacked over another panel
   let hintTimer = 0;
   const showHint = () => { try {
-    if (!localStorage.getItem('n3d-hint') && panels.story.hidden && panels.help.hidden) {
+    if (!localStorage.getItem('n3d-hint') && panels.story.hidden) {
       localStorage.setItem('n3d-hint', '1');
-      panels.hint.textContent = coarse ? 'Drag to rotate · Two fingers to pan · Pinch to zoom · ? for help' : 'Drag to rotate · Shift+drag to pan · Scroll to zoom · ? for help';
+      panels.hint.textContent = coarse ? 'Drag to rotate · Two fingers to pan · Pinch to zoom' : 'Drag to rotate · Shift+drag to pan · Scroll to zoom · ? for help';
       panels.hint.hidden = false;
       hintTimer = setTimeout(() => { panels.hint.hidden = true; }, 4000);
     }
@@ -305,13 +338,15 @@ export async function mount(container, opts = {}) {
   let metric = 1;
   const mb = $('metric');
   if (!M.metric2_label) mb.hidden = true;
-  const legendHTML = () => metric === 1
-    ? `<li><i class="n3d-col"></i>Column height: ${M.metric_label}</li>` + (tracts.some((t) => t.la_uncert) ? '<li><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</li>' : '')
-    : `<li><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</li>` + (H.veh_flag_units_uncertain ? '<li><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</li>' : '') + '<li><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</li>';
+  const legendHTML = () => '<b>Miles to nearest grocery store</b>' +
+    [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('') +
+    `<div class="muted">Straight line from where each tract's people live</div>` +
+    (metric === 1
+      ? `<div><i class="n3d-col"></i>Column height: ${M.metric_label}</div>` + (tracts.some((t) => t.la_uncert) ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '')
+      : `<div><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</div>` + (H.veh_flag_units_uncertain ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '') + '<div><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</div>');
   mb.onclick = () => {
     metric = metric === 1 ? 2 : 1; scene.setMetric(metric); scene.setStagger(worst.cx, worst.cy);
-    mb.textContent = metric === 1 ? 'Height: no-car households' : 'Height: people beyond cutoff';
-    mb.setAttribute('aria-pressed', String(metric === 2));
+    mb.setAttribute('aria-pressed', String(metric === 2));   // a toggle: the label stays, the pressed state (✓ in the phone menu) shows it
     handle.legendHTML = legendHTML();
     container.dispatchEvent(new CustomEvent('legendchange'));
     if (S.rise < 0.5) tween('rise', 1);
@@ -320,13 +355,12 @@ export async function mount(container, opts = {}) {
   $('extrude').onclick = () => {
     const o = S.extrude < 0.5; S.extrude = o ? 1 : 0; scene.shadowDirty = true;
     $('extrude').setAttribute('aria-pressed', String(o));
-    $('extrude').textContent = o ? 'Show columns' : 'Extrude tracts';
     if (S.rise < 0.5) tween('rise', 1);
     kick();
   };
   $('more').onclick = () => { const o = !root.classList.contains('menu-open'); closePanels(o ? 'tools' : undefined); root.classList.toggle('menu-open', o); $('more').setAttribute('aria-expanded', String(o)); };
   on(panels.tools, 'click', (e) => { if (e.target.closest('button') && small()) closePanels(); });
-  $('reset').onclick = () => { stopAuto(); flyTo(home); };
+  $('reset').onclick = () => { stopAuto(); userSelect(null); flyTo(home); };
 
   // ---------------- tour (optional, behind the Tour button)
   const br = (M.breaks || []).join(', ');
@@ -336,16 +370,16 @@ export async function mount(container, opts = {}) {
   const steps = [
     { title: 'Two counties, one model',
       body: `Benton and Washington counties in Northwest Arkansas: ${tracts.length} census tracts${H.pop ? ' and ' + fmt.int(H.pop) + ' people' : ''}, laid on the real terrain of the Ozarks (relief exaggerated 4×). Bentonville, Rogers, Springdale and Fayetteville line up along I-49.`,
-      enter() { flyTo(V.hero); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 8 },
+      enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 8 },
     { title: 'How far is the nearest grocery store?',
       body: `Each tract is colored by the straight-line distance from where its people live (the population-weighted center) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Navy lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
-      enter() { flyTo(V.dist); tween('drape', 1); tween('sonar', 1); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); }, dur: 11 },
+      enter() { flyTo(tv(V.dist)); tween('drape', 1); tween('sonar', 1); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); }, dur: 11 },
     { title: 'Who lives beyond the USDA cutoff',
       body: `Column height: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (farther than 1 mile in towns, 10 miles in the country). ${H.pop_beyond_cutoff ? fmt.int(H.pop_beyond_cutoff) + ' people, ' + pct(H.pop_beyond_cutoff_share) + ' of the two counties, live beyond it. ' : ''}${H.lila_units ? H.lila_units + ' tracts are both low income and low access, home to ' + fmt.int(H.lila_pop) + ' people. ' : ''}The tallest column is Tract ${worst.name} in ${worst.county} County: ${fmt.int(worst.metric)} people, ${fmt.mi(worst.dist_mi)} from a store.`,
-      enter() { flyTo(V.need); tween('drape', 1); tween('sonar', 0.25); tween('rise', 1); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); }, dur: 11 },
+      enter() { flyTo(tv(V.need)); tween('drape', 1); tween('sonar', 0.25); tween('rise', 1); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); }, dur: 11 },
     { title: 'Where a new store would help most',
       body: top.length ? `${top.length} proposed sites, ranked. Each one lights up in turn, with arcs to the neighborhoods it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''} Tap a pin for its details.` : 'Proposed sites appear here once the analysis has ranked them.',
-      enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); flyTo(V.cands); },
+      enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); flyTo(fitSites(tourInset)); },
       dur: 3 + cands.length * 1.6 },
     { title: 'Your turn',
       body: `${coarse ? 'Drag to rotate, two fingers to pan, pinch to zoom.' : 'Drag to rotate, Shift + drag to pan, scroll to zoom.'} Tap a tract or a numbered site and its details open in the panel. The ? button lists every control and what the colors, heights and yellow pins mean.`,
@@ -374,16 +408,15 @@ export async function mount(container, opts = {}) {
   }
   function openTour() {
     closePanels('story');
-    panels.story.hidden = false; $('tourbtn').setAttribute('aria-expanded', 'true');
+    panels.story.hidden = false;
     playing = !reduced; go(0);
   }
   function closeTour() {
     if (panels.story.hidden) return;
-    panels.story.hidden = true; playing = false; $('tourbtn').setAttribute('aria-expanded', 'false');
+    panels.story.hidden = true; playing = false;
     for (const q of candQueue) if (!q.done) q.done = true;
     candQueue = []; exploreState(); kick();
   }
-  $('tourbtn').onclick = () => (panels.story.hidden ? openTour() : closeTour());
   $('storyx').onclick = closeTour;
   $('prev').onclick = () => { playing = false; go(step - 1); };
   $('next').onclick = () => { playing = false; if (step === steps.length - 1) closeTour(); else go(step + 1); };
@@ -530,7 +563,7 @@ export async function mount(container, opts = {}) {
   const keys = new Set();
   on(canvas, 'keydown', (e) => {
     const k = e.key;
-    if (k === 'Escape') { if (!panels.story.hidden || !panels.help.hidden) closePanels(); else userSelect(null); return; }
+    if (k === 'Escape') { if (!panels.story.hidden) closePanels(); else userSelect(null); return; }
     if (k === 'r' || k === 'R') { stopAuto(); flyTo(home); return; }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', '+', '=', '-', '_'].includes(k)) {
       keys.add(k.toLowerCase()); stopAuto(); e.preventDefault(); kick();
@@ -654,7 +687,7 @@ export async function mount(container, opts = {}) {
     if (keyMove(dt)) busy = true;
     if (playing && step >= 0 && steps[step].dur && now - stepT0 > steps[step].dur) go(step + 1);
     if (step === steps.length - 1) playing = false;
-    for (const q of candQueue) if (now >= q.at && !q.done) { q.done = true; tween('cand' + q.i, 1, 0.6); }
+    for (const q of candQueue) if (now >= q.at && !q.done) { q.done = true; tween('cand' + q.i, 1, 0.6); busy = true; }   // keep drawing until the new tween runs
     if (candQueue.some((q) => !q.done)) busy = true;
 
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
@@ -695,8 +728,8 @@ export async function mount(container, opts = {}) {
   exploreState();
   for (const k of [...tweens.keys()]) { setKey(k, tweens.get(k).to); tweens.delete(k); }   // start in the resting state, no fade-in of layers
   cam.set(home);
-  if (opts.intro && !reduced && !PERF) { intro = true; S.fade = 0; introT0 = performance.now() / 1000 + 0.05; cam.set(V.intro0); home = V.hero; }
-  else if (opts.intro) home = V.hero, cam.set(home);
+  // the intro (direct ?view=3d loads only) lands on the same place the 2D map shows
+  if (opts.intro && !reduced && !PERF) { intro = true; S.fade = 0; introT0 = performance.now() / 1000 + 0.05; cam.set(V.intro0); }
   applySel(opts.selected || null);
   if (opts.selected) { const v = viewFor(opts.selected); if (v) cam.set(v); }
   canvas.setAttribute('aria-label', '3D model of Benton and Washington counties. Census tracts are colored by miles to the nearest grocery store and raised by need. Drag to rotate, Shift + drag to pan, scroll to zoom; with the map focused, arrow keys rotate, W A S D pan, plus and minus zoom, R resets. The same data is in the panel and the data table.');
@@ -726,7 +759,17 @@ export async function mount(container, opts = {}) {
   const handle = {
     legendHTML: legendHTML(),
     select(s) { applySel(s); },
-    flyTo(s) { stopAuto(); applySel(s); const v = viewFor(s); if (v) flyTo(v); },
+    flyTo(s, ins) { stopAuto(); applySel(s); const v = viewFor(s); if (v) flyTo(withInset(v, ins)); },
+    // the page moved in 2D while 3D was paused: put the camera over the same place, keeping its angle
+    setView(view) {
+      if (!view || view.lat == null) return;
+      const [x, y] = toXY(view.lon, view.lat);
+      stopAuto();
+      cam.set({ t: [clamp(x, -1.1, 1.1), clamp(y, -1.1, 1.1), 0.02], d: zoomToD(view.zoom ?? 10, view.lat), yaw: cam.yaw, pitch: cam.pitch });
+      kick();
+    },
+    startTour(ins) { stopAuto(); tourInset = ins || defaultInset(); openTour(); },
+    helpItems,
     getView() {
       const [lon, lat] = toLL(cam.t[0], cam.t[1]);
       return { lat, lon, zoom: Math.round(dToZoom(cam.d, lat) * 4) / 4 };

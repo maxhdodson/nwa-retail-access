@@ -8,7 +8,8 @@
      node scripts/3d/serve.mjs . 3913   then open http://127.0.0.1:3913/scripts/3d/dev.html (?intro, ?perf=1, ?site=3) -->
 <style>
 html,body{margin:0;height:100%;font:14px system-ui,sans-serif;color:#041E42;background:#F5F5F7}
-#map{position:fixed;inset:0;--n3d-top:64px}
+#map{position:fixed;inset:0}
+@media (max-width:999px){#map{--peek:96px}}
 #bar{position:fixed;left:8px;top:8px;z-index:50;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 16px)}
 #bar button{font:inherit;padding:6px 10px;border-radius:980px;border:1px solid #0002;background:#fff}
 #out{position:fixed;left:8px;bottom:8px;z-index:50;background:#fffe;padding:6px 10px;border-radius:10px;font:12px ui-monospace,monospace;max-width:calc(100% - 140px)}
@@ -16,7 +17,7 @@ html,body{margin:0;height:100%;font:14px system-ui,sans-serif;color:#041E42;back
 </head>
 <body>
 <div id="map"></div>
-<div id="bar"><button id="b2d">2D</button><button id="b3d">3D</button><button id="fly">flyTo site 3</button><button id="tract">select tract</button><button id="view">getView</button><button id="kill">destroy</button></div>
+<div id="bar"><button id="b2d">2D</button><button id="b3d">3D</button><button id="fly">flyTo site 3</button><button id="tract">select tract</button><button id="view">getView</button><button id="tour">startTour</button><button id="sv">setView Fayetteville</button><button id="kill">destroy</button></div>
 <div id="out">—</div>
 <script type="module">
 const q = new URLSearchParams(location.search), out = document.getElementById('out'), map = document.getElementById('map');
@@ -41,7 +42,9 @@ async function show3d() {
 }
 document.getElementById('b3d').onclick = show3d;
 document.getElementById('b2d').onclick = () => { if (h) { h.pause(); map.style.visibility = 'hidden'; } };
-document.getElementById('fly').onclick = () => h && h.flyTo({ type: 'site', rank: 3 });
+document.getElementById('fly').onclick = () => h && h.flyTo({ type: 'site', rank: 3 }, { left: innerWidth > 1000 ? 360 : 0, top: 0, bottom: innerWidth > 1000 ? 0 : 96 });
+document.getElementById('tour').onclick = () => h && h.startTour();
+document.getElementById('sv').onclick = () => h && h.setView({ lat: 36.07, lon: -94.16, zoom: 12 });
 document.getElementById('tract').onclick = () => h && h.flyTo({ type: 'tract', geoid: q.get('geoid') || '05007020101' });
 document.getElementById('view').onclick = () => h && log(h.getView());
 document.getElementById('kill').onclick = () => { if (h) { h.destroy(); h = null; log('destroyed'); } };

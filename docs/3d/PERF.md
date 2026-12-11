@@ -22,7 +22,7 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 
 | What | Result |
 |---|---|
-| 3D chunk, compressed | **209,763 B**: `app.js` 29,943 (gzip) + `scene.bin.gz` 69,048 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
+| 3D chunk, compressed | **210,101 B**: `app.js` 30,281 (gzip) + `scene.bin.gz` 69,048 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
 | Mount to interactive, simulated mid phone (4× CPU, 1.6 Mbps / 150 ms, 412×915, DPR 2.625) | **1.99 s** from page load, including the harness page and the module fetch. Was 1.56 s for the standalone page, which fetched data in parallel with the script; the shell can win this back by prefetching `scene.bin.gz` when the 2D map is idle |
 | Mount to first frame, desktop (RTX 4070 SUPER, 1280×800) | **178 ms** (`?perf=1`: decoded 49, mesh 61, elevation 156, core shaders 163, first frame 191, all shaders 364 ms since load) |
 | Orbit, desktop (`?perf=1`, 120 Hz display) | 1,192 frames, median 8.3 ms, p95 8.4 ms (120 fps), JS 0.1 ms/frame |
@@ -34,6 +34,9 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 | `getView()` round trip | mounted at 36.25, −94.17, zoom 10 → `getView()` returned 36.25, −94.17, zoom 10 |
 | Grab-style pan | the ground point under the pointer at Shift + drag start lands within 1 px of the pointer at the end |
 | Zoom toward the pointer | the ground point under the pointer stays within 1 px over 5 wheel steps, at four camera angles |
+| Tour step 4 at 375×812 | all 10 site pins light in turn (the 10th used to stay dark: the loop stopped on the frame that queued it) and all 10 heads sit between y 167 and 444, above the tour card (top 493) |
+| Inside the merged page (lead's 04da34d shell, `/?view=3d`) | mounts, the intro lands on the 2D map's centre and zoom, the legend shows the distance ramp, and the tour opens from "Take the 3D tour" with no console errors (checked in Chrome at desktop and 375 px) |
+| `setView`, `select(null)`, `helpItems` | `setView` round-trips (36.07, −94.16, zoom 12), `select(null)` clears the highlight, 7 help lines |
 
 **Not yet measured:** the iPhone again (Max's 4.86 s first frame was the standalone page before the phone round), and the module inside the merged page.
 
