@@ -11,7 +11,6 @@ nothing is recomputed here.
 """
 import hashlib
 import json
-from datetime import datetime
 from pathlib import Path
 
 import geopandas as gpd
@@ -102,7 +101,7 @@ def build() -> Path:
             "headline": summary["block_groups"] if "block_groups" in summary else {},
             "crs": "EPSG:4326",
             "summary_sha256": hashlib.sha256((ROOT / "outputs" / "summary.json").read_bytes()).hexdigest()[:12],
-            "built": datetime.now().isoformat(timespec="seconds"),
+            "built_from_osm_snapshot": osm_date,
             "stats": "outputs/summary.json (same source as the README and the 2D map)",
             "built_from": "outputs/nwa_retail_access.gpkg",
         },

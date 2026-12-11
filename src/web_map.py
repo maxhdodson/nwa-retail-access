@@ -297,7 +297,7 @@ def main() -> Path:
     m.save(str(out))
     # folium names every element with a random uuid; renumber them so rebuilds diff cleanly
     text, ids = out.read_text(encoding="utf-8"), {}
-    text = re.sub(r"_[0-9a-f]{32}\b", lambda mo: ids.setdefault(mo.group(0), f"_{len(ids):04d}"), text)
+    text = re.sub(r"_[0-9a-f]{32}(?![0-9a-f])", lambda mo: ids.setdefault(mo.group(0), f"_{len(ids):04d}"), text)
     out.write_text(text, encoding="utf-8")
     return out
 
