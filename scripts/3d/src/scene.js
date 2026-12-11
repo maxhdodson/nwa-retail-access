@@ -44,8 +44,8 @@ const LIGHT = `
 uniform vec3 uSun; uniform float uLight;
 vec3 shade(vec3 base, vec3 n, float sh, float ao){
   float d = max(dot(n, uSun), 0.) * sh;
-  vec3 sky = mix(vec3(.16,.18,.25), vec3(.50,.55,.66), n.z*.5 + .5);
-  return base * (sky*ao*(0.35 + 0.65*uLight) + vec3(1.0,.93,.82)*1.05*d*uLight);
+  vec3 sky = mix(vec3(.60,.605,.615), vec3(.74,.745,.755), n.z*.5 + .5);
+  return base * (sky*ao*(0.6 + 0.4*uLight) + vec3(1.,.99,.97)*.36*d*uLight);
 }
 `;
 
@@ -76,11 +76,11 @@ void main(){
   vec3 n = normalize(vec3((hl - hr)*uZm/dx, (hd - hu)*uZm/dx, 1.));
   float relief = textureLod(uDem, uv, 0.).g;
   float ao = clamp(1. + relief*0.012, .55, 1.15);
-  vec3 plaster = vec3(.90,.885,.86);
+  vec3 plaster = vec3(.86,.86,.865);
   vec3 cls = texelFetch(uColors, ivec2(int(id), 0), 0).rgb;
-  vec3 base = mix(plaster, cls, uDrape*.82);
+  vec3 base = mix(plaster, cls, uDrape*.94);
   // water
-  if (idw.g > .5) base = mix(base, mix(vec3(.36,.52,.64), vec3(.58,.60,.63), uDrape), .85);   // grey once the distance colours are on, so a lake never reads as 'close to a store'
+  if (idw.g > .5) base = mix(base, vec3(.72,.725,.74), .9);   // water is always neutral grey: on a blue ramp, blue water would read as a distance class
   // contour lines every 20 m, index every 100 m
   float c20 = abs(fract(e/20. + .5) - .5) / max(fwidth(e/20.), 1e-4);
   float c100 = abs(fract(e/100. + .5) - .5) / max(fwidth(e/100.), 1e-4);
@@ -90,40 +90,32 @@ void main(){
   vec3 col = shade(base, n, sh, ao);
   if (idw.g > .5) { // specular glint on lakes
     vec3 v = normalize(uEye - vW); vec3 h = normalize(v + uSun);
-    col += vec3(1.,.9,.75) * pow(max(dot(vec3(0,0,1), h), 0.), 90.) * .8 * uLight * sh;
+    col += vec3(1.) * pow(max(dot(vec3(0,0,1), h), 0.), 90.) * .35 * uLight * sh;
   }
   float glow = 0.;
   vec3 gcol = vec3(0);
   // hover / selection tint
-  if (abs(id - uHover) < .5) { col = mix(col, vec3(1.), .18); }
-  if (abs(id - uSel) < .5) { col = mix(col, vec3(1.), .28); }
-  // distance-from-store isolines (1, 2, 5, 10 mi) and a travelling wavefront
+  if (abs(id - uHover) < .5) { col = mix(col, vec3(0.,.443,.808), .16); }
+  if (abs(id - uSel) < .5) { col = mix(col, vec3(0.,.443,.808), .26); }
+  // distance-from-store isolines at the class breaks
   if (uSonar > 0.) {
     float d = texture(uDist, uv).r;
     float fw = max(fwidth(d), 1e-4);
     float iso = 0.;
     for (int k = 0; k < 4; k++) if (uBreaks[k] > 0.) iso += 1. - min(abs(d - uBreaks[k])/(fw*1.3), 1.);
-    float span = uBreaks.w*1.6;
-    float w = mod(uTime*span/7., span + 2.) - 1.;
-    float front = exp(-pow((d - w)/max(0.01*span, fw*2.5), 2.)) * smoothstep(-1., 0., w) * (1. - smoothstep(span*.75, span, w));
-    float wake = smoothstep(w, w - .2*span, d) * step(d, w) * .10;
-    gcol += vec3(.48,.66,1.) * (iso*.55 + front*.6 + wake) * uSonar;
-    glow += (iso*.3 + front*.4) * uSonar;
+    col = mix(col, vec3(.016,.118,.259), clamp(iso*.6*uSonar, 0., 1.));
   }
-  // candidate catchment ripples
+  // candidate catchments: soft lightening inside, navy edge at the reach radius
   for (int i = 0; i < 10; i++) {
     if (i >= uNC) break;
     vec4 c = uCand[i];
     if (c.w <= 0.) continue;
     float dm = distance(vP, c.xy) * ${(43500 / MILE).toFixed(4)};   // miles
     float R = c.z;
-    float ph = fract(uTime*.35 + float(i)*.17);
-    float ring = exp(-pow((dm - ph*R)/(0.05 + .06*R), 2.)) * (1. - ph);
     float edge = 1. - min(abs(dm - R)/(fwidth(dm)*1.5), 1.);
     float disk = (1. - smoothstep(R*.85, R, dm)) * .10;
-    vec3 oc = vec3(1.,.42,.12);
-    gcol += oc * (ring*.9 + edge*.7 + disk) * c.w;
-    glow += (ring*.6 + edge*.35) * c.w;
+    col = mix(col, vec3(1.), disk*c.w);
+    col = mix(col, vec3(.016,.118,.259), clamp(edge*.75*c.w, 0., 1.));
   }
   col += gcol;
   o = vec4(col, clamp(glow, 0., 1.));
@@ -148,9 +140,9 @@ void main(){
   if (dot(n, uEye - vW) < 0.) n = -n;
   float k = (vW.z - uBase) / max(vTop - uBase, 1e-4);
   float strata = .5 + .5*sin(vW.z*900. + sin(vW.x*40. + vW.y*31.)*1.5);
-  vec3 base = mix(vec3(.42,.36,.31), vec3(.62,.55,.47), strata*.5 + k*.4);
-  base = mix(base, vec3(.88,.86,.82), smoothstep(.9, 1., k));   // plaster cap
-  o = vec4(shade(base, n, 1., .9) * (.55 + .45*k), 0.);
+  vec3 base = mix(vec3(.66,.665,.675), vec3(.78,.785,.795), strata*.5 + k*.4);
+  base = mix(base, vec3(.86,.86,.865), smoothstep(.9, 1., k));   // cap
+  o = vec4(shade(base, n, 1., .9) * (.8 + .2*k), 0.);
 }`;
 
 // --- floor of the gallery: soft spotlight pool, faint grid, island shadow ---
@@ -162,9 +154,8 @@ void main(){
   float r = length(vW.xy);
   vec2 g = abs(fract(vW.xy*4. + .5) - .5) / fwidth(vW.xy*4.);
   float grid = (1. - min(min(g.x, g.y), 1.)) * .05 * exp(-r*.35);
-  float pool = exp(-r*r*.16) * (.10 + .08*uLight);
-  float sh = mix(.35, 1., shadowAt(vW, 0.002));
-  vec3 col = uBg + vec3(.30,.38,.55)*pool*sh + vec3(.48,.65,1.)*grid;
+  float sh = mix(.82, 1., shadowAt(vW, 0.002));
+  vec3 col = mix(uBg*sh, vec3(.80,.81,.83), grid*2.);
   o = vec4(col, 0.);
 }`;
 
@@ -194,13 +185,12 @@ void main(){
 #endif
   vec4 tc = texelFetch(uColors, ivec2(int(vId + .5), 0), 0);
   // columns: alpha codes the flag style (1 firm, ~.67 uncertain = hatched, ~.33 not flagged = neutral)
-  if (uTop < -.5 && tc.a > .5 && tc.a < .9 && fract(vW.z*110. + (vW.x + vW.y)*110.) < .45) discard;
   // receding columns: ordered-dither screen door down to ~30% coverage (reads as translucent, no sorting needed)
   if (vF < .995) {
     ivec2 q = ivec2(gl_FragCoord.xy) & 3;
     int bi = (q.x & 1)*8 + (q.y & 1)*4 + (q.x >> 1)*2 + (q.y >> 1);
     const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-    if ((B[bi] + .5)/16. > mix(.3, 1., vF)) discard;
+    if ((B[bi] + .5)/16. > mix(.25, 1., vF)) discard;
   }
 #ifdef DEPTH
   o = vec4(0); return;
@@ -208,17 +198,22 @@ void main(){
   vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vW);
   if (dot(n, v) < 0.) n = -n;
-  vec3 base = uTop < -.5 ? (tc.a > .5 ? vec3(1.,.80,.42) : vec3(.93,.92,.90)) : tc.rgb;
+  vec3 base = tc.rgb;
+  if (uTop < -.5) {   // columns: navy = flagged, navy hatch on white = uncertain, light grey = not flagged
+    bool unc = tc.a > .5 && tc.a < .9;
+    base = tc.a > .5 ? vec3(.016,.118,.259) : vec3(.90,.905,.92);
+    if (unc) base = fract(vW.z*110. + (vW.x + vW.y)*110.) < .45 ? vec3(.016,.118,.259) : vec3(.98);
+  }
   float sh = shadowAt(vW + n*0.002, 0.0012);
   vec3 col = shade(base, n, sh, uTop > .5 ? 1. : mix(.55, 1., vK));
-  if (uTop < -.5) col = max(col, base*(tc.a > .5 ? .62 : .5));   // columns carry their own light: shaded walls stay warm, never muddy
-  if (uTop < -.5 && n.z > .5) col += vec3(.10);    // bright caps on columns
+  if (uTop < -.5) col = max(col, base*.7);   // columns carry their own light: shaded walls never go muddy
+  if (uTop < -.5 && n.z > .5 && tc.a > .9) col = mix(col, vec3(0.,.443,.808), .55);    // blue caps on flagged columns
   float rim = pow(1. - max(dot(n, v), 0.), 3.) * .25;
-  col += vec3(.75,.85,1.) * rim * uLight;
+  col += vec3(1.) * rim * .5 * uLight;
   // while a candidate site is lit, columns it doesn't serve recede (slate, ~30% presence)
-  col = mix(mix(col, vec3(.62,.66,.74) * (.6 + .4*dot(col, vec3(.33))), .6), col, vF);
+  col = mix(mix(col, vec3(.90,.905,.915), .8), col, vF);
   float glow = 0.;
-  vec3 hi = uTop < -.5 ? vec3(.48,.66,1.) : vec3(1.);
+  vec3 hi = uTop < -.5 ? vec3(0.,.443,.808) : vec3(1.);
   if (abs(vId - uHover) < .5) { col = mix(col, hi, .35); glow = .1; }
   if (abs(vId - uSel) < .5) { col = mix(col, hi, .5); glow = .25; }
   // light band sweeping up the walls (scanner)
@@ -275,7 +270,6 @@ void main(){
   float a = uColor.a;
   vec3 c = uColor.rgb;
   if (abs(vId - uHover) < .5 || abs(vId - uSel) < .5) { c = uHiColor; a = 1.; }
-  float glow = uGlow;
   if (uFlow > 0.) {               // arcs: fade in along the path, flowing dashes
     int ci = int(vId + .5);
     float on = 0.;
@@ -285,9 +279,8 @@ void main(){
     float dash = smoothstep(.0, .5, fract(vT*7. - uTime*1.4));
     float tail = smoothstep(head - 1., head, vT);
     a *= (.35 + .65*dash) * (.4 + .6*tail) * on * (1. - abs(vEdge)*.6);
-    glow *= a;
   }
-  o = vec4(c*a, glow*a);         // premultiplied
+  o = vec4(c*a, a);              // premultiplied
 }`;
 
 // --- store points ---
@@ -297,8 +290,8 @@ void main(){ if (texture(uId, uvOf(aPos)).r < .002) { gl_Position = vec4(2.,2.,2
 const POINT_FS = `out vec4 o; uniform float uAlpha;
 void main(){ vec2 q = gl_PointCoord*2. - 1.; float r = length(q);
   float a = 1. - smoothstep(.85, 1., r);
-  vec3 c = r < .58 ? vec3(.12,.16,.22) : vec3(1.);
-  o = vec4(c*a*uAlpha, 0.); if (a*uAlpha < .01) discard; }`;
+  vec3 c = r < .58 ? vec3(.114,.114,.122) : vec3(1.);
+  o = vec4(c*a*uAlpha, a*uAlpha); if (a*uAlpha < .01) discard; }`;
 
 // --- beacons: light pillars + ground flare (additive) ---
 const GLOW_VS = COMMON + `
@@ -326,18 +319,18 @@ void main(){
 #ifdef PICK
   if (vOn < .05) discard; o = vec4((200. + vIdx)/255., 0., 0., 1.); return;
 #endif
-  vec3 oc = vec3(1.,.45,.13);
-  float a;
-  if (uKind < .5) {
-    float y = vQ.y*.5 + .5;
-    float core = exp(-vQ.x*vQ.x*30.), halo = exp(-vQ.x*vQ.x*4.)*.35;
-    float shimmer = .85 + .15*sin(y*40. - uTime*6.);
-    a = (core + halo) * pow(1. - y, 1.6) * shimmer;
-    o = vec4(mix(oc, vec3(1.,.9,.7), core*.6) * a * vOn, a*vOn);
-  } else {
+  vec3 navy = vec3(.016,.118,.259), sun = vec3(1.,.761,.125);
+  if (uKind < .5) {   // stem
+    float y = vQ.y*.5 + .5, x = abs(vQ.x);
+    float core = 1. - smoothstep(.12, .2, x);
+    float halo = exp(-x*x*6.) * .32 * pow(1. - y, 1.4) * (1. - core);
+    float a = (core + halo) * vOn;
+    o = vec4((navy*core + sun*halo) * vOn, a);
+  } else {           // base disk
     float r = length(vQ);
-    a = (exp(-r*r*7.)*.55 + exp(-r*r*60.)*.7);
-    o = vec4(mix(oc, vec3(1.), exp(-r*r*40.)) * a * vOn, a * vOn);
+    float disk = 1. - smoothstep(.26, .32, r);
+    float halo = exp(-r*r*5.) * .5 * (1. - disk);
+    o = vec4((navy*disk + sun*halo) * vOn, (disk + halo) * vOn);
   }
 }`;
 
@@ -348,7 +341,7 @@ const IDMAP_FS = `flat in float vId; out vec4 o; void main(){ o = vec4(vId/255.,
 // --- post: background, bloom (dual filter), composite ---
 const QUAD_VS = `out vec2 vUv; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p*2. - 1., 0., 1.); }`;
 const BG_FS = `in vec2 vUv; out vec4 o; uniform vec3 uBg; uniform float uLight;
-void main(){ float r = length((vUv - vec2(.5,.62))*vec2(1.6,1.)); o = vec4(uBg + vec3(.05,.07,.12)*exp(-r*r*3.)*(.4+.6*uLight), 0.); }`;
+void main(){ o = vec4(mix(uBg, vec3(1.), smoothstep(.35, 1., vUv.y)), 0.); }`;
 const DOWN_FS = `in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uTexel; uniform float uFirst;
 vec3 s(vec2 uv){ vec4 c = texture(uTex, uv); return uFirst > .5 ? c.rgb*c.a : c.rgb; }
 void main(){ vec2 h = uTexel*.5;
@@ -364,14 +357,16 @@ void main(){ vec2 h = uTexel*.5; vec3 c =
 const COMP_FS = `in vec2 vUv; out vec4 o; uniform sampler2D uScene, uBloom; uniform float uBloomK, uFade, uTime; uniform vec2 uRes;
 void main(){
   vec3 c = texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
-  vec2 q = vUv - .5; c *= 1. - dot(q, q)*.55;                       // vignette
+  vec2 q = vUv - .5; c *= 1. - dot(q, q)*.08;                       // faint vignette
   c = c / (1. + max(c - 1., 0.));                                    // soft shoulder for blown highlights
   float n = fract(sin(dot(vUv*uRes + fract(uTime)*91., vec2(12.9898, 78.233)))*43758.5453);
   c += (n - .5) / 160.;                                              // grain / dither (kills gradient banding)
-  o = vec4(c * uFade, 1.);
+  o = vec4(mix(vec3(.961,.961,.969), c, uFade), 1.);
 }`;
 
 // ===================================================================== JS
+const BG = [0.961, 0.961, 0.969];      // #F5F5F7 sky / floor
+const NAVY = [0.016, 0.118, 0.259];    // #041E42
 export class Scene {
   constructor(canvas, doc, opts) {
     this.canvas = canvas; this.doc = doc; this.opts = opts;
@@ -409,7 +404,7 @@ export class Scene {
     this.emptyVao = gl.createVertexArray();
     this.state = {
       light: 1, sunAz: 315, sunAlt: 32, drape: 0, sonar: 0, rise: 0, exag: 1, roads: 1, stores: 0, arcs: 0,
-      cand: new Float32Array(10), focus: 0, extrude: 0, hover: -1, sel: -1, fade: 1, bloom: 1,
+      cand: new Float32Array(10), focus: 0, extrude: 0, hover: -1, sel: -1, fade: 1, bloom: 0,
     };
     this.colRad = 0.0105;
     this.E = 4.0;                                 // vertical exaggeration
@@ -927,12 +922,12 @@ export class Scene {
     // background
     gl.disable(gl.DEPTH_TEST);
     let u = use(gl, this.p.bg);
-    gl.uniform3fv(u.uBg, [0.051, 0.067, 0.09]); gl.uniform1f(u.uLight, s.light);
+    gl.uniform3fv(u.uBg, BG); gl.uniform1f(u.uLight, s.light);
     gl.bindVertexArray(this.emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
     // floor
     u = use(gl, this.p.floor); this.bindCommon(u, this.vp, this.eye);
-    gl.uniform1f(u.uZ, BASE - 0.002); gl.uniform3fv(u.uBg, [0.051, 0.067, 0.09]);
+    gl.uniform1f(u.uZ, BASE - 0.002); gl.uniform3fv(u.uBg, BG);
     gl.bindVertexArray(this.floorVao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.drawSolids(this.vp, this.eye, false);
 
@@ -941,29 +936,27 @@ export class Scene {
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     const L = this.lines;
     if (s.roads > 0) {
-      this.drawLines(L.roads2, 0, [0.42 * s.roads, 0.45 * s.roads, 0.5 * s.roads, 0.55 * s.roads], 1.1);
-      this.drawLines(L.roads1, 0, [0.25 * s.roads, 0.27 * s.roads, 0.32 * s.roads, 0.8 * s.roads], 2.0);
+      this.drawLines(L.roads2, 0, [0.68, 0.68, 0.7, 0.5 * s.roads], 1.1);
+      this.drawLines(L.roads1, 0, [0.56, 0.56, 0.58, 0.85 * s.roads], 2.0);
     }
-    const ta = 0.18 + 0.3 * s.drape;
-    this.drawLines(L.tract, 0, [ta, ta, ta, ta], 0.9, { hover: true, hi: [1, 1, 1] });
-    this.drawLines(L.county, 0, [0.12, 0.15, 0.2, 0.9], 2.2);
-    if (s.rise > 0 && s.extrude > 0.5) this.drawLines(L.tract, 1, [0.85, 0.9, 1.0, 0.9].map((v) => v * Math.min(1, s.rise * 2)), 1.0, { hover: true, lift: 0.0003 });
+    this.drawLines(L.tract, 0, [1, 1, 1, 0.35 + 0.4 * s.drape], 0.9, { hover: true, hi: NAVY });
+    this.drawLines(L.county, 0, [0.43, 0.43, 0.45, 0.9], 2.2);
+    if (s.rise > 0 && s.extrude > 0.5) this.drawLines(L.tract, 1, [1, 1, 1, 0.9 * Math.min(1, s.rise * 2)], 1.0, { hover: true, hi: NAVY, lift: 0.0003 });
     // stores
     if (s.stores > 0) {
       u = use(gl, this.p.point); this.bindCommon(u, this.vp, this.eye);
       gl.uniform1f(u.uSize, 7 * this.pxScale); gl.uniform1f(u.uAlpha, s.stores);
       gl.bindVertexArray(this.storeVao); gl.drawArrays(gl.POINTS, 0, this.nStores);
     }
-    // additive light: arcs + beacons
-    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE);
-    if (this.arcSet && s.arcs > 0) this.drawLines(this.arcSet, 2, [1.0, 0.55, 0.2, 0.55 * s.arcs], 1.8, { flow: true, glow: 1 });
+    // arcs + beacons (same premultiplied blending)
+    if (this.arcSet && s.arcs > 0) this.drawLines(this.arcSet, 2, [...NAVY, 0.75 * s.arcs], 1.8, { flow: true });
     if (this.nCand) {
       u = use(gl, this.p.glow); this.bindCommon(u, this.vp, this.eye);
       gl.uniform1fv(u.uCandOn, s.cand);
       gl.bindVertexArray(this.glowVao);
-      gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.42); gl.uniform1f(u.uW, 0.012);
+      gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.29); gl.uniform1f(u.uW, 0.012);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
-      gl.uniform1f(u.uKind, 1); gl.uniform1f(u.uW, 0.028);
+      gl.uniform1f(u.uKind, 1); gl.uniform1f(u.uW, 0.022);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
     }
     gl.disable(gl.BLEND); gl.depthMask(true);

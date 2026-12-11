@@ -149,7 +149,7 @@ async function run3d(doc, scene) {
   const tweens = new Map();
   const tween = (key, to, dur = 1.2) => {
     if (reduced || dur <= 0) { setKey(key, to); tweens.delete(key); return; }
-    tweens.set(key, { from: getKey(key), to, t0: now, dur });
+    tweens.set(key, { from: getKey(key), to, t0: now, dur: Math.min(dur, 1.2) });
   };
   const getKey = (k) => (k.startsWith('cand') ? S.cand[+k.slice(4)] : S[k]);
   const setKey = (k, v) => {
@@ -160,6 +160,7 @@ async function run3d(doc, scene) {
   const flyTo = (v, dur = 2.2) => {
     cam.goal = null;
     if (reduced || dur <= 0) { cam.set(v); camAnim = null; return; }
+    dur = Math.min(dur, 1.2);
     camAnim = { f: flight(cam.get(), v, dur), t0: now, dur };
   };
 
@@ -197,7 +198,7 @@ async function run3d(doc, scene) {
     },
     {
       title: 'Explore',
-      body: (coarse ? 'Drag to orbit, pinch to zoom, two fingers to pan. Tap a tract or a numbered site for details. The data table lists every number.' : 'Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom. Hover a tract for details. Keys: arrows orbit, WASD pan, +/− zoom, R reset, 2 flat map, Esc skip.') + (H.veh_flag_units ? ` "Height: no-car households" shows the ${H.veh_flag_units} tracts with the USDA vehicle flag in orange${H.veh_flag_units_uncertain ? ', ' + H.veh_flag_units_uncertain + ' of them hatched as uncertain' : ''}.` : ''),
+      body: (coarse ? 'Drag to orbit, pinch to zoom, two fingers to pan. Tap a tract or a numbered site for details. The data table lists every number.' : 'Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom. Hover a tract for details. Keys: arrows orbit, WASD pan, +/− zoom, R reset, 2 flat map, Esc skip.') + (H.veh_flag_units ? ` "Height: no-car households" shows the ${H.veh_flag_units} tracts with the USDA vehicle flag in navy${H.veh_flag_units_uncertain ? ', ' + H.veh_flag_units_uncertain + ' of them hatched as uncertain' : ''}.` : ''),
       enter() { flyTo(V.hero, 2.2); tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); setCands(1); candQueue = []; },
       dur: 0,
     },
@@ -404,7 +405,7 @@ async function run3d(doc, scene) {
   mb.onclick = () => {
     metric = metric === 1 ? 2 : 1; scene.setMetric(metric); scene.setStagger(worst.cx, worst.cy);
     mb.textContent = metric === 1 ? 'Height: no-car households' : 'Height: people beyond cutoff';
-    $('#colrow').textContent = metric === 1 ? 'Column height: ' + M.metric_label : `Column height: ${M.metric2_label}. Orange: USDA vehicle flag`;
+    $('#colrow').textContent = metric === 1 ? 'Column height: ' + M.metric_label : `Column height: ${M.metric2_label}. Navy: USDA vehicle flag`;
     $('#hatchrow').hidden = !(metric === 2 ? H.veh_flag_units_uncertain : tracts.some((t) => t.la_uncert));
     if (S.rise < 0.5) tween('rise', 1, 2);
     kick();
@@ -585,15 +586,11 @@ async function run3d(doc, scene) {
   let intro = !reduced && !params.has('explore');
   let introT0 = 0;
   function introFrame() {
-    const k = (now - introT0) / 7.5;
-    if (k >= 1) { intro = false; $('#skipintro').hidden = true; $('#title').classList.add('small'); $('#story').hidden = false; go(0); return true; }
-    const e = ease(clamp(k, 0, 1));
-    S.light = clamp((now - introT0 - 0.4) / 2.6, 0, 1);
-    S.fade = clamp((now - introT0) / 1.2, 0, 1);
-    S.sunAz = lerp(205, 315, ease(clamp((now - introT0) / 6, 0, 1)));
-    S.sunAlt = lerp(5, 32, ease(clamp((now - introT0) / 6, 0, 1)));
-    scene.shadowDirty = true;
-    cam.set(flight(V.intro0, V.hero, 1)(e));
+    // one camera move, 1.2 s ease-in-out (house style v2), with the title held a beat longer
+    const k = (now - introT0) / 1.2;
+    if (k >= 1.6) { intro = false; $('#skipintro').hidden = true; $('#title').classList.add('small'); $('#story').hidden = false; go(0); return true; }
+    S.fade = clamp(k / 0.5, 0, 1);
+    cam.set(flight(V.intro0, V.hero, 1)(clamp(k, 0, 1)));   // flight() eases
     return true;
   }
 
@@ -605,7 +602,7 @@ async function run3d(doc, scene) {
   $('#skipintro').onclick = () => { $('#skipintro').hidden = true; $('#skip').click(); };
   $('#tools').hidden = false;
   $('#title').classList.add('show');
-  if (intro) { S.light = 0; S.fade = 0; introT0 = performance.now() / 1000 + 0.1; cam.set(V.intro0); }
+  if (intro) { S.light = 1; S.sunAz = 315; S.sunAlt = 32; S.fade = 0; introT0 = performance.now() / 1000 + 0.1; cam.set(V.intro0); }
   else {
     $('#title').classList.add('small');
     cam.set(V.hero);

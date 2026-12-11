@@ -1,8 +1,10 @@
 // Scene loader: one gzip'd binary, decoded with the browser's own
 // DecompressionStream (works whether or not the host gzips .gz files).
-export const CLASS_COLORS = ['#d9d9d9', '#ffffcc', '#c7e9b4', '#7fcdbb', '#2c7fb8', '#253494'];
+// House style v2 (helpers/design/MAP_STYLE.md §1): single-hue blues, darker = farther. Same breaks as before.
+export const CLASS_COLORS = ['#d1d1d6', '#E8F1FA', '#A8CDEF', '#4F9BDB', '#0A63B8', '#062A5C'];
 export const CLASS_LABELS = ['No data', 'Under 1', '1–2', '2–5', '5–10', '10 or more'];
-export const CAND_COLOR = '#d9480f';
+export const CAND_COLOR = '#FFC220';   // Sun: candidate sites only, always with a navy ring
+export const NAVY = '#041E42';
 
 // Fetch a file's bytes, retrying once: a body read can fail if a preloaded
 // response is dropped mid-stream on a throttled connection.

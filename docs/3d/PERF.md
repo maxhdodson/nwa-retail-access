@@ -1,7 +1,7 @@
 # 3D view: performance record
 
 Page: `docs/3d/index.html` ("Far from the store").
-Measured on 2026-12-11 (fourth pass, about 05:10; sizes and frame cost re-measured after adding `?perf=1`, Lighthouse from the third pass) against the real-data build (`python scripts/3d/build_3d.py`, stats `775d35bfc19c` = first 12 hex of the SHA-256 of `outputs/summary.json`), served by `scripts/3d/serve.mjs` on 127.0.0.1:3913 with gzip, the way GitHub Pages serves it.
+Measured on 2026-12-11 (fifth pass: sizes, start-up time and frame cost re-measured after the house-style v2 restyle; Lighthouse and the `?perf=1` orbit are from earlier passes and were not re-run) against the real-data build (`python scripts/3d/build_3d.py`, stats `775d35bfc19c` = first 12 hex of the SHA-256 of `outputs/summary.json`), served by `scripts/3d/serve.mjs` on 127.0.0.1:3913 with gzip, the way GitHub Pages serves it.
 
 ## Budget vs. measured
 
@@ -9,10 +9,10 @@ Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA
 
 | Budget | Target | Measured | By |
 |---|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **232 KB** (238,069 B on the wire; app.js +94 B after the governor fix, re-measured by gzip) | gis-3d; QA's own gzip of the committed files agrees within 0.6% |
-| Interactive, mid phone on 4G | < 3 s | **1.65 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.1–2.3 s** | gis-3d |
-| Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.6 ms** median (1440×900, MSAA 4×), 1.1 ms at 2880×1800 | gis-3d |
-| Mid-phone frame rate | ≥ 30 fps | not measured on a phone. 0.8 ms/frame on the mobile tier on the desktop GPU; on a mid phone roughly 15–30 ms a frame before the governor lowers resolution | EST (needs a real phone with `?perf=1`) |
+| First load, compressed, no basemap | ≤ 2.5 MB | **209 KB** (214,249 B by gzip of the files; 215,456 B on the wire in puppeteer). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the pre-v2 files agreed within 0.6% |
+| Interactive, mid phone on 4G | < 3 s | **1.56 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.1–2.3 s** (pre-v2) | gis-3d |
+| Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.5 ms** median (1440×900, MSAA 4×), 1.0 ms at 2880×1800 | gis-3d |
+| Mid-phone frame rate | ≥ 30 fps | not measured on a phone. 0.6 ms/frame on the mobile tier on the desktop GPU; on a mid phone roughly 15–30 ms a frame before the governor lowers resolution | EST (needs a real phone with `?perf=1`) |
 
 There is no third-party basemap at all, so the "excluding basemap tiles" exception is never used.
 
@@ -20,16 +20,15 @@ There is no third-party basemap at all, so the "excluding basemap tiles" excepti
 
 | File | Bytes | Loaded |
 |---|---|---|
-| `index.html` (inline CSS, boot script, 642 B blurred poster shown until the first frame) | 7,105 | first |
-| `app.js` (whole renderer and UI, esbuild-minified) | 28,137 | after first paint |
-| `fonts/bricolage-700.woff2` (title font only, latin subset) | 22,576 | first |
-| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,266 | first |
-| `data/dem512.webp` (elevation, lossless) | 110,985 | first |
-| **First load total** | **238,069** | |
-| `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,469 | on idle, after the intro |
-| `preview.jpg` (social card, not loaded by the page) | 86,192 | never |
+| `index.html` (inline CSS, boot script, 478 B blurred poster shown until the first frame) | 7,073 | first |
+| `app.js` (whole renderer and UI, esbuild-minified) | 27,356 | after first paint |
+| `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,048 | first |
+| `data/dem512.webp` (elevation, lossless) | 110,772 | first |
+| **First load total** | **214,249** | |
+| `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,256 | on idle, after the intro |
+| `preview.jpg` (social card, not loaded by the page) | 89,979 | never |
 
-Raw (uncompressed) sizes: `index.html` 18.4 KB, `app.js` 75.9 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 286 KB first load; GitHub Pages gzips them, giving the 238 KB above.
+Raw (uncompressed) sizes: `index.html` 19.6 KB, `app.js` 75.0 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 276 KB first load; GitHub Pages gzips them, giving the 214 KB above.
 
 ## Lighthouse 12 (headless Chrome, default throttling)
 
@@ -78,10 +77,12 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 
 | Profile | Resolution | Tier | MSAA | Median | p95 |
 |---|---|---|---|---|---|
-| Desktop | 1440×900 | high | 4× | 0.6 ms | 0.8 ms |
-| Desktop HiDPI | 2880×1800 | high | 4× | 1.1 ms | 1.2 ms |
-| Mobile profile | 618×1373 (DPR capped at 1.5) | mid | off | 0.8 ms | 1.1 ms |
-| Extruded-tract mode | same three | | | 0.6 / 1.2 / 1.0 ms | 0.7 / 1.3 / 1.4 ms |
+| Desktop | 1440×900 | high | 4× | 0.5 ms | 0.7 ms |
+| Desktop HiDPI | 2880×1800 | high | 4× | 1.0 ms | 1.2 ms |
+| Mobile profile | 618×1373 (DPR capped at 1.5) | mid | off | 0.6 ms | 0.9 ms |
+| Extruded-tract mode | same three | | | 0.5 / 1.0 / 0.6 ms | 0.6 / 1.2 / 0.9 ms |
+
+(v2 is slightly cheaper than v1: the light scene has nothing emissive, so the bloom chain is skipped.)
 
 `?fps` shows a live counter on any device. `?fixedres` turns off the governor for testing.
 
@@ -130,7 +131,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 * The choropleth, the tract outlines, water and the hover highlight are read from a GPU-rendered tract-ID map instead of from extra geometry.
 * The shadow map is cached and redrawn only when the light or the geometry changes. It uses 3×3 PCF on the high tier.
 * Hex columns are instanced. Lines are instanced quads of constant screen width.
-* Bloom is a dual-filter (Kawase) chain over an emissive mask kept in the alpha channel, so it needs only RGBA8 targets.
+* Bloom (a dual-filter chain over an emissive mask in alpha) is still in the renderer but off in the v2 light style, so it costs nothing.
 * MSAA runs on the high tier only. The DPR is capped at 2 on desktop and 1.5 on phones.
 * Picking renders one pixel into a 1×1 target and reads it back asynchronously (PBO plus fence), so the GPU never stalls.
 * Rendering is on demand: it stops when nothing moves and when the tab is hidden (`visibilitychange`).
@@ -142,7 +143,8 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
   * the device reports 2 GB of memory or less, or 2 cores or fewer;
   * the URL has `?2d`.
 * `?3d` forces the 3D view.
-* `prefers-reduced-motion`: no intro, no autoplay, no pulsing; the page starts on step 1.
+* Motion (house style v2): one 1.2 s intro camera move; every later camera move and data transition is capped at 1.2 s; UI transitions 200–250 ms; no pulse loops.
+* `prefers-reduced-motion`: no intro, no autoplay, no camera moves, no UI transitions; the page starts on step 1.
 * Keyboard:
   * arrows orbit, WASD pans, +/− zoom;
   * R resets, 2 toggles the flat map;
@@ -152,7 +154,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 ## Data: what is real, what is placeholder
 
 Everything is real. The page reads only the lead's outputs, `outputs/web/nwa_3d_export.json` and `outputs/summary.json`; the placeholder banner is hidden because `meta.placeholder` is false. Fields used:
-* Tracts: `geoid`, `name`, `county`, `pop`, `hh_noveh`, `med_hhinc`, `dist_mi`, `dist_drive_mi` (shown as "by road"), the distance class, `la_pop` (column height), `nocar_far` (the alternative height), and the flags for urban, low income, low access (`la_uncert`), LILA and vehicle (`veh_flag`, `veh_uncert`). With the no-car height, the vehicle-flag tracts are orange and the uncertain ones hatched.
+* Tracts: `geoid`, `name`, `county`, `pop`, `hh_noveh`, `med_hhinc`, `dist_mi`, `dist_drive_mi` (shown as "by road"), the distance class, `la_pop` (column height), `nocar_far` (the alternative height), and the flags for urban, low income, low access (`la_uncert`), LILA and vehicle (`veh_flag`, `veh_uncert`). With the no-car height, the vehicle-flag tracts are navy and the uncertain ones hatched navy on white.
 * Stores: location, name, `in_study`.
 * Candidates: rank, area, new residents reached (`pop_served`, which counts only people no higher-ranked site already reaches), no-car households, score, why, `served_geoids`.
 * Headline numbers in the story, all from `outputs/summary.json`: population, full grocery stores, the population beyond the cutoff and its share, the LILA tract count and population, the vehicle-flag counts, the median road-to-straight-line ratio, and the population the 10 sites would reach. No number is typed into the page; the footer shows the summary hash (`Stats 775d35bfc19c`).
@@ -164,7 +166,7 @@ The terrain is real elevation. The relief is exaggerated 4×, and the page says 
 * Elevation: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, on AWS Open Data; terrarium encoding, z11), which at this location come from USGS 3DEP. Public, no key. Fetched once at build time and self-hosted. Credited on the page as "Terrain Tiles (Mapzen, AWS Open Data) from USGS 3DEP".
 * Tract boundaries, ACS and TIGER roads and water: U.S. Census Bureau (public domain).
 * Stores: © OpenStreetMap contributors (ODbL), through the lead's analysis.
-* Font: Bricolage Grotesque, SIL Open Font License, self-hosted subset.
+* Fonts: the system font stack (no web font since v2).
 * Considered and not used: OpenFreeMap vector tiles (free, no key, attribution required). They weren't needed because the page draws its own roads and lakes.
 * No accounts, API keys or paid services anywhere.
 

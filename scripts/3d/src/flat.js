@@ -1,5 +1,5 @@
 // 2D fallback (SVG, no WebGL) + the accessible data tables used by both views.
-import { CLASS_COLORS, CAND_COLOR, eachRun, fmt } from './data.js';
+import { CLASS_COLORS, CAND_COLOR, NAVY, eachRun, fmt } from './data.js';
 
 const Q = 32767;
 const P = (v) => (v / Q * 500 + 500).toFixed(1);       // x -> 0..1000
@@ -48,7 +48,7 @@ export function renderFlat(host, doc, { onTract } = {}) {
     paths.set(id, (paths.get(id) || '') + ringsPath(g.ring_pos, k, n));
     k += n;
   });
-  const tip = host.querySelector('.tip') || host.appendChild(Object.assign(document.createElement('div'), { className: 'tip' }));
+  const tip = host.querySelector('.tip') || host.appendChild(Object.assign(document.createElement('div'), { className: 'tip', hidden: true }));
   const layer = svgEl('g', {});
   for (const t of doc.tracts) {
     const p = svgEl('path', { d: paths.get(t.id) || '', fill: CLASS_COLORS[t.cls], 'fill-rule': 'evenodd', stroke: '#fff', 'stroke-width': 0.6 });
@@ -69,7 +69,7 @@ export function renderFlat(host, doc, { onTract } = {}) {
     const a = li[i] * 2, b = li[i + 1] * 2, c = li[i + 2] * 2;
     ld += `M${P(lp[a])} ${PY(lp[a + 1])}L${P(lp[b])} ${PY(lp[b + 1])}L${P(lp[c])} ${PY(lp[c + 1])}Z`;
   }
-  svg.appendChild(svgEl('path', { d: ld, fill: '#b9bec6', stroke: '#b9bec6', 'stroke-width': 0.3, 'pointer-events': 'none' }));
+  svg.appendChild(svgEl('path', { d: ld, fill: '#D9D9DE', stroke: '#AEAEB2', 'stroke-width': 0.3, 'pointer-events': 'none' }));
   // roads, county line, outline
   const poly = (pos, len, attrs, filter) => {
     let d = '';
@@ -80,13 +80,13 @@ export function renderFlat(host, doc, { onTract } = {}) {
     });
     svg.appendChild(svgEl('path', { d, fill: 'none', 'pointer-events': 'none', ...attrs }));
   };
-  poly(g.road_pos, g.road_len, { stroke: '#6b7280', 'stroke-width': 1 });
-  poly(g.cl_pos, g.cl_len, { stroke: '#1f2937', 'stroke-width': 1.4 });
+  poly(g.road_pos, g.road_len, { stroke: '#AEAEB2', 'stroke-width': 1 });
+  poly(g.cl_pos, g.cl_len, { stroke: '#6E6E73', 'stroke-width': 1.4 });
   let s0 = 0; let isl = '';
   eachRun(g.isl_len, (s, n) => { isl += ringsPath(g.isl_pos, s, n); });
-  svg.appendChild(svgEl('path', { d: isl, fill: 'none', stroke: '#1f2937', 'stroke-width': 1.4, 'pointer-events': 'none' }));
+  svg.appendChild(svgEl('path', { d: isl, fill: 'none', stroke: '#6E6E73', 'stroke-width': 1.4, 'pointer-events': 'none' }));
   // stores
-  for (const st of doc.stores) if (st.in !== 0) svg.appendChild(svgEl('circle', { cx: P(st.x * Q), cy: PY(st.y * Q), r: 3.2, fill: '#1f2937', stroke: '#fff', 'stroke-width': 1.2, 'pointer-events': 'none' }));
+  for (const st of doc.stores) if (st.in !== 0) svg.appendChild(svgEl('circle', { cx: P(st.x * Q), cy: PY(st.y * Q), r: 3.2, fill: '#1D1D1F', stroke: '#fff', 'stroke-width': 1.2, 'pointer-events': 'none' }));
   // cities
   for (const c of doc.cities) {
     const t = svgEl('text', { x: P(c.x * Q), y: PY(c.y * Q), class: 'city' }); t.textContent = c.name; svg.appendChild(t);
@@ -94,7 +94,8 @@ export function renderFlat(host, doc, { onTract } = {}) {
   // candidates
   for (const c of doc.candidates) {
     const gg = svgEl('g', { transform: `translate(${P(c.x * Q)},${PY(c.y * Q)})`, class: 'cand' });
-    gg.appendChild(svgEl('circle', { r: 11, fill: CAND_COLOR, stroke: '#fff', 'stroke-width': 2 }));
+    gg.appendChild(svgEl('circle', { r: 13.5, fill: '#fff' }));   // white halo, then the navy ring (house style §2)
+    gg.appendChild(svgEl('circle', { r: 11, fill: CAND_COLOR, stroke: NAVY, 'stroke-width': 2 }));
     const t = svgEl('text', { 'text-anchor': 'middle', dy: '4.5' }); t.textContent = c.rank; gg.appendChild(t);
     gg.addEventListener('pointermove', (e) => {
       tip.innerHTML = candTip(c); tip.hidden = false;
