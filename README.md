@@ -136,7 +136,7 @@ OpenStreetMap stores ──> clean to full grocery, de-duplicate ─────
 
 ## Quality checks
 
-`tests/test_reconciliation.py` has 14 tests, and the pipeline runs them every time. They confirm that:
+The pipeline runs the tests in `tests/` on every build. `test_reconciliation.py` confirms that:
 
 - **Population:** tract and block-group populations add up **exactly** to the ACS county totals (Benton 303,632; Washington 256,765), and so do households without a vehicle.
 - **Tracts:** the number of tracts matches TIGER, and every tract has a valid geometry and a distance.
@@ -144,6 +144,9 @@ OpenStreetMap stores ──> clean to full grocery, de-duplicate ─────
 - **USDA tests:** the low-access, low-income and vehicle flags are recomputed independently from the block-group layer and match. The state and metro medians come from the ACS file, not typed-in values.
 - **Distances:** projected distances agree with an independent haversine calculation (within 0.3%).
 - **Candidate sites:** they are ranked, their scores never increase, they don't double count people, and all of them fall inside the study area.
+- **Comparisons:** road distance is never shorter than the straight line, the straight-line vs. road low-access counts reconcile, and Huff shares are valid probabilities.
+
+`test_published_numbers.py` fails the build if the README, the web map or the 3D export quote a number that no longer matches `outputs/summary.json`.
 
 ## Outputs
 
