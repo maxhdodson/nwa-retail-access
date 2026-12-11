@@ -143,7 +143,7 @@ async function run3d(doc, scene) {
     need: { t: [worst.cx * 0.6, worst.cy * 0.6, 0.06], d: 1.75 * Math.sqrt(F), yaw: -0.5, pitch: 0.62 },
     flat: { t: [0, F > 1 ? -0.1 : 0, 0], d: 2.6 * F, yaw: 0, pitch: 1.535 },
   };
-  const candView = (c, i) => ({ t: [c.x, c.y, 0.04], d: 0.75 * Math.sqrt(F), yaw: 0.5 - i * 0.55, pitch: 0.55 });
+  const candView = (c, i) => ({ t: [c.x, c.y, 0.09], d: 1.15 * Math.sqrt(F), yaw: 0.5 - i * 0.55, pitch: 0.62 });   // pin head in the upper-middle of the frame
 
   // ---------------- tweens
   const tweens = new Map();
@@ -180,7 +180,7 @@ async function run3d(doc, scene) {
     },
     {
       title: 'How far is the nearest grocery store?',
-      body: `Each tract is coloured by the straight-line distance from where its people live (the population-weighted centre) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Glowing lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
+      body: `Each tract is coloured by the straight-line distance from where its people live (the population-weighted centre) to the nearest full grocery store${H.full_grocery_stores ? ' (' + H.full_grocery_stores + ' full grocery stores in and around the two counties)' : ''}. Navy lines trace ${br} miles from every store.${H.drive_ratio ? ' These are straight lines; by road the trip is typically ' + H.drive_ratio.toFixed(2).replace(/0$/, '') + '× longer.' : ''}`,
       enter() { flyTo(V.dist, 2.4); tween('drape', 1, 1.6); tween('sonar', 1, 1.6); tween('stores', 1); tween('rise', 0); setCands(0); tween('arcs', 0); tween('roads', 0.6); },
       dur: 11,
     },
@@ -226,7 +226,7 @@ async function run3d(doc, scene) {
     const s = steps[step];
     $('#stepnum').textContent = `${step + 1} / ${steps.length}`;
     $('#steptitle').textContent = s.title;
-    $('#stepbody').textContent = s.body;
+    $('#stepbody').textContent = s.body; $('#stepbody').scrollTop = 0;
     [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === step ? 'step' : 'false'));
     $('#prev').disabled = step === 0; $('#next').disabled = step === steps.length - 1;
     $('#skip').hidden = step === steps.length - 1;
@@ -570,11 +570,12 @@ async function run3d(doc, scene) {
       const p = project(vp, c.x, c.y, z, w, h);
       if (!p || S.light < 0.3) { e.style.opacity = 0; continue; }
       e.style.opacity = Math.min(1, (S.light - 0.3) * 2) * (S.rise > 0.5 ? 0.75 : 1);
-      e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-140%)`;
+      const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6;   // keep the whole chip on screen
+      e.style.transform = `translate(${clamp(p[0], hw, w - hw).toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-140%)`;
     }
     for (const { e, c, i } of candEls) {
       const on = S.cand[i];
-      const z = scene.groundZ(c.x, c.y) + 0.28 * on + 0.02;   // just above the tallest column (HMAX .24), threaded on the beam
+      const z = scene.groundZ(c.x, c.y) + 0.16 * on + 0.01;   // on top of a short hairline stem
       const p = project(vp, c.x, c.y, z, w, h);
       if (!p || on < 0.05) { e.style.opacity = 0; e.tabIndex = -1; e.style.pointerEvents = 'none'; continue; }
       e.style.opacity = Math.min(1, on * 1.5); e.tabIndex = 0; e.style.pointerEvents = '';
@@ -596,7 +597,7 @@ async function run3d(doc, scene) {
 
   // ---------------- go
   $('#loader').classList.add('done');
-  requestAnimationFrame(() => requestAnimationFrame(() => { const p = $('#poster'); if (p) { p.classList.add('gone'); setTimeout(() => p.remove(), 1600); } }));   // first frame is on screen
+  requestAnimationFrame(() => requestAnimationFrame(() => { const p = $('#poster'); if (p) { p.classList.add('gone'); setTimeout(() => { p.remove(); labelHost.classList.add('on'); }, 600); } else labelHost.classList.add('on'); }));   // first frame is on screen
   $('#story').hidden = !!intro;
   $('#skipintro').hidden = !intro;
   $('#skipintro').onclick = () => { $('#skipintro').hidden = true; $('#skip').click(); };

@@ -78,6 +78,7 @@ void main(){
   float ao = clamp(1. + relief*0.012, .55, 1.15);
   vec3 plaster = vec3(.86,.86,.865);
   vec3 cls = texelFetch(uColors, ivec2(int(id), 0), 0).rgb;
+  cls = mix(cls, vec3(1.), .45*clamp(uRise, 0., 1.));   // columns up: wash the drape toward white so they read first (as print map 3)
   vec3 base = mix(plaster, cls, uDrape*.94);
   // water
   if (idw.g > .5) base = mix(base, vec3(.72,.725,.74), .9);   // water is always neutral grey: on a blue ramp, blue water would read as a distance class
@@ -322,10 +323,8 @@ void main(){
   vec3 navy = vec3(.016,.118,.259), sun = vec3(1.,.761,.125);
   if (uKind < .5) {   // stem
     float y = vQ.y*.5 + .5, x = abs(vQ.x);
-    float core = 1. - smoothstep(.12, .2, x);
-    float halo = exp(-x*x*6.) * .32 * pow(1. - y, 1.4) * (1. - core);
-    float a = (core + halo) * vOn;
-    o = vec4((navy*core + sun*halo) * vOn, a);
+    float core = (1. - smoothstep(.04, .09, x)) * .9;   // grey hairline: a pointer, not a data column
+    o = vec4(vec3(.431,.431,.451) * core * vOn, core * vOn);
   } else {           // base disk
     float r = length(vQ);
     float disk = 1. - smoothstep(.26, .32, r);
@@ -949,12 +948,12 @@ export class Scene {
       gl.bindVertexArray(this.storeVao); gl.drawArrays(gl.POINTS, 0, this.nStores);
     }
     // arcs + beacons (same premultiplied blending)
-    if (this.arcSet && s.arcs > 0) this.drawLines(this.arcSet, 2, [...NAVY, 0.75 * s.arcs], 1.8, { flow: true });
+    if (this.arcSet && s.arcs > 0) this.drawLines(this.arcSet, 2, [...NAVY, 0.95 * s.arcs], 2.6, { flow: true });
     if (this.nCand) {
       u = use(gl, this.p.glow); this.bindCommon(u, this.vp, this.eye);
       gl.uniform1fv(u.uCandOn, s.cand);
       gl.bindVertexArray(this.glowVao);
-      gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.29); gl.uniform1f(u.uW, 0.012);
+      gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.165); gl.uniform1f(u.uW, 0.012);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
       gl.uniform1f(u.uKind, 1); gl.uniform1f(u.uW, 0.022);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
