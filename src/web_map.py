@@ -114,8 +114,8 @@ def tract_popup(r) -> str:
     rule = "urban, 1 mi cutoff" if r["urban"] else "rural, 10 mi cutoff"
     veh = ""
     if r["veh_flag"]:
-        veh = ("<br><b>USDA vehicle flag</b>" + (": uncertain, the survey margin of error spans 100"
-                                                 if r["veh_uncert"] else ""))
+        veh = ("<br><span style='white-space:nowrap'><b>USDA vehicle flag</b>" + (":</span> uncertain, the survey "
+               "margin of error spans 100" if r["veh_uncert"] else "</span>"))  # QA 79: label and colon together
     return (f"<b>{r['NAMELSAD']}, {r['county']} County</b><br>"
             f"{status} <span class='muted'>({rule})</span><br>"
             f"{r['dist_mi']:.1f} mi to {store_name(r['near_store'])}<br>"
