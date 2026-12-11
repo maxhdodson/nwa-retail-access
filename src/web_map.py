@@ -298,7 +298,7 @@ def parcel_parts(s: dict) -> dict:
     df = pd.read_csv(f)
     out = {}
     for rank in pc["sites_searched"]:
-        rows = df[df["site"] == rank].sort_values("pick")
+        rows = df[(df["site"] == rank) & (df["listed"] == "yes")].sort_values("pick")
         pins = [{"p": int(r["pick"]), "lat": r["lat"], "lon": r["lon"], "t": html.escape(parcel_label(r)),
                  **({"low": 1} if r["list"] == "lower_traffic" else {})}
                 for _, r in rows.iterrows()]

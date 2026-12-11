@@ -266,7 +266,7 @@ def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
     low = _candidates(usable, rank)
     low = low[low["aadt"] < AADT_MIN]
     stats["lower_traffic_candidates"] = int(len(low))
-    return low.head(LOWER_N).assign(lower=True), stats
+    return low.assign(lower=True), stats
 
 
 def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
@@ -348,13 +348,17 @@ def run(sites: pd.DataFrame) -> dict:
     frames, stats = [], {}
     for s in sites.itertuples():
         q, st = screen_site(int(s.rank), s.lat, s.lon)
-        frames.append(q.head(TOP_N))
-        stats[int(s.rank)] = {**st, "shortlisted": 0 if len(q) and q["lower"].iloc[0] else int(min(TOP_N, len(q))),
-                              "lower_traffic_shown": int(len(q)) if len(q) and q["lower"].iloc[0] else 0}
+        # every candidate goes in the data file; the panel shows the top 10 (or the top 5 lower-traffic options)
+        low = bool(len(q)) and bool(q["lower"].iloc[0])
+        n_show = LOWER_N if low else TOP_N
+        frames.append(q.assign(shown=[i < n_show for i in range(len(q))]))
+        stats[int(s.rank)] = {**st, "shortlisted": 0 if low else int(min(TOP_N, len(q))),
+                              "lower_traffic_shown": int(min(LOWER_N, len(q))) if low else 0}
     allq = pd.concat(frames, ignore_index=True)
     allq["pick"] = allq.groupby("site").cumcount() + 1
     out = pd.DataFrame({
-        "site": allq["site"], "list": np.where(allq["lower"], "lower_traffic", "passes"), "pick": allq["pick"], "parcel_ids": allq["parcel_ids"], "county": allq["county"],
+        "site": allq["site"], "list": np.where(allq["lower"], "lower_traffic", "passes"), "pick": allq["pick"],
+        "listed": np.where(allq["shown"], "yes", "no"), "parcel_ids": allq["parcel_ids"], "county": allq["county"],
         "parcels": allq["n_parcels"].astype(int), "acres": allq["acres"].round(2), "format_fit": allq["format"],
         "zoning_or_class": allq["zoning"], "basis": allq["basis"], "property_class": allq["pclass"], "aadt": allq["aadt"].astype(int),
         "aadt_route": allq["route"], "aadt_year": HPMS_YEAR, "status": allq["status"],

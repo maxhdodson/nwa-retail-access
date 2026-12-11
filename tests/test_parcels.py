@@ -16,7 +16,7 @@ CSV = ROOT / "outputs" / "candidate_parcels.csv"
 PAGE = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 pytestmark = pytest.mark.skipif(PC is None or not CSV.exists(), reason="parcel shortlist not built")
-COLS = ["site", "list", "pick", "parcel_ids", "county", "parcels", "acres", "format_fit", "zoning_or_class", "basis",
+COLS = ["site", "list", "pick", "listed", "parcel_ids", "county", "parcels", "acres", "format_fit", "zoning_or_class", "basis",
         "property_class", "aadt",
         "aadt_route", "aadt_year", "status", "appraised_land_per_acre", "appraised_land_total", "value_basis", "appraisal_year", "lat", "lon"]
 
@@ -51,7 +51,9 @@ def test_shortlist_passes_every_screen():
     low = allrows[allrows["list"] == "lower_traffic"]
     assert (low["aadt"] < sc["aadt_min"]).all()
     for site, g in low.groupby("site"):
-        assert PC["by_site"][str(site)]["candidates"] == 0 and len(g) <= 5
+        assert PC["by_site"][str(site)]["candidates"] == 0
+        assert len(g) == PC["by_site"][str(site)]["lower_traffic_candidates"]
+        assert list(g.sort_values("pick")["listed"]) == ["yes"] * min(5, len(g)) + ["no"] * max(0, len(g) - 5)
         assert list(g["pick"]) == list(range(1, len(g) + 1))
         assert not (allrows[allrows["site"] == site]["list"] == "passes").any()
     df = allrows[allrows["list"] == "passes"]
@@ -59,13 +61,15 @@ def test_shortlist_passes_every_screen():
     assert df["basis"].isin(["zoning", "property class"]).all()
     assert (df.loc[df["basis"] == "property class", "zoning_or_class"].str.contains("property class, not zoning")).all()
     for site, g in df.groupby("site"):
-        assert list(g["pick"]) == list(range(1, len(g) + 1)) and len(g) <= 10
+        assert list(g["pick"]) == list(range(1, len(g) + 1))
+        assert (g["listed"] == "yes").sum() == min(10, len(g)) and list(g["listed"][:10]) == ["yes"] * min(10, len(g))
+        assert len(g) == PC["by_site"][str(site)]["candidates"]
         # rank rule: traffic band, then assembly tier (1, 2-3, 4+), then exact traffic, then status
         import parcels
         key = list(zip(-(g["aadt"] // 5000).clip(upper=6), g["parcels"].map(parcels.assembly_tier), -g["aadt"],
                        g["status"].map({"Vacant land": 0, "Underused": 1, "Improved": 2})))
         assert key == sorted(key), site
-        assert PC["by_site"][str(site)]["shortlisted"] == len(g)
+        assert PC["by_site"][str(site)]["shortlisted"] == (g["listed"] == "yes").sum()
 
 
 def test_values_two_significant_figures_and_assessment_ratio():
@@ -79,6 +83,7 @@ def test_values_two_significant_figures_and_assessment_ratio():
 
 def test_page_cards_carry_the_label_and_pins():
     df = pd.read_csv(CSV)
+    df = df[df["listed"] == "yes"]
     js = {s["rank"]: s for s in sites_js()}
     for rank in PC["sites_searched"]:
         card = js[rank]["card"]
@@ -118,6 +123,7 @@ def test_assemblages_kept_and_labelled():
     src = (ROOT / "src" / "parcels.py").read_text()
     assert "<= 6" not in src and PC["screens"]["adjacency_ft"] == round(parcels.ADJ_FT)
     df = pd.read_csv(CSV)
+    df = df[df["listed"] == "yes"]
     js = {s["rank"]: s for s in sites_js()}
     multi = df[df["parcels"] > 1]
     assert len(multi) and (multi["parcel_ids"].str.count(r" \+ ") + 1 == multi["parcels"]).all()
@@ -133,7 +139,7 @@ def test_use_values_never_shown_as_dollars_or_ranked():
     """Farm use values aren't market appraisals: no $ on the card, and they don't win the land-value tie-break."""
     df = pd.read_csv(CSV)
     js = {s["rank"]: s for s in sites_js()}
-    ag = df[df["value_basis"] == "agricultural use"]
+    ag = df[(df["value_basis"] == "agricultural use") & (df["listed"] == "yes")]
     assert len(ag)
     for _, r in ag.iterrows():
         card = js[r["site"]]["card"]
@@ -151,6 +157,7 @@ def test_use_values_never_shown_as_dollars_or_ranked():
 def test_lower_traffic_items_are_L_numbered():
     js = {s["rank"]: s for s in sites_js()}
     df = pd.read_csv(CSV)
+    df = df[df["listed"] == "yes"]
     for _, r in df.iterrows():
         tag = ("L" if r["list"] == "lower_traffic" else "P") + str(r["pick"])
         assert f'<span class="pchip">{tag}</span>' in js[r["site"]]["card"]
@@ -170,3 +177,13 @@ def test_how_i_built_this_lists_every_source():
     assert rows and all(row.count("&middot;") >= 2 for row in rows)  # publisher and license on every row
     for name in ("Consumer Expenditure Survey 2025", "Vintage 2025 county population estimates", "HPMS 2025"):
         assert name in README, name
+
+
+def test_more_in_the_data_file_is_true():
+    """'N more ... in the data file' on a card matches the unshown rows the CSV holds (QA pass 36)."""
+    df = pd.read_csv(CSV)
+    js = {s["rank"]: s for s in sites_js()}
+    for site, g in df.groupby("site"):
+        hidden = int((g["listed"] == "no").sum())
+        m = re.search(r" (\d+) more (?:pass|passes|is|are)", js[site]["card"])
+        assert (int(m.group(1)) if m else 0) == hidden, site
