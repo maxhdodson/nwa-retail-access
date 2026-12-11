@@ -194,7 +194,7 @@ def placeholder_values():
         cands.append({"rank": i + 1, "lon": r.cx, "lat": r.cy, "area": f"Tract {tr.set_index('GEOID').loc[r.geoid, 'NAME']}",
                       "score": None, "pop_served": None, "nearest_mi": None, "why": "Placeholder site (not a result).",
                       "served_geoids": v.geoid[dd < 4].tolist()})
-    meta = {"placeholder": True, "class_labels": ["No data", "Under 1", "1–2", "2–5", "5–10", "10 or more"], "breaks": [1, 2, 5, 10],
+    meta = {"placeholder": True, "class_labels": ["No data", "Under 0.5", "0.5 to 1", "1 to 2", "2 to 5", "5 or more"], "breaks": [0.5, 1, 2, 5],
             "metric_label": "PLACEHOLDER: no-vehicle households × miles",
             "metric_def": "Prototype value only. The study's own need measure replaces this.",
             "distance_method": "PLACEHOLDER straight-line miles from the 2020 population-weighted tract centroid to the nearest OSM supermarket",
@@ -217,7 +217,7 @@ def load_real(path):
     v["metric2"] = v["nocar_far"] if "nocar_far" in v else None
 
     def pretty(c):
-        c = c.replace("under ", "Under ").replace(" mi", "").replace("-", "–")
+        c = c.replace("under ", "Under ").replace(" mi", "").replace("-", " to ")   # same wording as the 2D legend and print maps
         return c.replace("+", " or more")
     nums = sorted({float(x) for c in order for x in __import__("re").findall(r"[\d.]+", c)})
     summ = json.loads((pathlib.Path(path).parents[1] / "summary.json").read_text(encoding="utf-8"))
