@@ -192,6 +192,8 @@ export async function mount(container, opts = {}) {
 
   // ---------------- tweens + camera moves (every move ≤ 1.2 s; none under reduced motion)
   let now = performance.now() / 1000, last = now, raf = 0, paused = false, destroyed = false;
+  // the time to start something from: the frame's time while the loop runs, else the real time (QA pass 58)
+  const clock = () => (raf ? now : (now = performance.now() / 1000));
   const tweens = new Map();
   const getKey = (k) => (k.startsWith('cand') ? S.cand[+k.slice(4)] : /^arc\d/.test(k) ? S.arcOn[+k.slice(3)] : S[k]);
   const setKey = (k, v) => {
@@ -200,12 +202,12 @@ export async function mount(container, opts = {}) {
   };
   const tween = (key, to, dur = 1.2) => {
     if (reduced || dur <= 0) { setKey(key, to); tweens.delete(key); return; }
-    tweens.set(key, { from: getKey(key), to, t0: now, dur: Math.min(dur, 1.2) });
+    tweens.set(key, { from: getKey(key), to, t0: clock(), dur: Math.min(dur, 1.2) });
   };
   let camAnim = null;
   const flyTo = (v, dur = 1.2) => {
     if (reduced || dur <= 0) { cam.set(v); camAnim = null; kick(); return; }
-    camAnim = { f: flight(cam.get(), v), t0: now, dur: Math.min(dur, 1.2) };
+    camAnim = { f: flight(cam.get(), v), t0: clock(), dur: Math.min(dur, 1.2) };
     kick();
   };
   const setCands = (v, dur = 0.8) => { for (let i = 0; i < 10; i++) tween('cand' + i, v, dur); };
@@ -547,7 +549,7 @@ export async function mount(container, opts = {}) {
     dots.appendChild(b);
   });
   function go(i) {
-    step = clamp(i, 0, steps.length - 1); stepT0 = now;
+    step = clamp(i, 0, steps.length - 1); stepT0 = clock();
     tween('focus', 0, 0.6);
     tourArcs = false; candQueue = [];   // a step that lights sites in turn never leaks into the next
     const s = steps[step];
@@ -559,6 +561,8 @@ export async function mount(container, opts = {}) {
     $('next').textContent = step === steps.length - 1 ? 'Done' : 'Next';
     s.enter();
     syncArcs();
+    clearTimeout(tourTimer);
+    if (playing && s.dur) tourTimer = setTimeout(kick, s.dur * 1000 + 30);   // autoplay: wake the loop at the step's end (QA pass 58)
     kick();
   }
   function openTour() {
@@ -568,7 +572,7 @@ export async function mount(container, opts = {}) {
   }
   function closeTour() {
     if (panels.story.hidden) return;
-    panels.story.hidden = true; playing = false;
+    panels.story.hidden = true; playing = false; clearTimeout(tourTimer);
     for (const q of candQueue) if (!q.done) q.done = true;
     candQueue = []; tourArcs = false; exploreState(); syncArcs(); kick();
   }
