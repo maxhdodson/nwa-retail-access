@@ -748,6 +748,8 @@ def main() -> Path:
     places = gpd.read_file(RAW / "tiger" / "tl_2024_05_place.zip").to_crs("EPSG:4326")
     places = places[places["NAME"].isin(CITIES) & (places["LSAD"] == "25")]
     tracts["tip"] = tracts.apply(tract_tip, axis=1)
+    # the area hover tip is short (Max: no big pop-ups trailing the mouse); a click opens the full details
+    tracts["tip"] = tracts["tip"].str.split("<br>").map(lambda x: "<br>".join(x[:2] + x[-1:]))
     tracts["pop_html"] = tracts.apply(tract_popup, axis=1)
 
     m = folium.Map(location=[36.21, -94.18], zoom_start=10, tiles=None, control_scale=False,
@@ -776,8 +778,7 @@ def main() -> Path:
         style_function=lambda f: {"fillColor": BLUES[f["properties"]["spend_cls"]], "fillOpacity": 0.8,
                                   "color": "white", "weight": 0.5},
         highlight_function=lambda f: {"weight": 3, "color": BLUE},
-        tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False, sticky=True),
-    )
+    )  # hover tip: delayed, in the page script (areaTips)
     tract_layer.add_to(m)
 
     # Community reach, off by default: distance to a store in a grey ramp (never the spending blue), with the USDA
@@ -801,11 +802,11 @@ def main() -> Path:
                                    f"Block group {r['GEOID'][-1]}, tract {int(r['GEOID'][5:9])}.{r['GEOID'][9:11]}, "
                                    f"{r['county']} County<br>{int(r['pop']):,} residents beyond the cutoff; "
                                    f"{int(r['nocar_hh']):,} no-car households", axis=1)
-    folium.GeoJson(
+    bg_layer = folium.GeoJson(
         la[["tip", "geometry"]], name="Block groups beyond the cutoff (detail)", show=False,
         style_function=lambda f: {"fillColor": "#A8CDEF", "fillOpacity": 0.7, "color": NAVY, "weight": 0.8},
-        tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False),
-    ).add_to(m)
+    )  # hover tip: delayed, in the page script (areaTips)
+    bg_layer.add_to(m)
 
     folium.GeoJson(counties, name="County boundaries", interactive=False,
                    style_function=lambda f: {"fill": False, "color": COUNTY, "weight": 1}).add_to(m)
@@ -1033,6 +1034,7 @@ def main() -> Path:
          Tiles (USGS 3DEP). Store data is volunteer-mapped and may be incomplete. Analysis and maps by Max Dodson.</p>
     </main>""" + (web_shell.JS
                   .replace("__MAP__", m.get_name()).replace("__TRACTS__", tract_layer.get_name())
+                  .replace("__AREAS__", f"[{tract_layer.get_name()}, {bg_layer.get_name()}, {fg.get_name()}]")
                   .replace("__LC__", lc.get_name()).replace("__HAS3D__", "true" if has3d else "false")
                   .replace("__SITES__", json.dumps(site_js, separators=(",", ":")).replace("</", "<\\/"))
                   .replace("__PIPE__", json.dumps(pipe_js, separators=(",", ":")).replace("</", "<\\/"))

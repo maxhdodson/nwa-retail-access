@@ -189,6 +189,7 @@ CSS = """
       .sites.mkt li.tier{background:rgba(4,30,66,.05);padding-top:8px;padding-bottom:6px;margin-top:10px;
                          border-radius:0 6px 6px 0} .sites.mkt li.tier:first-child{margin-top:0}
       .sites.mkt li.tier small.tier-sub{flex-basis:100%;margin:0;font-size:12px;color:var(--gray2)}  /* Design N12.3 */
+      .leaflet-tooltip.area-tip{font-size:12px;line-height:1.35;padding:4px 7px;max-width:240px;white-space:normal;box-shadow:0 1px 4px rgba(0,0,0,.18)}  /* compact, delayed area tip (Max) */
       p.src{font-size:11px;line-height:1.4;color:var(--gray2);margin-top:10px}
       #card{display:flex;flex-direction:column}
       #card h3{order:-2} #card .mkt{order:-1}
@@ -443,6 +444,32 @@ JS = r"""
       map.on('zoomend', pzoom); pzoom();
       function hovParcel(p, on) { var m = ppins[p], e = m && m.getElement(); if (e) e.classList.toggle('hov', on); }
 
+      // ---- area hover tips (Max): never instant. A small tip shows only after the pointer rests ~700 ms on
+      // one area or store dot; moving on, leaving, panning or zooming cancels it; one at a time. Mouse only: a tap
+      // opens the details, as before. Site pins keep their instant tooltips.
+      (function areaTips(groups) {
+        if (!window.matchMedia || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+        var tip = L.tooltip({className: 'area-tip', direction: 'top', offset: [0, -10], opacity: 1}),
+            timer = null, on = null, ll = null;
+        function hide() { clearTimeout(timer); timer = null; if (map.hasLayer(tip)) map.closeTooltip(tip); }
+        groups.forEach(function (g) {
+          g.eachLayer(function (l) {
+            var t = l.feature && l.feature.properties && l.feature.properties.tip;
+            if (!t && l.getTooltip && l.getTooltip()) { t = l.getTooltip().getContent(); l.unbindTooltip(); }  // store dots
+            if (!t) return;
+            l.on('mousemove', function (e) {
+              ll = e.latlng;
+              if (on === l && map.hasLayer(tip)) return;  // already showing for this area: stay put
+              if (on !== l) hide();
+              on = l; clearTimeout(timer);
+              timer = setTimeout(function () { tip.setContent(t).setLatLng(ll); map.openTooltip(tip); }, 700);
+            });
+            l.on('mouseout click', function () { if (on === l) { hide(); on = null; } });
+          });
+        });
+        map.on('movestart zoomstart mouseout', hide);
+        map.on('layeradd', function (e) { if (e.layer instanceof L.Tooltip && e.layer !== tip) { hide(); on = null; } });  // one at a time
+      })(__AREAS__);
       // ---- tracts: a click opens the shared details view instead of a map popup
       var byGeoid = {};
       tracts.eachLayer(function (l) {
