@@ -77,13 +77,24 @@ SUPER_W = 2.0  # analysis.HUFF_ATTRACT["supercenter"]: the sensitivity format fo
 CHAIN_SUFFIX = re.compile(r"(?: food stores?| grocery stores?| supercenter| neighborhood market)?")
 
 
-def store_label(name) -> str:
-    """A store as shown to readers: the parent company for a chain store, never a store-format name
-    ("a Walmart Inc. store"); independents keep their own name."""
+STORE_DISPLAY = {"Whole Foods (Amazon)": "Whole Foods", "The Fresh Market": "Fresh Market"}  # QA pass 76
+
+
+def store_owner(name) -> str:
+    """The name a reader sees for a store: its parent company for a chain store (never a store-format
+    name), its own name for an independent."""
     if not name or name == "(unnamed)":
         return ""
     p = parent_of("", name)
-    return name if p in ("Unbranded in OSM", "") else f"a {p} store"
+    return name if p in ("Unbranded in OSM", "") else STORE_DISPLAY.get(p, p)
+
+
+def store_label(name) -> str:
+    """"a Walmart Inc. store", "an ALDI store"; independents keep their own name."""
+    o = store_owner(name)
+    if not o or o == name and parent_of("", name) in ("Unbranded in OSM", ""):
+        return o
+    return f"{'an' if o[0] in 'AEIOU' else 'a'} {o} store"
 
 
 def parent_of(brand: str, name: str = "") -> str:

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import geopandas as gpd
 
-from market import store_label
+from market import store_label, store_owner
 
 ROOT = Path(__file__).resolve().parents[1]
 GPKG = ROOT / "outputs" / "nwa_retail_access.gpkg"
@@ -83,7 +83,7 @@ def build() -> Path:
             "served_geoids": served.get(r.rank, []),
         })
 
-    stores = [{"lon": round(r.lon, 6), "lat": round(r.lat, 6), "name": (store_label(r.name)[2:-6] if store_label(r.name).startswith("a ") else r.name), "type": r.store_type,
+    stores = [{"lon": round(r.lon, 6), "lat": round(r.lat, 6), "name": store_owner(r.name) or r.name, "type": r.store_type,
                "city": r.city or "", "in_study": bool(r.in_study)} for r in st.itertuples()]
 
     osm_date = manifest.get("osm/overpass_grocery_nwa.json", {}).get("downloaded", "")

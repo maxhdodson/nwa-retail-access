@@ -263,3 +263,15 @@ def test_no_store_format_names():
     exp = (ROOT / "outputs" / "web" / "nwa_3d_export.json").read_text(encoding="utf-8")
     for text in (PAGE, README, exp):
         assert "Neighborhood Market" not in text and "Supercenters" not in text
+
+
+def test_store_labels_read_right():
+    """QA pass 76: article and display name for chain stores; independents keep their own name."""
+    import market
+    assert market.store_label("ALDI") == "an ALDI store"
+    assert market.store_label("Walmart Neighborhood Market") == "a Walmart Inc. store"
+    assert market.store_label("Whole Foods Market") == "a Whole Foods store"
+    assert market.store_label("The Fresh Market") == "a Fresh Market store"
+    assert market.store_label("Ozark Natural Foods") == "Ozark Natural Foods"
+    for bad in ("a ALDI", "a The ", "a Whole Foods (Amazon)"):
+        assert bad not in PAGE, bad
