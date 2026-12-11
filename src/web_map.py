@@ -14,6 +14,7 @@ import geopandas as gpd
 from branca.element import Element
 from PIL import Image
 
+import web_shell
 from site_config import site_url
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,7 +90,7 @@ def tract_tip(r) -> str:
 
 
 def tract_popup(r) -> str:
-    """Full detail on click, like the site popups."""
+    """Full detail on click, shown in the shared details card (2D and 3D)."""
     status = "Low access + low income" if r["lila"] else "Low access" if r["low_access"] else "Has access"
     rule = "urban, 1 mi cutoff" if r["urban"] else "rural, 10 mi cutoff"
     veh = ""
@@ -104,6 +105,21 @@ def tract_popup(r) -> str:
             f"Below poverty: {pct(r['pov_rate'])} &middot; Median family income: {money(r['med_fam'])}<br>"
             "<span class='muted'>Low access counts people by block group: at least 500 people, or a third of the "
             "tract, beyond the cutoff.</span>")
+
+
+def site_card(r) -> str:
+    """Details card for a candidate site: the same card in the 2D map and the 3D view."""
+    near = r["near_store"]
+    near = "No name in OSM" if not near or near == "(unnamed)" else html.escape(near)
+    facts = [("New residents reached", f"{int(r['pop_served']):,}"),
+             ("Households with no car", f"{int(r['nocar_hh']):,}"),
+             ("Residents below poverty", f"{int(r['pov_pop']):,}"),
+             ("Nearest store today", f"{near}, {r['store_mi']:.1f} mi")]
+    rows = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
+    return (f'<h3><span class="chip">{int(r["rank"])}</span>Site #{int(r["rank"])}: {html.escape(r["place"])}</h3>'
+            f'<dl class="facts">{rows}</dl>'
+            "<p class='muted'>Counts only people a higher-ranked site doesn't already reach. The dashed ring is the "
+            "1-mile reach.</p>")
 
 
 def store_name(name) -> str:
@@ -183,12 +199,12 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
 
 
 def scene_is_real() -> bool:
-    """Link the 3D view only when its scene was built from this project's export,
+    """Offer the 3D view only when its module and a scene built from this project's export exist,
     not the renderer's placeholder values."""
     import gzip
     import struct
     scene = DOCS / "3d" / "data" / "scene.bin.gz"
-    if not (DOCS / "3d" / "index.html").exists() or not scene.exists():
+    if not (DOCS / "3d" / "app.js").exists() or not scene.exists():
         return False
     raw = gzip.decompress(scene.read_bytes())
     if raw[:4] != b"NWA3":
@@ -236,8 +252,9 @@ def main() -> Path:
                           'contributors').add_to(m)
     folium.map.CustomPane("labels", z_index=450, pointer_events=False).add_to(m)
 
-    folium.GeoJson(
-        tracts[["tip", "pop_html", "dist_mi", "low_access", "lila", "geometry"]],
+    tracts["geoid"] = tracts["GEOID"]
+    tract_layer = folium.GeoJson(
+        tracts[["geoid", "tip", "pop_html", "dist_mi", "low_access", "lila", "geometry"]],
         name="Miles to nearest grocery (tracts)",
         style_function=lambda f: {
             "fillColor": color_for(f["properties"]["dist_mi"]), "fillOpacity": 0.8,
@@ -245,8 +262,8 @@ def main() -> Path:
             "weight": 2.0 if f["properties"]["low_access"] else 0.5},
         highlight_function=lambda f: {"weight": 3, "color": BLUE},
         tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False, sticky=True),
-        popup=folium.GeoJsonPopup(fields=["pop_html"], labels=False, max_width=320),
-    ).add_to(m)
+    )
+    tract_layer.add_to(m)
 
     # Low access + low income: the same diagonal hatch as print map 2 (an SVG pattern, see #lila-hatch)
     folium.GeoJson(
@@ -278,26 +295,12 @@ def main() -> Path:
                                     + (f"<br>{html.escape(where)}" if where else "")).add_to(fg)
     fg.add_to(m)
 
-    fs = folium.FeatureGroup(name="Top 10 candidate sites")
-    for _, r in sites.iterrows():
-        folium.Circle([r.geometry.y, r.geometry.x], radius=1609.34, color=NAVY, weight=1.5,
-                      dash_array="6 4", fill=True, fill_color=NAVY, fill_opacity=0.05, interactive=False).add_to(fs)
-        tip = (f"<b>Site #{r['rank']}: {html.escape(r['place'])}</b><br>"
-               f"New residents reached: <b>{int(r['pop_served']):,}</b><br>"
-               f"Households with no car: {int(r['nocar_hh']):,} &middot; Below poverty: {int(r['pov_pop']):,}<br>"
-               f"Nearest store today: {store_name(r['near_store']).replace('nearest store ', '')}, {r['store_mi']:.1f} mi<br>"
-               f"<span class='muted'>Counts only people a higher-ranked site doesn't already reach.</span>")
-        folium.Marker(
-            [r.geometry.y, r.geometry.x],
-            icon=folium.DivIcon(html=f'<div class="site-pin">{r["rank"]}</div>', icon_size=(26, 26),
-                                icon_anchor=(13, 13), class_name="site-icon"),
-            z_index_offset=(20 - int(r["rank"])) * 100,  # rank 1 on top where pins overlap
-            tooltip=folium.Tooltip(f"<b>Site #{r['rank']}: {html.escape(r['place'])}</b> &middot; "
-                                   f"{int(r['pop_served']):,} new residents reached<br>"
-                                   "<span class='muted'>Click for details</span>"),
-            popup=folium.Popup(tip, max_width=300),
-        ).add_to(fs)
-    fs.add_to(m)
+    # Candidate sites are drawn by the page script (web_shell.JS) from this list, so the 2D map, the 3D view,
+    # the sites list and the details card share one source
+    assert list(sites["rank"]) == list(range(1, len(sites) + 1)), "site ranks must run 1..N"
+    site_js = [{"rank": int(r["rank"]), "place": html.escape(r["place"]), "lat": round(r.geometry.y, 5),
+                "lon": round(r.geometry.x, 5), "reach": f"{int(r['pop_served']):,}", "card": site_card(r)}
+               for _, r in sites.iterrows()]
 
     for _, r in places.iterrows():
         p = r.geometry.representative_point()
@@ -306,7 +309,8 @@ def main() -> Path:
                       icon=folium.DivIcon(html=f'<div class="city">{r["NAME"]}</div>', icon_size=(120, 16),
                                           icon_anchor=(60 - dx, 8 - dy))).add_to(m)
 
-    folium.LayerControl(collapsed=True, position="topright").add_to(m)
+    lc = folium.LayerControl(collapsed=True, position="topright")
+    lc.add_to(m)
     minx, miny, maxx, maxy = counties.total_bounds
     m.fit_bounds([[miny, minx], [maxy, maxx]], padding=(12, 12))
 
@@ -315,8 +319,15 @@ def main() -> Path:
     rows = "".join(f"<tr><td><span class=\"chip\">{r['rank']}</span></td><td>{html.escape(r['place'])}</td><td>{int(r['pop_served']):,}</td>"
                    f"<td>{int(r['nocar_hh']):,}</td><td>{int(r['pov_pop']):,}</td><td>{r['store_mi']:.1f}</td></tr>"
                    for _, r in sites.iterrows())
-    link3d = ('\n      <p><a href="3d/">See the same data in 3D &rarr;</a></p>'
-              if scene_is_real() else "")
+    site_items = "".join(
+        f'<li><button type="button" data-rank="{r["rank"]}" aria-current="false"><span class="chip">{r["rank"]}</span>'
+        f'<span><b>{html.escape(r["place"])}</b><small>{int(r["pop_served"]):,} new residents reached &middot; '
+        f'{int(r["nocar_hh"]):,} no-car households</small></span></button></li>' for _, r in sites.iterrows())
+    has3d = scene_is_real()
+    switch = ('<div class="seg" role="group" aria-label="Map view">'
+              '<button type="button" data-view="2d" aria-pressed="true">2D</button>'
+              '<button type="button" data-view="3d" aria-pressed="false" title="View the same map on 3D terrain">3D'
+              '</button></div>') if has3d else ""
     figs = "".join(f'<a href="img/{n.replace(".png", ".jpg")}"><img src="img/{n.replace(".png", ".jpg")}" '
                    f'alt="{alt}" loading="lazy"></a>' for n, alt in FIGS)
     osm_date = json.loads((RAW / "MANIFEST.json").read_text())["osm/overpass_grocery_nwa.json"]["downloaded"]
@@ -332,7 +343,7 @@ def main() -> Path:
       a{{color:var(--blue);text-decoration:none}} a:hover{{color:var(--blue-press);text-decoration:underline}}
       :focus-visible{{outline:2px solid var(--blue);outline-offset:2px}}
       path.leaflet-interactive:focus{{outline:none}}  /* no browser ring around a clicked tract */
-      .folium-map{{position:relative!important;height:82vh!important;width:100%!important;font-family:var(--text)}}
+      .folium-map{{position:absolute!important;inset:0;z-index:0;height:100%!important;width:100%!important;font-family:var(--text)}}
       .gray-tiles{{filter:grayscale(1) brightness(1.05) contrast(.92)}}
       .site-icon{{background:none;border:0}}
       .site-pin{{width:26px;height:26px;border-radius:50%;background:var(--sun);color:var(--navy);box-sizing:border-box;
@@ -342,41 +353,35 @@ def main() -> Path:
       .site-icon:hover .site-pin{{transform:scale(1.15);box-shadow:0 0 0 1.5px #fff,0 4px 12px rgba(4,30,66,.25)}}
       .city{{font:600 12px/16px var(--text);color:var(--navy);text-align:center;white-space:nowrap;
              text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}}
-      /* frosted light panels: info box, legend, layer list, popups, tooltips */
-      .panel,.leaflet-control-layers,.leaflet-popup-content-wrapper,.leaflet-tooltip,.legend-btn{{
+      /* frosted light panels: info panel, legend, layer list, tooltips */
+      .panel,.leaflet-control-layers,.leaflet-tooltip,.legend-btn{{
         background:rgba(255,255,255,.96);color:var(--navy);border:1px solid rgba(0,0,0,.08);border-radius:14px;
         box-shadow:0 1px 2px rgba(4,30,66,.06),0 8px 28px rgba(4,30,66,.12)}}
       @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){{
         .panel,.leaflet-control-layers,.legend-btn{{background:rgba(255,255,255,.78);
           -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}}}}
-      .leaflet-popup-content-wrapper,.leaflet-popup-tip{{opacity:1!important;background:#fff}}
-      .leaflet-popup-tip{{box-shadow:none;border:1px solid rgba(0,0,0,.08)}}
-      .leaflet-popup-content{{font:13px/1.5 var(--text);margin:14px 16px;font-variant-numeric:tabular-nums}}
-      .leaflet-container a.leaflet-popup-close-button{{color:var(--gray2);top:6px;right:6px}}
-      .has-popup .leaflet-tooltip-pane{{display:none}}
       /* tooltips float over dark tracts, so they stay near-opaque for legible grey text */
       .leaflet-tooltip{{font:13px/1.45 var(--text);padding:8px 12px;width:max-content;max-width:min(360px,80vw);
                         background:rgba(255,255,255,.94);
                         white-space:normal;font-variant-numeric:tabular-nums}}
       .leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before,.leaflet-tooltip-bottom:before{{display:none}}
       .muted{{color:var(--gray2)}}
-      /* panels sit above markers (600) but below tooltips (650) and popups (700) */
+      /* the map (z 0, with Leaflet's own panes and controls inside) sits under the panels and the switch */
       .panel{{position:absolute;z-index:640;padding:14px 16px}}
       .leaflet-tooltip{{opacity:1!important}}
       .chip{{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--sun);color:var(--navy);
              border:2px solid var(--navy);box-sizing:border-box;font:700 11px/18px var(--text);text-align:center;
              font-variant-numeric:tabular-nums}}
-      .title{{top:12px;left:12px;max-width:372px}}
-      .title summary{{list-style:none;cursor:pointer}} .title summary::-webkit-details-marker{{display:none}}
-      .title h1{{font:700 19px/1.15 var(--display);letter-spacing:-.02em;margin:0;display:inline;color:var(--navy)}}
-      .title p{{margin:8px 0 0;color:var(--gray2);font-size:13px}}
+      .side summary{{list-style:none;cursor:pointer}} .side summary::-webkit-details-marker{{display:none}}
+      .side h1{{font:700 19px/1.15 var(--display);letter-spacing:-.02em;margin:0;display:inline;color:var(--navy)}}
+      .side p{{margin:8px 0 0;color:var(--gray2);font-size:13px}}
       .kpis{{display:flex;gap:6px;margin:12px -6px 2px;padding:6px;background:var(--fill);border-radius:18px}}
       .kpis div{{flex:1;min-width:0;background:#fff;border-radius:12px;padding:8px 9px}}
       .kpis b{{display:block;font:700 19px/1.1 var(--display);letter-spacing:-.02em;color:var(--navy);
                font-variant-numeric:tabular-nums}}
       .kpis em{{display:block;font-style:normal;font-size:11px;color:var(--gray2);margin-top:2px}}
       .kpis span{{display:block;font-size:11.5px;line-height:1.3;color:var(--gray2);margin-top:3px}}
-      .legend{{bottom:24px;left:12px;font-size:12.5px;color:var(--ink)}}
+      .legend{{bottom:30px;right:12px;font-size:12.5px;color:var(--ink)}}  /* right side: the panel owns the left */
       .legend .sw{{display:inline-block;width:16px;height:11px;margin-right:7px;vertical-align:middle;border-radius:3px;
                    border:1px solid rgba(0,0,0,.10);box-sizing:border-box}}
       .legend .dot{{display:inline-block;width:9px;height:9px;border-radius:50%;background:{STORE};margin:0 10px 0 3px;
@@ -406,7 +411,7 @@ def main() -> Path:
       .leaflet-control-layers input[type=checkbox]:checked::after{{transform:translateX(12px)}}
       .leaflet-control-layers input[type=radio]{{accent-color:var(--blue)}}
       .leaflet-control-scale-line{{border-color:var(--navy);color:var(--ink);background:rgba(255,255,255,.8)}}
-      .leaflet-tooltip-pane > *,.leaflet-popup{{animation:rise .25s var(--ease)}}
+      .leaflet-tooltip-pane > *{{animation:rise .25s var(--ease)}}
       @keyframes rise{{from{{opacity:0;translate:0 4px}}to{{opacity:1;translate:0 0}}}}
       main{{max-width:880px;margin:0 auto;padding:28px 18px 48px}}
       main h2{{font:700 26px/1.15 var(--display);letter-spacing:-.02em;margin:6px 0 10px}}
@@ -416,7 +421,6 @@ def main() -> Path:
       main th,main td{{padding:7px 8px;border-bottom:1px solid var(--hair);text-align:right}}
       main th:nth-child(2),main td:nth-child(2){{text-align:left}} main th{{font-weight:600;color:var(--gray2)}}
       main td:first-child{{font-weight:600;color:var(--navy)}}
-      .leaflet-popup-content table,.leaflet-popup-content td{{border:0;padding:0;text-align:left;font-weight:400}}
       .figs{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}}
       .figs img{{width:100%;display:block;border-radius:14px;box-shadow:0 1px 2px rgba(4,30,66,.06),0 8px 28px rgba(4,30,66,.10);
                  transition:transform .2s var(--ease)}}
@@ -439,16 +443,17 @@ def main() -> Path:
                  font:12.5px ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace}}
       /* below 1000 px the legend folds into a pill so it doesn't sit on the western tracts */
       @media (max-width:999px){{
-        .legend{{display:none;bottom:76px}} .legend.show{{display:block}}
+        .legend{{display:none;bottom:76px;left:12px;right:auto}} .legend.show{{display:block}}
         .legend-btn{{display:block;position:absolute;z-index:640;bottom:24px;left:12px;min-height:44px;padding:0 18px;
                      border-radius:22px;font:600 14px var(--text);color:var(--navy);cursor:pointer}}
       }}
       @media (max-width:640px){{
-        .title{{right:58px;max-width:none;padding:10px 12px}} .title h1{{font-size:16px}}
+        .side h1{{font-size:16px}}
         main{{padding:20px 16px 40px}}
         .how{{padding:16px}} .how-grid{{grid-template-columns:1fr;gap:4px}}
         main table{{font-size:12px}} main th,main td{{padding:5px 4px}}
       }}
+      {web_shell.CSS}
       @media (prefers-reduced-motion:reduce){{
         *,*::before,*::after{{transition:none!important;animation:none!important}}
         .site-icon:hover .site-pin{{transform:none}}
@@ -457,26 +462,41 @@ def main() -> Path:
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <pattern id="lila-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
         <rect width="1.2" height="6" fill="{LILA}"/></pattern></defs></svg>
-    <details class="panel title" open>
-      <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
-      <div class="kpis">
-        <div><b>{t['pop_beyond_cutoff']:,}</b><span>residents ({t['pop_beyond_cutoff_share']:.1%}) beyond the
-          USDA cutoff</span>{kpi_road}</div>
-        <div><b>{t['low_access_units']} of {t['units']}</b><span>tracts low access</span></div>
-        <div><b>{ss['top10_pop_served']:,}</b><span>reachable by 10 new stores</span></div>
+    <div id="mapwrap">
+      <div id="view3d" aria-label="3D view of the same map"></div>
+      <div class="v3-loading" aria-live="polite">Loading the 3D view&hellip;</div>
+      {switch}
+      <details class="panel side" id="side" open>
+        <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
+        <div class="kpis">
+          <div><b>{t['pop_beyond_cutoff']:,}</b><span>residents ({t['pop_beyond_cutoff_share']:.1%}) beyond the
+            USDA cutoff</span>{kpi_road}</div>
+          <div><b>{t['low_access_units']} of {t['units']}</b><span>tracts low access</span></div>
+          <div><b>{ss['top10_pop_served']:,}</b><span>reachable by 10 new stores</span></div>
+        </div>
+        <p>Benton and Washington counties. The USDA cutoff is 1 mile in town, 10 miles in the country, measured in a
+           straight line from where people live. Hover or tap any area or pin for details.</p>
+        <div id="sites-view">
+          <h2 class="sh">Proposed store sites, best first</h2>
+          <ol class="sites">{site_items}</ol>
+        </div>
+        <div id="card-view" hidden>
+          <button type="button" class="back">All sites</button>
+          <div id="card" aria-live="polite"></div>
+        </div>
+      </details>
+      <button class="legend-btn" type="button">Legend</button>
+      <div class="panel legend">
+        <div class="ramp2d"><b>Miles to nearest grocery store</b>{legend_rows}</div>
+        <div class="extra3d"></div>
+        <div style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {NAVY}"></span>Low-access tract (USDA)</div>
+        <div><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>
+        <div><span class="dot"></span>Grocery store (OSM)*</div>
+        <div><span class="pin"></span>Candidate site, 1-mile reach</div>
+        <div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>
       </div>
-      <p>Benton and Washington counties. The USDA cutoff is 1 mile in town, 10 miles in the country, measured in a
-         straight line from where people live.</p>
-      <p>Yellow pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>{link3d}
-    </details>
-    <button class="legend-btn" type="button">Legend</button>
-    <div class="panel legend">
-      <b>Miles to nearest grocery store</b>{legend_rows}
-      <div style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {NAVY}"></span>Low-access tract (USDA)</div>
-      <div><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>
-      <div><span class="dot"></span>Grocery store (OSM)*</div>
-      <div><span class="pin"></span>Candidate site, 1-mile reach</div>
-      <div class="muted" style="font-size:11px;margin-top:3px">*Includes stores just outside the counties.</div>
+      <div class="credit3d">Terrain: Mapzen Terrain Tiles (USGS 3DEP) &middot; &copy; OpenStreetMap contributors</div>
+      <div class="panel toast" id="toast" role="status" hidden></div>
     </div>
     <main>
       <h2>What the map shows</h2>
@@ -502,44 +522,14 @@ def main() -> Path:
       <div class="figs">{figs}</div>
       {how}
       <p class="src">Data: U.S. Census Bureau ACS 2020-2024 5-year estimates, TIGER/Line 2024, 2020 Census centers of
-         population; store points &copy; OpenStreetMap contributors (ODbL). Store data is volunteer-mapped and may be
-         incomplete. Analysis and maps by Max Dodson.</p>
-    </main>
-    <script>
-      window.addEventListener('load', function () {{
-        var map = {m.get_name()};
-        L.control.zoom({{position: 'bottomright'}}).addTo(map);
-        L.control.scale({{position: 'bottomright', imperial: true, metric: false}}).addTo(map);
-        var c = map.getContainer();
-        c.after(document.querySelector('main'));  // folium writes the map div last; text goes below it
-        document.querySelectorAll('.panel, .legend-btn').forEach(function (el) {{ c.appendChild(el); }});
-        L.DomEvent.disableClickPropagation(c.querySelector('.legend-btn'));
-        c.querySelector('.legend-btn').addEventListener('click', function () {{
-          c.querySelector('.legend').classList.toggle('show'); }});
-        var how = document.getElementById('how-i-built-this');
-        if (window.innerWidth < 640) {{
-          document.querySelector('.title').removeAttribute('open');
-          if (location.hash !== '#how-i-built-this') how.removeAttribute('open');  // collapsed on phones
-        }}
-        function showHow() {{ how.open = true; how.scrollIntoView({{block: 'start'}}); }}
-        if (location.hash === '#how-i-built-this') requestAnimationFrame(showHow);  // after the map is laid out
-        window.addEventListener('hashchange', function () {{
-          if (location.hash === '#how-i-built-this') showHow(); }});
-        // one detail view at a time: a popup closes every hover tooltip
-        // a popup replaces hover tooltips and folds the title box so it can't cover the popup
-        var title = c.querySelector('.title'), wasOpen = false;
-        map.on('popupopen', function () {{
-          c.classList.add('has-popup'); wasOpen = title.open; title.open = false; }});
-        map.on('popupclose', function () {{
-          c.classList.remove('has-popup'); if (wasOpen) title.open = true; }});
-        map.invalidateSize();
-        // keep the north-west corner clear of the title box on wide screens
-        var card = c.querySelector('.title');
-        var left = window.innerWidth > 640 && card.open ? card.offsetWidth + 24 : 12;
-        map.fitBounds([[{miny}, {minx}], [{maxy}, {maxx}]],
-                      {{paddingTopLeft: [left, 12], paddingBottomRight: [12, 12]}});
-      }});
-    </script>"""
+         population; store points &copy; OpenStreetMap contributors (ODbL); terrain in the 3D view from Mapzen Terrain
+         Tiles (USGS 3DEP). Store data is volunteer-mapped and may be incomplete. Analysis and maps by Max Dodson.</p>
+    </main>""" + (web_shell.JS
+                  .replace("__MAP__", m.get_name()).replace("__TRACTS__", tract_layer.get_name())
+                  .replace("__LC__", lc.get_name()).replace("__HAS3D__", "true" if has3d else "false")
+                  .replace("__SITES__", json.dumps(site_js, separators=(",", ":")).replace("</", "<\\/"))
+                  .replace("__BOUNDS__", json.dumps([[round(miny, 5), round(minx, 5)], [round(maxy, 5), round(maxx, 5)]]))
+                  .replace("__NAVY__", NAVY).replace("__BLUE__", BLUE))
     m.get_root().html.add_child(Element(page))
     m.get_root().header.add_child(Element(
         '<meta name="viewport" content="width=device-width, initial-scale=1">'

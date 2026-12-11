@@ -44,8 +44,10 @@ def test_published_page_has_every_low_access_reason():
     assert not missing, f"docs/index.html lacks the low-access reason for {len(missing)} tracts; rebuild the web map"
 
 
-def test_tooltips_never_hide_under_panels():
-    """Hover text carries truth lines, so it must draw above the frosted panels and be fully opaque."""
-    assert ".panel{position:absolute;z-index:640;" in PAGE  # Leaflet's tooltip pane is z 650
+def test_tooltips_opaque_and_map_under_panels():
+    """Hover text carries truth lines, so it is fully opaque; the map (with Leaflet's controls, z 1000 inside it)
+    is its own layer under the panels, so no map control draws over the open panel or details card."""
+    assert ".panel{position:absolute;z-index:640;" in PAGE
+    assert ".folium-map{position:absolute!important;inset:0;z-index:0;" in PAGE
     assert ".leaflet-tooltip{opacity:1!important}" in PAGE
     assert "(unnamed)" not in PAGE

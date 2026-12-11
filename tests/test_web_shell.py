@@ -1,0 +1,55 @@
+"""The one-page shell around the map: the shared sites list, the site cards and the 2D/3D switch.
+
+The 2D map, the 3D view, the list and the details card all read one embedded site list, so these tests check
+that list against the analysis output and that the 3D view stays out of the page's first load.
+"""
+import json
+import re
+from pathlib import Path
+
+import geopandas as gpd
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+SITES = gpd.read_file(ROOT / "data" / "processed" / "candidate_sites.geojson").sort_values("rank")
+TRACTS = gpd.read_file(ROOT / "data" / "processed" / "tracts_access.geojson")
+
+
+def embedded_sites():
+    m = re.search(r"SITES = (\[.*?\]), HAS3D", PAGE)
+    assert m, "the page script lost its embedded site list"
+    return json.loads(m.group(1))
+
+
+def test_embedded_sites_match_analysis():
+    js = embedded_sites()
+    assert [s["rank"] for s in js] == list(range(1, len(SITES) + 1))
+    for s, (_, r) in zip(js, SITES.iterrows()):
+        assert abs(s["lat"] - r.geometry.y) < 1e-4 and abs(s["lon"] - r.geometry.x) < 1e-4, s["rank"]
+        assert s["reach"] == f"{int(r['pop_served']):,}"
+        for v in (f"{int(r['pop_served']):,}", f"{int(r['nocar_hh']):,}", f"{int(r['pov_pop']):,}",
+                  f"{r['store_mi']:.1f} mi"):
+            assert v in s["card"], (s["rank"], v)
+
+
+def test_panel_lists_every_site_in_rank_order():
+    ranks = [int(x) for x in re.findall(r'<li><button type="button" data-rank="(\d+)"', PAGE)]
+    assert ranks == list(range(1, len(SITES) + 1))
+    for _, r in SITES.iterrows():
+        assert f"{int(r['pop_served']):,} new residents reached &middot; {int(r['nocar_hh']):,} no-car households" in PAGE
+
+
+def test_every_tract_can_open_the_shared_card():
+    found = set(re.findall(r'"geoid": "(\d{11})"', PAGE))
+    assert found == set(TRACTS["GEOID"]), "tract features need a geoid so 2D and 3D share one selection"
+
+
+def test_3d_loads_only_on_demand():
+    assert not re.search(r"<script[^>]+3d/app\.js", PAGE), "the 3D bundle must not load with the page"
+    assert "import('./3d/app.js')" in PAGE
+    has3d = "HAS3D = true" in PAGE
+    assert ('data-view="3d"' in PAGE) == has3d, "show the 2D|3D switch only when a real 3D scene is built"
+
+
+def test_details_use_the_shared_card_not_map_popups():
+    assert "bindPopup" not in PAGE and "L.popup" not in PAGE
