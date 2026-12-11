@@ -281,3 +281,12 @@ def test_store_labels_read_right():
     assert market.store_label("Ozark Natural Foods") == "Ozark Natural Foods"
     for bad in ("a ALDI", "a The ", "a Whole Foods (Amazon)"):
         assert bad not in PAGE, bad
+
+
+def test_opportunity_areas_and_recommendation():
+    """Editor's pass: two named areas covering all ten sites; #1 is recommended on the page and in the README."""
+    areas = {a["name"]: a["ranks"] for a in S["site_selection"]["areas"]}
+    assert areas == {"Benton County: Bentonville, Centerton and Cave Springs": [1, 2, 3, 5, 6, 10],
+                     "Central Fayetteville": [4, 7, 8, 9]}
+    assert "#3 sits near Cave Springs, south of the Bentonville cluster" in PAGE and "toward Rogers" not in PAGE
+    assert "Recommendation: put the next store at site #1" in PAGE and "put the next store at **site #1" in README

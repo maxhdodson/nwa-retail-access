@@ -616,8 +616,8 @@ def areas_line(s: dict, n: int) -> str:
         return ""
     sites = {m["rank"]: m for m in s["market"]["sites"]}
     def one(a):
-        toward = [r for r in a["ranks"] if sites[r]["place"].replace("near ", "") == "Rogers"]
-        note = "".join(f"; #{r} sits toward Rogers" for r in toward)
+        south = [r for r in a["ranks"] if sites[r]["place"].replace("near ", "") == "Rogers"]
+        note = "".join(f"; #{r} sits near Cave Springs, south of the Bentonville cluster" for r in south)
         return f"<b>{html.escape(a['name'])}</b> (#{', '.join(map(str, a['ranks']))}{note})"
     return (f"<p>The {n} sites fall in {len(areas)} opportunity areas: "
             + " and ".join(one(a) for a in areas)

@@ -392,8 +392,10 @@ def opportunity_areas(sites: gpd.GeoDataFrame) -> list[dict]:
     for g in sorted({find(i) for i in range(len(ranks))}, key=lambda g: min(r for k, r in enumerate(ranks) if find(k) == g)):
         idx = [k for k in range(len(ranks)) if find(k) == g]
         places = set(sites["place"].iloc[idx].str.replace("near ", "", regex=False))
+        # names settled in review: the Benton County cluster takes in #3, near Cave Springs (inside Rogers city limits)
         name = ("Central Fayetteville" if places <= {"Fayetteville"} else
-                "–".join(p for p in ("Bentonville", "Rogers", "Centerton") if p in places) or " / ".join(sorted(places)))
+                "Benton County: Bentonville, Centerton and Cave Springs"
+                if places <= {"Bentonville", "Rogers", "Centerton", "Cave Springs"} else " / ".join(sorted(places)))
         hull = sites.iloc[idx].geometry.union_all().convex_hull.buffer(0.75 * FT_PER_MI)
         outline = gpd.GeoSeries([hull], crs=PROJ).to_crs(WGS84).iloc[0].simplify(0.0005)
         out.append({"name": name, "ranks": sorted(int(ranks[k]) for k in idx),

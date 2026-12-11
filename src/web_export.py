@@ -92,7 +92,7 @@ def build() -> Path:
             "approved_lo": _num(ap.get("alone_lo")), "approved_hi": _num(ap.get("alone_hi")),
             # the market first (editor's pass): spending captured if built next, tier, area
             "why": (f"{money_range(m['alone_lo'], m['alone_hi'])} of residents' food-at-home spending captured if "
-                    f"built next (estimate). {tiers.get(m.get('tier'), '')}, {area_of.get(int(r.rank), '')} area; "
+                    f"built next (estimate). {tiers.get(m.get('tier'), '')}, in the opportunity area {area_of.get(int(r.rank), '')}; "
                     f"the nearest store today is {r.store_mi:.1f} mi away.") if m else "",
             "served_geoids": served.get(r.rank, []),
         })
