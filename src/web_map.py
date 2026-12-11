@@ -120,8 +120,9 @@ def site_card(r) -> str:
     rows = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts)
     return (f'<h3><span class="chip">{int(r["rank"])}</span>Site #{int(r["rank"])}: {html.escape(r["place"])}</h3>'
             f'<dl class="facts">{rows}</dl>'
-            "<p class='muted'>Counts only people a higher-ranked site doesn't already reach. The dashed ring is the "
-            "1-mile reach.</p>")
+            "<p class='muted'>Counts only people a higher-ranked site doesn't already reach. "
+            "<span class='only2d-ui'>The dashed ring is the 1-mile reach.</span>"
+            "<span class='only3d-ui'>The solid navy circle is the 1-mile reach.</span></p>")
 
 
 # --------------------------------------------------------------------------
@@ -779,10 +780,10 @@ def main() -> Path:
              "outlines mark USDA low-access tracts. Yellow pins are the 10 best spots for a new store. Hover or tap any "
              "area or pin for details.</p>")
     legend = (f'<div class="ramp2d"><b>Miles to nearest grocery store</b>{legend_rows}</div><div class="extra3d"></div>'
-              f'<div style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {NAVY}"></span>Low-access tract (USDA)</div>'
-              f'<div><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>'
+              f'<div class="only2d-ui" style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {NAVY}"></span>Low-access tract (USDA)</div>'
+              f'<div class="only2d-ui"><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>'
               '<div><span class="dot"></span>Grocery store (OSM)*</div>'
-              '<div><span class="pin"></span>Candidate site, 1-mile reach</div>'
+              '<div class="only2d-ui"><span class="pin"></span>Candidate site, 1-mile reach</div>'
               + ('<div class="pipe-leg"><b>Grocery pipeline, since 2024</b><span><i class="pdot s-approved"></i>'
                  'Approved</span><span><i class="pdot s-announced"></i>Announced, no approval found</span><span><i '
                  'class="pdot s-land-only"></i>Land purchase, no announced plan</span><span><i class="pdot s-opened">'
