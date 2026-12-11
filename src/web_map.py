@@ -190,7 +190,7 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
           <div><h4>Process</h4><ol class="how-steps">{step_rows}</ol>
             <h4>Tools</h4><p>Python, GeoPandas, OSMnx, NetworkX, matplotlib, Leaflet via folium, WebGL, GitHub Pages.</p>
             <h4>Built with</h4><p>Built with AI coding agents (Claude Code). The analysis was re-derived from the
-               raw data in a separate review, and automated tests check the published numbers on every build.</p></div>
+               raw data in a separate review, and automated tests check the headline numbers on every build.</p></div>
         </div>
         <p class="how-links"><a href="{REPO}">Code on GitHub</a> &middot; <a href="{REPO}#method">Method</a> &middot;
            <a href="{REPO}#limits">Limits</a> &middot; <a href="{REPO}#run-it">Rebuild everything with one command</a>
