@@ -67,3 +67,13 @@ def test_detour_slope_quoted():
         pytest.skip("no drive-network snapshot")
     assert f"a regression slope over tract centroids, the ratio here is {nc['tract_detour_slope']:.2f}" in \
         (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+def test_web_page_test_count_is_current():
+    """The 'How I built this' section quotes the number of tests the full suite collects."""
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    from web_map import test_count
+    n = test_count()
+    page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    assert f"{n} automated tests run on every build" in page, f"rebuild the web map: the suite now has {n} tests"

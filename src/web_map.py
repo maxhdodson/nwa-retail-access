@@ -5,6 +5,8 @@ from __future__ import annotations
 import html
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import folium
@@ -107,6 +109,77 @@ def tract_popup(r) -> str:
 def store_name(name) -> str:
     """OSM stores without a name read as a plain phrase, not "(unnamed)"."""
     return "nearest store (no name in OSM)" if not name or name == "(unnamed)" else html.escape(name)
+
+
+REPO = "https://github.com/maxhdodson/nwa-retail-access"
+
+
+def test_count() -> int | None:
+    """How many automated tests the build runs, read from pytest's own collection (never typed in)."""
+    try:
+        out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", str(ROOT / "tests")],
+                             capture_output=True, text=True, cwd=ROOT, timeout=300).stdout
+        m = re.search(r"(\d+) tests? collected", out)
+        return int(m.group(1)) if m else None
+    except Exception:
+        return None
+
+
+def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
+    """'How I built this': sources, process, tools. Every number comes from summary.json or the build."""
+    t, ss, nc = s["tracts"], s["site_selection"], s.get("network_comparison")
+    tests = (f"{n_tests} automated tests run on every build" if n_tests else "Automated tests run on every build")
+    road = (f", and along the {nc['network_nodes']:,}-node OSM drive network (shortest path)" if nc else "")
+    src = [
+        ("American Community Survey 2020&ndash;2024, 5-year", "U.S. Census Bureau",
+         "https://www.census.gov/programs-surveys/acs", "population, poverty, income, households without a car, with margins of error"),
+        ("TIGER/Line 2024 + 2020 urban areas", "U.S. Census Bureau",
+         "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
+         f"{t['units']} tracts, {s['block_groups']['units']} block groups, places, roads, water; urban vs. rural"),
+        ("2020 Centers of Population", "U.S. Census Bureau",
+         "https://www.census.gov/geographies/reference-files/time-series/geo/centers-population.html",
+         "where people live inside each tract and block group"),
+        (f"OpenStreetMap, snapshot {osm_date}", "OpenStreetMap contributors (Overpass API, OSMnx)",
+         "https://www.openstreetmap.org/copyright", f"{s['stores']['full_grocery_stores']} full grocery stores and the drive network"),
+        ("Food Access Research Atlas definitions", "USDA Economic Research Service",
+         "https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation",
+         "low-access, low-income and vehicle rules (definitions only; no USDA data is used)"),
+        ("Terrain Tiles (USGS 3DEP in the U.S.)", "Mapzen / AWS Open Data",
+         "https://registry.opendata.aws/terrain-tiles/", "elevation for the 3D view"),
+    ]
+    src_rows = "".join(f'<li><a href="{u}">{n}</a> <span class="muted">&middot; {who}</span><br>{use}</li>'
+                       for n, who, u, use in src)
+    steps = [
+        ("Question", "Who in Benton and Washington counties lives far from a full grocery store, and where would "
+                     "a new one reach the most underserved people?"),
+        ("Data", "Keyless public downloads only, cached with their URLs and dates in a manifest."),
+        ("Distance", f"From each tract's and block group's population-weighted center to the nearest store: straight line, "
+                     f"like the USDA{road}."),
+        ("USDA rules", "Low access (500 people or a third of the tract beyond 1 mi in town, 10 mi rural), "
+                       "low income and the vehicle flag, with survey margins of error."),
+        ("Site selection", f"A need-weighted greedy maximal covering model over {ss['candidates_evaluated']:,} "
+                           "grid points picks 10 sites; an uncalibrated Huff gravity model checks the top three."),
+        ("Maps", "This Leaflet map (folium), three 300 dpi print maps (matplotlib) and a custom WebGL 3D view."),
+        ("Checks", f"{tests}: populations reconcile exactly to ACS county totals, the USDA flags are recomputed "
+                   "independently, and the headline numbers on this page and in the README must match the analysis output."),
+    ]
+    step_rows = "".join(f"<li><b>{h}.</b> {b}</li>" for h, b in steps)
+    return f"""
+      <details class="how" id="how-i-built-this" open>
+        <summary><h3>How I built this</h3></summary>
+        <div class="how-grid">
+          <div><h4>Data sources</h4><ul class="how-src">{src_rows}</ul>
+            <p class="src">Licenses: Census and USDA material is public domain; OSM data &copy; OpenStreetMap
+               contributors, ODbL; terrain tiles under their providers' terms; code MIT.</p></div>
+          <div><h4>Process</h4><ol class="how-steps">{step_rows}</ol>
+            <h4>Tools</h4><p>Python, GeoPandas, OSMnx, NetworkX, matplotlib, Leaflet via folium, WebGL, GitHub Pages.</p>
+            <h4>Built with</h4><p>Built with AI coding agents (Claude Code); every figure is checked by an independent
+               recompute and automated tests.</p></div>
+        </div>
+        <p class="how-links"><a href="{REPO}">Code on GitHub</a> &middot; <a href="{REPO}#method">Method</a> &middot;
+           <a href="{REPO}#limits">Limits</a> &middot; <a href="{REPO}#run-it">Rebuild everything with one command</a>
+           (<code>python build.py</code>)</p>
+      </details>"""
 
 
 def scene_is_real() -> bool:
@@ -246,6 +319,8 @@ def main() -> Path:
               if scene_is_real() else "")
     figs = "".join(f'<a href="img/{n.replace(".png", ".jpg")}"><img src="img/{n.replace(".png", ".jpg")}" '
                    f'alt="{alt}" loading="lazy"></a>' for n, alt in FIGS)
+    osm_date = json.loads((RAW / "MANIFEST.json").read_text())["osm/overpass_grocery_nwa.json"]["downloaded"]
+    how = how_built(s, osm_date, test_count())
     page = f"""
     <style>
       :root{{--navy:{NAVY};--blue:{BLUE};--blue-press:#0062B4;--sun:{SUN};--ink:{INK};--gray2:{GRAY2};
@@ -347,6 +422,20 @@ def main() -> Path:
                  transition:transform .2s var(--ease)}}
       .figs a:hover img{{transform:translateY(-2px)}}
       .src{{font-size:12px;color:var(--gray2)!important}}
+      .how{{margin:36px 0 18px;padding:22px 24px;background:var(--fill);border-radius:18px}}
+      .how summary{{list-style:none;cursor:pointer}} .how summary::-webkit-details-marker{{display:none}}
+      .how summary h3{{display:inline;margin:0}}
+      .how summary h3::after{{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 10px;
+        border-right:2px solid var(--gray2);border-bottom:2px solid var(--gray2);transform:rotate(45deg);
+        transition:transform .2s var(--ease)}}
+      .how:not([open]) summary h3::after{{transform:rotate(-45deg)}}
+      .how-grid{{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:14px}}
+      .how h4{{font:600 13px/1.3 var(--text);color:var(--gray2);margin:14px 0 6px;letter-spacing:.01em}}
+      .how h4:first-child{{margin-top:0}}
+      .how ul,.how ol{{margin:0;padding-left:18px;font-size:13.5px}} .how li{{margin:0 0 8px}}
+      .how p{{font-size:13.5px;margin:0}} .how-src{{list-style:none;padding-left:0!important}}
+      .how-links{{margin-top:16px!important;padding-top:12px;border-top:1px solid var(--hair)}}
+      .how code{{font:12.5px ui-monospace,SFMono-Regular,Consolas,monospace;background:#fff;padding:1px 5px;border-radius:6px}}
       /* below 1000 px the legend folds into a pill so it doesn't sit on the western tracts */
       @media (max-width:999px){{
         .legend{{display:none;bottom:76px}} .legend.show{{display:block}}
@@ -356,6 +445,7 @@ def main() -> Path:
       @media (max-width:640px){{
         .title{{right:58px;max-width:none;padding:10px 12px}} .title h1{{font-size:16px}}
         main{{padding:20px 16px 40px}}
+        .how{{padding:16px}} .how-grid{{grid-template-columns:1fr;gap:4px}}
         main table{{font-size:12px}} main th,main td{{padding:5px 4px}}
       }}
       @media (prefers-reduced-motion:reduce){{
@@ -409,6 +499,7 @@ def main() -> Path:
          scoring picks the same {ss['same_sites_if_population_only_weights']} locations.</p>
       <h3>Print maps</h3>
       <div class="figs">{figs}</div>
+      {how}
       <p class="src">Data: U.S. Census Bureau ACS 2020-2024 5-year estimates, TIGER/Line 2024, 2020 Census centers of
          population; store points &copy; OpenStreetMap contributors (ODbL). Store data is volunteer-mapped and may be
          incomplete. Analysis and maps by Max Dodson.</p>
@@ -424,7 +515,13 @@ def main() -> Path:
         L.DomEvent.disableClickPropagation(c.querySelector('.legend-btn'));
         c.querySelector('.legend-btn').addEventListener('click', function () {{
           c.querySelector('.legend').classList.toggle('show'); }});
-        if (window.innerWidth < 640) {{ document.querySelector('.title').removeAttribute('open'); }}
+        var how = document.getElementById('how-i-built-this');
+        if (window.innerWidth < 640) {{
+          document.querySelector('.title').removeAttribute('open');
+          if (location.hash !== '#how-i-built-this') how.removeAttribute('open');  // collapsed on phones
+        }}
+        window.addEventListener('hashchange', function () {{
+          if (location.hash === '#how-i-built-this') how.open = true; }});
         // one detail view at a time: a popup closes every hover tooltip
         // a popup replaces hover tooltips and folds the title box so it can't cover the popup
         var title = c.querySelector('.title'), wasOpen = false;
