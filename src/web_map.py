@@ -152,16 +152,18 @@ def plain_money(lo: float, hi: float) -> str:
 
 def market_card(m: dict, n: int) -> str:
     shares = sorted(m["share_b15"].items(), key=lambda kv: -kv[1])
-    top, rest = shares[:4], sum(v for _, v in shares[4:])
-    bars = "".join(f'<div><span class="who">{html.escape(k)}{" stores" if k not in ("Unbranded in OSM", "Other chains") else ""}</span>'
-                   f'<span class="bar"><i style="width:{v * 100:.0f}%"></i></span><b>{v:.0%}</b></div>'
-                   for k, v in top + ([("Other chains", rest)] if rest > 0.0005 else []))
+    bar = lambda k, v: (f'<div><span class="who">{html.escape(k)}{"" if k == "Unbranded in OSM" else " stores"}</span>'
+                        f'<span class="bar"><i style="width:{v * 100:.0f}%"></i></span><b>{v:.0%}</b></div>')
+    shown = [kv for kv in shares if kv[1] >= 0.0005]
+    bars = "".join(bar(k, v) for k, v in shown[:3])
+    if len(shown) > 3:
+        bars += f'<details><summary>Show all {len(shown)}</summary>{"".join(bar(k, v) for k, v in shown[3:])}</details>'
     sc = "; ".join(f"{m['share_b15'].get(p, 0):.0%} for {p}" for p in ("Walmart Inc.", "Harps", "ALDI"))
     tp = m["draw_top_parent"]
     lo, hi = m["shift_usd"][tp]
     inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
     inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
-    facts = [("Market rank", f"#{m['market_rank']} of {n} (access #{m['access_rank']})"),
+    facts = [("Market rank", f"#{m['market_rank']} of {n}"),
              ("Residents' food-at-home spending reached", m["spend_text"]),
              ("Households expected to shop here", num_range(*m["exp_hh"])),
              ("Within 3 drive miles", f"{m['hh_3mi']:,} households, {plain_money(inc_lo, inc_hi)} income a year"),
@@ -179,9 +181,9 @@ def market_card(m: dict, n: int) -> str:
 def market_item(m: dict) -> str:
     both = '<em class="both">Strong on both</em>' if m["both"] else ""
     return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
-            f'{" data-both" if m["both"] else ""}><span class="chip">{m["market_rank"]}</span>'
-            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>{m["spend_text"]} '
-            f'&middot; access #{m["access_rank"]}</small></span><span class="chev" aria-hidden="true"></span></button></li>')
+            f'{" data-both" if m["both"] else ""}><span class="chip">{m["access_rank"]}</span>'
+            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>Market #{m["market_rank"]} &middot; '
+            f'{m["spend_text"]}</small></span><span class="chev" aria-hidden="true"></span></button></li>')
 
 
 def market_scatter(mk: dict, sites) -> str:
@@ -200,7 +202,7 @@ def market_scatter(mk: dict, sites) -> str:
     mx, my = statistics.median(p for _, p in pts), statistics.median(mid(m) for m, _ in pts)
     g = []
     for v in range(xmin, xmax + 1, 2000):
-        g.append(f'<text x="{X(v):.1f}" y="{H - b + 14}" text-anchor="middle">{v // 1000}k</text>')
+        g.append(f'<text x="{X(v):.1f}" y="{H - b + 14}" text-anchor="middle">{v:,}</text>')
     for v in range(ylo, yhi + 1, 4 if yhi - ylo > 10 else 2):
         g.append(f'<line x1="{l}" x2="{W - r}" y1="{Y(v * 1e6):.1f}" y2="{Y(v * 1e6):.1f}" class="grid"/>'
                  f'<text x="{l - 6}" y="{Y(v * 1e6) + 3.5:.1f}" text-anchor="end">{v}</text>')
@@ -219,9 +221,9 @@ def market_scatter(mk: dict, sites) -> str:
     return (f'<figure class="scatter"><svg viewBox="0 0 {W} {H}" role="group" aria-label="Access against market '
             f'potential for the 10 sites">{"".join(g)}'
             f'<text x="{(l + W - r) / 2:.0f}" y="{H - 6}" text-anchor="middle" class="ax">New residents reached '
-            f'(access) &#8594;</text><text transform="translate(10 {(t + H - b) / 2:.0f}) rotate(-90)" '
+            f'(people) &#8594;</text><text transform="translate(10 {(t + H - b) / 2:.0f}) rotate(-90)" '
             f'text-anchor="middle" class="ax">Spending reached, million $ a year</text></svg>'
-            '<figcaption>Dots are numbered by access rank. Bars show the estimate range; dashed lines are the '
+            '<figcaption>Each dot carries its site number. Bars show the estimate range; dashed lines are the '
             'medians.</figcaption></figure>')
 
 
@@ -448,7 +450,8 @@ def main() -> Path:
     lc = folium.LayerControl(collapsed=True, position="topright")
     lc.add_to(m)
     minx, miny, maxx, maxy = counties.total_bounds
-    m.fit_bounds([[miny, minx], [maxy, maxx]], padding=(12, 12))
+    # no folium fit_bounds: the page script fits the counties itself, without animation, so a deep link's
+    # jump to a site isn't undone by a queued zoom animation
 
     legend_rows = "".join(f'<div><span class="sw" style="background:{c}"></span>{l}</div>'
                           for c, l in zip(BLUES, LABELS))
