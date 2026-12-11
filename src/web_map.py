@@ -749,7 +749,10 @@ def main() -> Path:
     places = places[places["NAME"].isin(CITIES) & (places["LSAD"] == "25")]
     tracts["tip"] = tracts.apply(tract_tip, axis=1)
     # the area hover tip is short (Max: no big pop-ups trailing the mouse); a click opens the full details
-    tracts["tip"] = tracts["tip"].str.split("<br>").map(lambda x: "<br>".join(x[:2] + x[-1:]))
+    tracts["tip"] = tracts.apply(lambda r: (  # Design N14.1: three short lines
+        f"<b>{r['NAMELSAD'].replace('Census Tract', 'Tract')}, {r['county']} Co.</b><br>"
+        + (f"Spending {short_money(r['fah_lo'], r['fah_hi'])} a year (est.)<br>" if r["fah_lo"] == r["fah_lo"] else "")
+        + "<span class='muted'>Click for details</span>"), axis=1)
     tracts["pop_html"] = tracts.apply(tract_popup, axis=1)
 
     m = folium.Map(location=[36.21, -94.18], zoom_start=10, tiles=None, control_scale=False,
