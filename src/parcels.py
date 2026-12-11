@@ -330,8 +330,8 @@ def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
     # then exact traffic, then vacant/underused first, then lower market-appraised land value
     c["aadt_band"] = (c["aadt"] // AADT_BAND).clip(upper=AADT_TOP // AADT_BAND)
     c["assembly"] = c["n_parcels"].map(assembly_tier)
-    c = c.sort_values(["aadt_band", "assembly", "aadt", "status_rank", "land_rank"],
-                      ascending=[False, True, False, True, True], na_position="last")
+    c = c.sort_values(["aadt_band", "assembly", "aadt", "status_rank", "land_rank", "parcel_ids"],
+                      ascending=[False, True, False, True, True, True], na_position="last")  # IDs: reproducible ties
     pts = c.geometry.representative_point().to_crs(WGS84)
     c["lat"], c["lon"] = pts.y.round(5), pts.x.round(5)
     c["lower"] = False
