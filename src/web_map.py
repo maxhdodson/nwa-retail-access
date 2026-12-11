@@ -442,7 +442,7 @@ def market_item(m: dict, pc: dict | None = None) -> str:
     return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
             f'{" data-both" if m["both"] else ""}><span class="chip">{m["access_rank"]}</span>'
             f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>{short_money(m["spend_lo"], m["spend_hi"])} '
-            f'a year spending captured &middot; {pct_range(m["cannibalization"][OWN_LEAD]["own"])} own-store &middot; '
+            f'a year &middot; {pct_range(m["cannibalization"][OWN_LEAD]["own"])} own-store &middot; '
             f'{signed_range(*m["growth_reached"])} residents &middot; {parcel_line(pc, m["access_rank"])}'
             '</small></span><span class="chev" aria-hidden="true"></span></button></li>')
 
