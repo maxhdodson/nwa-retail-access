@@ -35,25 +35,28 @@ def run(cmd):
 
 def write_meta():
     """Link-preview tags for docs/3d/index.html, from outputs/summary.json (no typed numbers).
-    og:url and an absolute og:image only when SITE_URL is set (relative og:image URLs don't render
-    on LinkedIn or Slack), matching docs/index.html."""
-    import json, os, re
+    og:url and an absolute og:image use the published address from src/site_config.py, shared with
+    docs/index.html; SITE_URL overrides it, and an empty SITE_URL leaves them out (relative og:image
+    URLs don't render on LinkedIn or Slack)."""
+    import json, re
+    sys.path.insert(0, str(ROOT / "src"))
+    from site_config import site_url
     t = json.loads((ROOT / "outputs" / "summary.json").read_text(encoding="utf-8"))["tracts"]
     desc = (f"{t['pop_beyond_cutoff']:,} residents ({t['pop_beyond_cutoff_share']:.1%}) of Benton and Washington "
             "counties live beyond the USDA grocery-access cutoff. An interactive 3D model on real terrain.")
     tags = ['<meta property="og:title" content="Far from the store: grocery access in Northwest Arkansas, in 3D">',
             f'<meta property="og:description" content="{desc}">',
             '<meta name="twitter:card" content="summary_large_image">']
-    site = os.environ.get("SITE_URL", "").strip()
+    site = site_url()
     if site:
-        site = site.rstrip("/") + "/3d/"
+        site += "3d/"
         tags += [f'<meta property="og:url" content="{site}">', f'<meta property="og:image" content="{site}preview.jpg">',
                  '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">']
     page = ROOT / "docs" / "3d" / "index.html"
     html = page.read_text(encoding="utf-8")
     new = re.sub(r"(<!-- og:begin[^>]*-->\n).*?(<!-- og:end -->)", lambda m: m.group(1) + "\n".join(tags) + "\n" + m.group(2), html, flags=re.S)
     page.write_text(new, encoding="utf-8", newline="\n")
-    print("og tags:", "absolute" if site else "relative-free (set SITE_URL for og:url/og:image)")
+    print("og tags:", f"absolute ({site})" if site else "without og:url/og:image (SITE_URL is empty)")
 
 
 def main():

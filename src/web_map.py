@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import html
 import json
-import os
 import re
 from pathlib import Path
 
@@ -13,15 +12,14 @@ import geopandas as gpd
 from branca.element import Element
 from PIL import Image
 
+from site_config import site_url
+
 ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data" / "processed"
 RAW = ROOT / "data" / "raw"
 DOCS = ROOT / "docs"
 LILA = "#062A5C"  # hatch color shared with print map 2
 # Screen-pixel nudges that keep city names off the candidate pins (constant at every zoom)
-# Published GitHub Pages address, used for the absolute og:url / og:image link-preview tags.
-# Override with the SITE_URL environment variable (an empty value leaves those tags out).
-SITE_URL = "https://maxhdodson.github.io/nwa-retail-access/"
 LABEL_NUDGE_PX = {"Bentonville": (-58, -14), "Rogers": (42, -4), "Springdale": (-62, 2), "Bella Vista": (-30, 0)}
 MAPS = ROOT / "maps"
 
@@ -133,9 +131,7 @@ def main() -> Path:
     t, ss = s["tracts"], s["site_selection"]
     # Absolute page URL for link previews (Open Graph needs full URLs): the published address unless
     # SITE_URL overrides it
-    site = os.environ.get("SITE_URL", SITE_URL).strip()
-    if site and not site.endswith("/"):
-        site += "/"
+    site = site_url()
     og_url_tags = (f'<meta property="og:url" content="{site}">'
                    f'<meta property="og:image" content="{site}og-image.jpg">'
                    '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
