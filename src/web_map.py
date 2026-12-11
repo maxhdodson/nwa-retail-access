@@ -161,9 +161,10 @@ def market_card(m: dict, n: int) -> str:
     bars = "".join(bar(k, v) for k, v in shown[:3])
     if len(shown) > 3:
         bars += f'<details><summary>Show all {len(shown)}</summary>{"".join(bar(k, v) for k, v in shown[3:])}</details>'
-    sc = "; ".join(f"{m['share_b15'].get(p, 0):.0%} for {p}" for p in ("Walmart Inc.", "Harps", "ALDI"))
-    tp = m["draw_top_parent"]
-    lo, hi = m["shift_usd"][tp]
+    cn = m["cannibalization"]
+    crow = lambda op: (f"<tr><th scope='row'>{html.escape(op)}</th><td>{pct_range(cn[op]['own'])}</td>"
+                       f"<td>{pct_range(cn[op]['comp'])}</td><td>{plain_money(*cn[op]['others_usd'])}</td></tr>")
+    wh = cn[OWN_LEAD]["warehouse"]
     inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
     inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
     facts = [("Rank", f"Market M{m['market_rank']} &middot; Access A{m['access_rank']} &middot; {TIERS[m['tier']]}"),
@@ -175,10 +176,21 @@ def market_card(m: dict, n: int) -> str:
     return (f'<section class="mkt"><h4>Market potential <span class="est">Estimate (directional)</span></h4>'
             f'<dl class="facts">{rows}</dl>'
             f'<h5>Whose shoppers it would draw</h5><div class="draw">{bars}</div>'
-            f"<p class='muted'>If a chain already here ran it, that chain's share would move from its own stores: "
-            f"{sc}. About {plain_money(lo, hi)} a year of residents' food-at-home spending would shift from "
-            f"{html.escape(tp)} stores. Huff model, uncalibrated: store pull is assumed, and the supercenter value "
-            "drives the largest share.</p></section>")
+            "<h5>Cannibalization, if an existing chain ran it</h5>"
+            "<table class='cann'><thead><tr><th scope='col'>Operator</th><th scope='col'>From its own stores</th>"
+            "<th scope='col'>From other operators</th><th scope='col'>Spending drawn from other operators' stores "
+            f"(model estimate, a year)</th></tr></thead><tbody>{''.join(crow(op) for op in cn)}</tbody></table>"
+            f"<p class='muted'>Assumes a supermarket-size store (Huff weight 1.0, the same as an existing supermarket-format store), not a supercenter. "
+            f"{OWN_LEAD}'s membership warehouse clubs ({pct_range(wh)} of the draw) are counted in neither column. "
+            f"Residents' food-at-home spending shifted in an uncalibrated model; not money a store would take in. "
+            "Don't add these across sites: the trade areas overlap.</p><details class='muted'><summary>How this "
+            "is estimated</summary><p>The model holds each area's spending fixed, so "
+            "every dollar a new store captures comes from existing stores; real stores also win trips from outside "
+            "the area and from other channels, which it can't see. Huff splits a new store's draw in proportion to "
+            "existing shopping, so it likely understates how much a chain's new store would draw from its own "
+            f"nearby stores.</p></details><p class='muted'>Context, not additive: {pct_range(m['beyond_share'])} of the "
+            "spending it captures comes from residents who live beyond the USDA grocery-access cutoff today.</p>"
+            "</section>")
 
 
 TIERS = {i: f"Tier {c}" for i, c in enumerate("ABCDEFGHIJ", 1)}
@@ -410,12 +422,22 @@ def pipeline_section(pp: dict, places: dict) -> str:
          intersection are approximate. A land purchase with no announced plan is shown on the map but not counted.</p>"""
 
 
-def market_item(m: dict) -> str:
+def pct_range(r) -> str:
+    a, b = round(r[0] * 100), round(r[1] * 100)
+    return f"{a}%" if a == b else f"{a}–{b}%"
+
+
+OWN_LEAD = "Walmart Inc."  # the largest parent by store count in OSM: the ranking view's own-store column
+
+
+def market_item(m: dict, pc: dict | None = None) -> str:
     both = '<em class="both">Strong on both</em>' if m["both"] else ""
     return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
             f'{" data-both" if m["both"] else ""}><span class="chip">{m["access_rank"]}</span>'
-            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>Market M{m["market_rank"]} &middot; '
-            f'Access A{m["access_rank"]} &middot; {m["spend_text"]}</small></span><span class="chev" aria-hidden="true"></span></button></li>')
+            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>{plain_money(m["spend_lo"], m["spend_hi"])} '
+            f'a year captured &middot; {pct_range(m["cannibalization"][OWN_LEAD]["own"])} from own stores if '
+            f'{OWN_LEAD} &middot; growth {signed_range(*m["growth_reached"])} &middot; {parcel_line(pc, m["access_rank"])}'
+            '</small></span><span class="chev" aria-hidden="true"></span></button></li>')
 
 
 def market_scatter(mk: dict, sites) -> str:
@@ -553,7 +575,7 @@ def market_parts(s: dict, sites) -> dict | None:
             span = plain_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))
             items += (f'<li class="tier" role="presentation"><b>{TIERS[tier]}</b> &middot; {len(ms)} site'
                       # one site: its own row already shows the same range (Design N6.6)
-                      f'{"s" + f"<small>{span} a year</small>" if len(ms) > 1 else ""}</li>' + "".join(map(market_item, ms)))
+                      f'{"s" + f"<small>{span} a year</small>" if len(ms) > 1 else ""}</li>' + "".join(market_item(m, s.get("parcels")) for m in ms))
     by_rank = {m["access_rank"]: m for m in mk["sites"]}
     return {"kpis": kpis, "intro": intro, "items": items, "by_rank": by_rank, "n": n}
 

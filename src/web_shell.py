@@ -113,6 +113,10 @@ CSS = """
       .legend .extra3d:empty,#mapwrap:not(.is3d) .legend .extra3d,  /* one distance ramp: 2D and 3D share its classes */
       #mapwrap:not(.is3d) .only3d-ui,#mapwrap.is3d .only2d-ui{display:none}
       #mapwrap.is3d.mod-help .help-btn,#mapwrap.is3d.mod-help .help-pop{display:none}  /* a module with its own ? chip */
+      table.cann{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 6px}
+      table.cann th,table.cann td{text-align:left;padding:3px 4px;border-bottom:1px solid #e3e7ee;vertical-align:top}
+      table.cann thead th{font-weight:600;color:#4a5568;font-size:11px}
+      table.cann td{font-variant-numeric:tabular-nums}
       p.lede{font-weight:600;color:var(--navy);margin-top:0} h4.short-h{margin:12px 0 6px;font-size:13px}
       ol.sites.short{margin-bottom:6px}
       .rows3d{list-style:none;margin:0 0 4px;padding:0} .rows3d li{line-height:1.7}

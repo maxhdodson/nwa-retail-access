@@ -69,6 +69,7 @@ PARENT = {"walmart": "Walmart Inc.", "walmart neighborhood market": "Walmart Inc
           "natural grocers": "Natural Grocers", "grocery outlet": "Grocery Outlet"}
 UNBRANDED = "Unbranded in OSM"
 SCENARIO_PARENTS = ("Walmart Inc.", "Harps", "ALDI")
+SUPER_W = 2.0  # analysis.HUFF_ATTRACT["supercenter"]: the sensitivity format for the largest parent
 
 
 def parent_of(brand: str) -> str:
@@ -185,7 +186,7 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
     inc = income_frame()
     growth = tract_growth()
     bgi = inc[inc["sumlev"] == "1500000"].set_index("GEOID")
-    dem = b[["GEOID", "tract", "pop", "pw_x", "pw_y"]].join(bgi, on="GEOID")
+    dem = b[["GEOID", "tract", "pop", "pw_x", "pw_y", "beyond"]].join(bgi, on="GEOID")
     dem = dem[dem["hh_inc"] > 0].reset_index(drop=True)
     # allocate tract growth to block groups by population share (EST)
     tpop = b.groupby("tract")["pop"].sum()
@@ -201,6 +202,8 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
 
     a = A.store_attract(st)
     parent = st["brand"].fillna("").map(parent_of).values
+    warehouse = (st["store_type"] == "warehouse club").values  # membership clubs: not the same kind of transfer
+    beyond = dem["beyond"].values.astype(bool)
     parents = sorted(set(parent), key=lambda p: (p == UNBRANDED, p))
     hh = dem["hh_inc"].values.astype(float)
     fah = {"lo": dem["fah_lo"].values, "hi": dem["fah_hi"].values}
@@ -218,6 +221,8 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
                "growth_3mi_moe": float(np.sqrt((dem.loc[ring1, "growth_moe"] ** 2).sum())),
                "pop_3mi": int(dem.loc[ring1, "pop"].sum())}
         spend = []
+        cn = {op: {"own": [], "comp": [], "others_usd": [], "warehouse": []} for op in SCENARIO_PARENTS}
+        cn_beyond, cn_super = [], []
         for beta in BETAS:
             u = a * d_store ** -beta
             us = ds ** -beta  # new-site attractiveness 1.0
@@ -241,7 +246,32 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
                 usd = pd.Series((shift * fah[lvl][:, None]).sum(axis=0)).groupby(parent).sum()
                 row[f"shift_{lvl}_{key}"] = usd.reindex(parents).fillna(0).round(0).to_dict()
             row[f"spend_hi_moe_{key}"] = float(np.sqrt(((p_new * dem["fah_hi_moe"].values) ** 2).sum()))
+            # Cannibalization (Research review): the new store as the operator's supermarket-size format
+            # (attractiveness 1.0, as store_attract gives a Neighborhood Market, Harps or ALDI store), so the
+            # shifts above apply as they are. Closed model: the shifts sum to the captured spending.
+            for lvl in ("lo", "hi"):
+                cap = float((p_new * fah[lvl]).sum())
+                by_store = (shift * fah[lvl][:, None]).sum(axis=0)
+                assert abs(by_store.sum() - cap) < 1.0, "closed model: transfers must equal captured spending"
+                cn_beyond.append(float((p_new * fah[lvl] * beyond).sum()) / cap)
+                for op in SCENARIO_PARENTS:
+                    own = float(by_store[(parent == op) & ~warehouse].sum())
+                    wh = float(by_store[(parent == op) & warehouse].sum())
+                    cn[op]["own"].append(own / cap)
+                    cn[op]["comp"].append(1 - (own + wh) / cap)  # other operators; own clubs shown apart
+                    cn[op]["others_usd"].append(cap - own - wh)
+                    cn[op]["warehouse"].append(wh / cap)
+                # sensitivity: a supercenter-size store (weight 2.0) for Walmart Inc.
+                us2 = SUPER_W * ds ** -beta
+                tot2 = u.sum(axis=1) + us2
+                shift2 = before - u / tot2[:, None]
+                by2 = (shift2 * fah[lvl][:, None]).sum(axis=0)
+                cn_super.append(float(by2[(parent == "Walmart Inc.") & ~warehouse].sum()) / float(by2.sum()))
         row["spend_lo"], row["spend_hi"] = min(spend), max(spend)
+        rng = lambda v: [min(v), max(v)]
+        row["cannibalization"] = {op: {k: rng(v) for k, v in d.items()} for op, d in cn.items()}
+        row["beyond_share"] = rng(cn_beyond)
+        row["walmart_supercenter_own"] = rng(cn_super)
         row["spend_mid_b15"] = (row["spend_lo_b15"] + row["spend_hi_b15"]) / 2
         top = max(row["share_b15"], key=row["share_b15"].get)
         row["draw_top_parent"], row["draw_top_parent_share"] = top, row["share_b15"][top]
@@ -292,6 +322,9 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
             "county_estimates_v2025": county_growth(),
         },
         "parents": {p: int((parent == p).sum()) for p in parents},
+        "warehouse_clubs": {p: int(((parent == p) & warehouse).sum()) for p in parents if ((parent == p) & warehouse).any()},
+        "cannibalization_note": ("new store as the operator's supermarket-size format (Huff attractiveness 1.0); "
+                                 "membership warehouse clubs excluded from own-store transfer; closed model"),
         "spearman_access_vs_market": round(rho, 2),
         "both_lenses": [int(x) for x in m.loc[m["both"], "access_rank"]],
         "tier_rule": ("in market order, a site joins the current tier while the high end of its spending range "
@@ -315,6 +348,11 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
             "shift_usd": {p: [round(min(r.shift_lo_b15[p], r.shift_lo_b2[p])),
                               round(max(r.shift_hi_b15[p], r.shift_hi_b2[p]))] for p in parents},
             "both": bool(r.both), "tier": int(r.tier),
+            "cannibalization": {op: {k: ([round(v[0]), round(v[1])] if k == "others_usd" else
+                                         [round(v[0], 4), round(v[1], 4)]) for k, v in d.items()}
+                                for op, d in r.cannibalization.items()},
+            "beyond_share": [round(x, 4) for x in r.beyond_share],
+            "walmart_supercenter_own": [round(x, 4) for x in r.walmart_supercenter_own],
         })
     return summary, m
 

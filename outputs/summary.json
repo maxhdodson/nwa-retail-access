@@ -903,6 +903,10 @@
       "Whole Foods (Amazon)": 2,
       "Unbranded in OSM": 23
     },
+    "warehouse_clubs": {
+      "Walmart Inc.": 3
+    },
+    "cannibalization_note": "new store as the operator's supermarket-size format (Huff attractiveness 1.0); membership warehouse clubs excluded from own-store transfer; closed model",
     "spearman_access_vs_market": 0.37,
     "both_lenses": [
       1,
@@ -997,7 +1001,71 @@
           ]
         },
         "both": true,
-        "tier": 1
+        "tier": 1,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4795,
+              0.508
+            ],
+            "comp": [
+              0.4552,
+              0.4758
+            ],
+            "others_usd": [
+              7317381,
+              9720829
+            ],
+            "warehouse": [
+              0.0367,
+              0.0447
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1308,
+              0.1335
+            ],
+            "comp": [
+              0.8665,
+              0.8692
+            ],
+            "others_usd": [
+              13368526,
+              18503402
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0764,
+              0.0797
+            ],
+            "comp": [
+              0.9203,
+              0.9236
+            ],
+            "others_usd": [
+              14205119,
+              19653417
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.4495,
+          0.5543
+        ],
+        "walmart_supercenter_own": [
+          0.4784,
+          0.5049
+        ]
       },
       {
         "access_rank": 2,
@@ -1085,7 +1153,71 @@
           ]
         },
         "both": false,
-        "tier": 2
+        "tier": 2,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4512,
+              0.4581
+            ],
+            "comp": [
+              0.5008,
+              0.5021
+            ],
+            "others_usd": [
+              6322618,
+              7837496
+            ],
+            "warehouse": [
+              0.0397,
+              0.048
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1165,
+              0.1221
+            ],
+            "comp": [
+              0.8779,
+              0.8835
+            ],
+            "others_usd": [
+              11083944,
+              13791119
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.057,
+              0.067
+            ],
+            "comp": [
+              0.933,
+              0.943
+            ],
+            "others_usd": [
+              11779341,
+              14719260
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.5168,
+          0.6495
+        ],
+        "walmart_supercenter_own": [
+          0.4507,
+          0.4556
+        ]
       },
       {
         "access_rank": 3,
@@ -1173,7 +1305,71 @@
           ]
         },
         "both": true,
-        "tier": 1
+        "tier": 1,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4508,
+              0.4626
+            ],
+            "comp": [
+              0.4855,
+              0.4909
+            ],
+            "others_usd": [
+              7527453,
+              9753300
+            ],
+            "warehouse": [
+              0.052,
+              0.0583
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1097,
+              0.1228
+            ],
+            "comp": [
+              0.8772,
+              0.8903
+            ],
+            "others_usd": [
+              13452106,
+              17886624
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0863,
+              0.1034
+            ],
+            "comp": [
+              0.8966,
+              0.9137
+            ],
+            "others_usd": [
+              14011985,
+              18014592
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.4004,
+          0.4865
+        ],
+        "walmart_supercenter_own": [
+          0.4499,
+          0.4605
+        ]
       },
       {
         "access_rank": 4,
@@ -1261,7 +1457,71 @@
           ]
         },
         "both": false,
-        "tier": 2
+        "tier": 2,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4522,
+              0.4702
+            ],
+            "comp": [
+              0.4799,
+              0.4919
+            ],
+            "others_usd": [
+              6084718,
+              7763104
+            ],
+            "warehouse": [
+              0.0499,
+              0.0559
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1346,
+              0.1386
+            ],
+            "comp": [
+              0.8614,
+              0.8654
+            ],
+            "others_usd": [
+              10921358,
+              13657869
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0815,
+              0.0856
+            ],
+            "comp": [
+              0.9144,
+              0.9185
+            ],
+            "others_usd": [
+              11594205,
+              14497333
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.3483,
+          0.3994
+        ],
+        "walmart_supercenter_own": [
+          0.4514,
+          0.4672
+        ]
       },
       {
         "access_rank": 5,
@@ -1349,7 +1609,71 @@
           ]
         },
         "both": false,
-        "tier": 1
+        "tier": 1,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4488,
+              0.4501
+            ],
+            "comp": [
+              0.4827,
+              0.4856
+            ],
+            "others_usd": [
+              7327912,
+              9121538
+            ],
+            "warehouse": [
+              0.0656,
+              0.0672
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1388,
+              0.1502
+            ],
+            "comp": [
+              0.8498,
+              0.8612
+            ],
+            "others_usd": [
+              12996280,
+              16059367
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.1021,
+              0.1333
+            ],
+            "comp": [
+              0.8667,
+              0.8979
+            ],
+            "others_usd": [
+              13323384,
+              16658795
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.3356,
+          0.3704
+        ],
+        "walmart_supercenter_own": [
+          0.4471,
+          0.4478
+        ]
       },
       {
         "access_rank": 6,
@@ -1437,7 +1761,71 @@
           ]
         },
         "both": true,
-        "tier": 2
+        "tier": 2,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4472,
+              0.4583
+            ],
+            "comp": [
+              0.5066,
+              0.508
+            ],
+            "others_usd": [
+              6759078,
+              8634678
+            ],
+            "warehouse": [
+              0.035,
+              0.0448
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1087,
+              0.1168
+            ],
+            "comp": [
+              0.8832,
+              0.8913
+            ],
+            "others_usd": [
+              11891060,
+              15012004
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0591,
+              0.0676
+            ],
+            "comp": [
+              0.9324,
+              0.9409
+            ],
+            "others_usd": [
+              12552871,
+              15847945
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.4164,
+          0.4912
+        ],
+        "walmart_supercenter_own": [
+          0.4466,
+          0.4544
+        ]
       },
       {
         "access_rank": 7,
@@ -1525,7 +1913,71 @@
           ]
         },
         "both": false,
-        "tier": 3
+        "tier": 3,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4485,
+              0.4509
+            ],
+            "comp": [
+              0.4984,
+              0.4999
+            ],
+            "others_usd": [
+              5362339,
+              7428582
+            ],
+            "warehouse": [
+              0.0506,
+              0.0515
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.115,
+              0.118
+            ],
+            "comp": [
+              0.882,
+              0.885
+            ],
+            "others_usd": [
+              9492670,
+              13145474
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0709,
+              0.0723
+            ],
+            "comp": [
+              0.9277,
+              0.9291
+            ],
+            "others_usd": [
+              9966372,
+              13825487
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.3485,
+          0.3822
+        ],
+        "walmart_supercenter_own": [
+          0.4494,
+          0.4512
+        ]
       },
       {
         "access_rank": 8,
@@ -1613,7 +2065,71 @@
           ]
         },
         "both": false,
-        "tier": 2
+        "tier": 2,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4606,
+              0.4721
+            ],
+            "comp": [
+              0.4874,
+              0.4917
+            ],
+            "others_usd": [
+              6631578,
+              8269929
+            ],
+            "warehouse": [
+              0.0406,
+              0.0477
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1076,
+              0.1187
+            ],
+            "comp": [
+              0.8813,
+              0.8924
+            ],
+            "others_usd": [
+              11886685,
+              15143211
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0622,
+              0.0694
+            ],
+            "comp": [
+              0.9306,
+              0.9378
+            ],
+            "others_usd": [
+              12551154,
+              15912943
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.4964,
+          0.6222
+        ],
+        "walmart_supercenter_own": [
+          0.4602,
+          0.4706
+        ]
       },
       {
         "access_rank": 9,
@@ -1701,7 +2217,71 @@
           ]
         },
         "both": false,
-        "tier": 1
+        "tier": 1,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4205,
+              0.4334
+            ],
+            "comp": [
+              0.4853,
+              0.4901
+            ],
+            "others_usd": [
+              7534808,
+              10330084
+            ],
+            "warehouse": [
+              0.0765,
+              0.0942
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1562,
+              0.183
+            ],
+            "comp": [
+              0.817,
+              0.8438
+            ],
+            "others_usd": [
+              12971504,
+              17390446
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0668,
+              0.0716
+            ],
+            "comp": [
+              0.9284,
+              0.9332
+            ],
+            "others_usd": [
+              14271772,
+              19864611
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.327,
+          0.3962
+        ],
+        "walmart_supercenter_own": [
+          0.4231,
+          0.4341
+        ]
       },
       {
         "access_rank": 10,
@@ -1789,7 +2369,71 @@
           ]
         },
         "both": false,
-        "tier": 4
+        "tier": 4,
+        "cannibalization": {
+          "Walmart Inc.": {
+            "own": [
+              0.4586,
+              0.4635
+            ],
+            "comp": [
+              0.4935,
+              0.5071
+            ],
+            "others_usd": [
+              4614385,
+              6324479
+            ],
+            "warehouse": [
+              0.0343,
+              0.0429
+            ]
+          },
+          "Harps": {
+            "own": [
+              0.1055,
+              0.1186
+            ],
+            "comp": [
+              0.8814,
+              0.8945
+            ],
+            "others_usd": [
+              8240675,
+              11156712
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          },
+          "ALDI": {
+            "own": [
+              0.0494,
+              0.0605
+            ],
+            "comp": [
+              0.9395,
+              0.9506
+            ],
+            "others_usd": [
+              8783708,
+              11856798
+            ],
+            "warehouse": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "beyond_share": [
+          0.563,
+          0.7029
+        ],
+        "walmart_supercenter_own": [
+          0.4587,
+          0.4634
+        ]
       }
     ]
   },

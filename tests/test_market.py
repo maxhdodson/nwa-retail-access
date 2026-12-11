@@ -112,3 +112,46 @@ def test_tiers_follow_the_rule_and_reach_the_page():
     assert "Tables 1203 and 1800" in PAGE
     a = [s["access_rank"] for s in order if s["tier"] == 1]
     assert "Tier A is " + ", ".join(f"#{x}" for x in a[:-1]) in README  # README names the current tiers
+
+
+def test_cannibalization_closed_and_consistent():
+    """Research review: own + other operators + own clubs = 100%; dollars from other operators match the shares."""
+    for s in MK["sites"]:
+        cn = s["cannibalization"]
+        assert set(cn) == {"Walmart Inc.", "Harps", "ALDI"}
+        for op, d in cn.items():
+            for k in ("own", "comp", "warehouse", "others_usd"):
+                assert d[k][0] <= d[k][1], (op, k)
+            # own + other operators + own clubs = 1 in every scenario, so the ranges must bracket each other
+            assert d["comp"][0] >= 1 - d["own"][1] - d["warehouse"][1] - 1e-3
+            assert d["comp"][1] <= 1 - d["own"][0] - d["warehouse"][0] + 1e-3
+            # dollars from other operators = comp share x captured spending (shares rounded to 4 places)
+            assert s["spend_lo"] * (d["comp"][0] - 1e-4) <= d["others_usd"][0]
+            assert d["others_usd"][1] <= s["spend_hi"] * (d["comp"][1] + 1e-4)
+        assert cn["Harps"]["warehouse"] == [0, 0] and cn["ALDI"]["warehouse"] == [0, 0]
+        assert 0 < s["beyond_share"][0] <= s["beyond_share"][1] < 1
+
+
+def test_cannibalization_recomputes_from_shift():
+    """Independent of the new fields: own-store share at beta 1.5 is about the old parent draw share (no clubs)."""
+    for s in MK["sites"]:
+        for op in ("Harps", "ALDI"):
+            lo, hi = s["cannibalization"][op]["own"]
+            assert lo - 0.03 <= s["share_b15"][op] <= hi + 0.03, (s["access_rank"], op)
+
+
+def test_cannibalization_on_page_and_readme():
+    sites_js = json.loads(re.search(r"SITES = (\[.*?\]), HAS3D", PAGE, re.S).group(1))
+    for sj in sites_js:
+        m = next(x for x in MK["sites"] if x["access_rank"] == sj["rank"])
+        card = sj["card"]
+        assert "Cannibalization, if an existing chain ran it" in card
+        assert "not money a store would take in" in card and "Don't add these across sites" in card
+        assert "likely understates" in card and "beyond the USDA grocery-access cutoff" in card
+        own = m["cannibalization"]["Walmart Inc."]["own"]
+        a, b = round(own[0] * 100), round(own[1] * 100)
+        assert (f"{a}–{b}%" if a != b else f"{a}%") in card
+    lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
+    assert lst.count("from own stores if Walmart Inc.") == len(MK["sites"])
+    assert "Cannibalization" in README and "no \"new demand\" share" in README and "likely understates" in README
+    assert "net new" not in PAGE.lower() and "net new" not in README.lower()
