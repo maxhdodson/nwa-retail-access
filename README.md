@@ -203,4 +203,5 @@ Web map basemap: © OpenStreetMap contributors, standard tiles, shown in graysca
 - **Code:** MIT ([`LICENSE`](LICENSE)).
 - **Data derived from OpenStreetMap** (the store list, the drive-network snapshot, and any layer built from them) is © OpenStreetMap contributors and available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Share-alike applies to those derived databases.
 - **Census, TIGER/Line and USDA data** are U.S. government works in the public domain.
+- **Fonts:** the print maps use Bricolage Grotesque and Instrument Sans, static instances vendored in `assets/fonts/` under the SIL Open Font License 1.1 (licence texts alongside).
 - **Basemap and terrain tiles** used by the web and 3D views remain under their providers' terms, which are credited on each page.

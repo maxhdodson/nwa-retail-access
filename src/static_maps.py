@@ -24,7 +24,13 @@ MAPS = ROOT / "maps"
 PROJ = "EPSG:3433"  # NAD83 / Arkansas North (US survey feet)
 FT_PER_MI = 5280
 
-plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]  # house fonts fall back to Segoe UI
+# House fonts (SIL OFL, vendored in assets/fonts with their licences): Instrument Sans for text,
+# Bricolage Grotesque for titles and key numbers. DejaVu Sans is matplotlib's built-in fallback.
+from matplotlib import font_manager  # noqa: E402
+for _f in sorted((Path(__file__).resolve().parents[1] / "assets" / "fonts").glob("*.ttf")):
+    font_manager.fontManager.addfont(str(_f))
+plt.rcParams["font.family"] = ["Instrument Sans", "DejaVu Sans"]
+DISPLAY = "Bricolage Grotesque"
 
 INK, INK2, MUTED, HAIR = "#111827", "#4b5563", "#6b7280", "#c2c2c2"
 STORE = "#1f2937"
@@ -73,7 +79,7 @@ def base(L, title, subtitle):
     xmin, ymin, xmax, ymax = L["counties"].total_bounds
     ax.set_xlim(xmin - 3000, xmax + 3000)
     ax.set_ylim(ymin - 3000, ymax + 3000)
-    fig.text(0.035, 0.955, title, fontsize=20, weight="bold", color=INK, va="top")
+    fig.text(0.035, 0.955, title, fontsize=21, weight="bold", family=DISPLAY, color=INK, va="top")
     fig.text(0.035, 0.905, subtitle, fontsize=11, color=INK2, va="top", linespacing=1.4)
     return fig, ax
 
@@ -92,7 +98,7 @@ def context(ax, L, labels=True):
         bx = r.geometry.bounds
         y = bx[3] - 5000 if r["county"] == "Benton" else bx[1] + 26000
         x = bx[0] + 3000 if r["county"] == "Benton" else bx[0] + 26000
-        ax.annotate(f"{r['county'].upper()} CO.", (x, y), fontsize=8.5, color=MUTED, weight="bold",
+        ax.annotate(f"{r['county'].upper()} CO.", (x, y), fontsize=8.5, color=MUTED, weight="semibold",
                     path_effects=HALO, zorder=12)
 
 
@@ -121,7 +127,7 @@ def furniture(fig, ax, L, note=""):
     ax.annotate("", xy=(xmax + 10500, ymin + 3200), xytext=(xmax + 10500, ymin - 2600),
                 arrowprops=dict(facecolor=INK, edgecolor=INK, width=2.5, headwidth=8, headlength=8),
                 annotation_clip=False, zorder=20)
-    ax.annotate("N", (xmax + 10500, ymin - 4400), ha="center", va="top", fontsize=10, weight="bold",
+    ax.annotate("N", (xmax + 10500, ymin - 4400), ha="center", va="top", fontsize=10, weight="semibold",
                 color=INK, annotation_clip=False)
     # Locator inset: Arkansas with the study area filled.
     ins = fig.add_axes([0.68, 0.675, 0.16, 0.115])
@@ -148,7 +154,7 @@ def key_numbers(fig, items, y0=0.40):
     """Two headline numbers in the right margin."""
     y = y0
     for big, small in items:
-        fig.text(0.68, y, big, fontsize=20, weight="bold", color=INK, va="top")
+        fig.text(0.68, y, big, fontsize=21, weight="bold", family=DISPLAY, color=INK, va="top")
         fig.text(0.68, y - 0.042, small, fontsize=8.5, color=INK2, va="top", linespacing=1.3)
         y -= 0.10
 
@@ -254,7 +260,7 @@ def map_sites(L):
     sites.plot(ax=ax, color=SITE, markersize=150, edgecolor="white", linewidth=1.0, zorder=10)
     for _, r in sites.iterrows():
         ax.annotate(str(r["rank"]), (r.geometry.x, r.geometry.y), ha="center", va="center",
-                    fontsize=7, color="white", weight="bold", zorder=11)
+                    fontsize=7, color="white", weight="semibold", zorder=11)
     h = [Patch(facecolor=LOW_ACCESS, edgecolor="white", label="Block group beyond the USDA cutoff"),
          Line2D([], [], marker="o", ls="", markerfacecolor=SITE, markeredgecolor="white", markersize=10,
                 label="Candidate site (rank)"),
