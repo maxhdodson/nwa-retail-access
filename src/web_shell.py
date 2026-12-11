@@ -13,6 +13,9 @@ when someone first switches to 3D, so the first load stays as light as the 2D ma
     h.select(sel)  h.flyTo(sel, {left, top, bottom})  h.setView({lat, lon, zoom})  h.getView() -> {lat, lon, zoom}
     h.pause()  h.resume()  h.destroy()  h.legendHTML  h.helpItems  h.startTour()
     container fires 'legendchange' when legendHTML changes
+    optional: h.setLens(lens, ranks)  h.setPipeline([{id, lat, lon, kind, label}])  selected may be {type:'pipe', id}
+    the shell fires 'sheetchange' on the container with {detent, inset} when the phone sheet changes height,
+    and after a 3D tap that raises the sheet it calls h.flyTo(sel, inset) to frame the selection above it
 """
 from __future__ import annotations
 
@@ -535,7 +538,10 @@ JS = r"""
       }
       function select(s, o) {
         o = o || {};
+        var was = detent;
         sel = valid(s); mark(); showDetail(); syncUrl();
+        // a tap in 3D framed the site for the old sheet; if the sheet just rose, frame it again for the new one
+        if (h3 && o.from3d && sel && view === '3d' && detent !== was && h3.flyTo) h3.flyTo(sel, inset());
         if (h3 && !o.from3d) { if (sel && sel.type === 'pipe') h3.select(h3.setPipeline ? sel : null); else if (sel && o.fly) h3.flyTo(sel, inset()); else h3.select(sel); }
         if (sel && o.fly && view === '2d') fly2d(sel, o.instant);
       }
@@ -599,6 +605,7 @@ JS = r"""
         detent = d;
         wrap.classList.toggle('sheet-up', sheetMq.matches && d !== 'peek');  // map controls step aside
         if (sheetMq.matches) { side.style.height = Math.round(detentH(d)) + 'px'; wrap.style.setProperty('--sheet-h', Math.round(detentH(d)) + 'px'); }
+        v3.dispatchEvent(new CustomEvent('sheetchange', {detail: {detent: d, inset: inset()}}));  // target size, not mid-animation
       }
       (function drag() {
         var y0 = 0, h0 = 0, moved = false, on = false;
