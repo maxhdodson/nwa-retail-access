@@ -217,3 +217,9 @@ def test_tract_spending_export_sums_to_the_region():
     assert t["fah_hi"].notna().all() and (t["fah_lo"] < t["fah_hi"]).all()
     reg = MK["region_food_at_home"]
     assert abs(t["fah_lo"].sum() - reg["lo"]) < len(t) and abs(t["fah_hi"].sum() - reg["hi"]) < len(t)
+
+
+def test_readme_unbranded_count_matches_the_data():
+    """Master: the Limits line on stores without a chain must follow summary.json (16 of 81 after the Harps fix)."""
+    n, u = sum(MK["parents"].values()), MK["parents"]["Unbranded in OSM"]
+    assert f"OSM leaves {u} of {n} stores without a brand tag" in README
