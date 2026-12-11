@@ -18,7 +18,7 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 pytestmark = pytest.mark.skipif(PC is None or not CSV.exists(), reason="parcel shortlist not built")
 COLS = ["site", "list", "pick", "parcel_ids", "county", "parcels", "acres", "format_fit", "zoning_or_class", "basis",
         "property_class", "aadt",
-        "aadt_route", "aadt_year", "status", "appraised_land_per_acre", "appraised_land_total", "appraisal_year", "lat", "lon"]
+        "aadt_route", "aadt_year", "status", "appraised_land_per_acre", "appraised_land_total", "value_basis", "appraisal_year", "lat", "lon"]
 
 
 def sites_js():
@@ -88,8 +88,8 @@ def test_page_cards_carry_the_label_and_pins():
             assert "Below the 20,000 vehicles/day benchmark" in card and "Ordered by traffic" not in card
         else:
             assert "Lower-traffic options" not in card
-        if rows["property_class"].fillna("").str.contains("A").any() if len(rows) else False:
-            assert "farm use value" in card
+        if (rows["value_basis"] == "agricultural use").any():
+            assert "Farm use value (not comparable to market land value)" in card
         if len(rows):
             assert "Assessor&#x27;s appraised land value" in card or "Assessor's appraised land value" in card
             assert "Not a sale price or asking price" in card
@@ -122,3 +122,28 @@ def test_assemblages_kept_and_labelled():
     for _, r in multi.iterrows():
         assert f"Assemblage: {r['parcels']} parcels, {r['acres']:.1f} acres" in js[r["site"]]["card"]
     assert "assemblage" in README.lower() and "33 ft" in README
+
+
+def test_use_values_never_shown_as_dollars_or_ranked():
+    """Farm use values aren't market appraisals: no $ on the card, and they don't win the land-value tie-break."""
+    df = pd.read_csv(CSV)
+    js = {s["rank"]: s for s in sites_js()}
+    ag = df[df["value_basis"] == "agricultural use"]
+    assert len(ag)
+    for _, r in ag.iterrows():
+        card = js[r["site"]]["card"]
+        row = card[card.index(f'data-p="{r["pick"]}"'):].split("</li>")[0]
+        assert "$" not in row and "Farm use value" in row
+    # within equal traffic and status, market-appraised rows come before use-valued ones
+    for (site, lst), g in df.groupby(["site", "list"]):
+        for _, h in g.groupby(["aadt", "status"]):
+            basis = list(h.sort_values("pick")["value_basis"])
+            assert basis == sorted(basis, key=lambda b: b == "agricultural use"), (site, lst)
+
+
+def test_lower_traffic_items_are_L_numbered():
+    js = {s["rank"]: s for s in sites_js()}
+    df = pd.read_csv(CSV)
+    for _, r in df.iterrows():
+        tag = ("L" if r["list"] == "lower_traffic" else "P") + str(r["pick"])
+        assert f'<span class="pchip">{tag}</span>' in js[r["site"]]["card"]

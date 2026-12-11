@@ -305,6 +305,9 @@ def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
                      "pclass": "/".join(sorted(set(g["parceltype"]))),
                      "aadt": int(g["aadt"].max()), "route": g.loc[g["aadt"].idxmax(), "route"], "status": status,
                      "land_per_acre": land / acres if pd.notna(land) else np.nan, "land_total": land,
+                     # farmland (classes A*) is appraised at its agricultural use value, not market value
+                     "value_basis": ("agricultural use" if g["parceltype"].str.startswith("A").any()
+                                     else "market appraisal"),
                      "appraisal_year": int(pd.to_datetime(g["camadate"].max(), unit="ms").year), "geometry": geom})
     if not rows:
         return gpd.GeoDataFrame(columns=["site", "parcel_ids", "n_parcels", "aadt", "geometry"], geometry="geometry",
@@ -314,7 +317,9 @@ def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
     c["status_rank"] = c["status"].map({"Vacant land": 0, "Underused": 1, "Improved": 2})
     # rank rule (shown on the page): size fits, then AADT high to low, then vacant/underused first, then lower
     # appraised land value per acre (unrecorded values last)
-    c = c.sort_values(["aadt", "status_rank", "land_per_acre"], ascending=[False, True, True], na_position="last")
+    # use values aren't comparable to market appraisals: they never win the land-value tie-break (Research)
+    c["land_rank"] = c["land_per_acre"].where(c["value_basis"] == "market appraisal")
+    c = c.sort_values(["aadt", "status_rank", "land_rank"], ascending=[False, True, True], na_position="last")
     pts = c.geometry.representative_point().to_crs(WGS84)
     c["lat"], c["lon"] = pts.y.round(5), pts.x.round(5)
     c["lower"] = False
@@ -342,7 +347,7 @@ def run(sites: pd.DataFrame) -> dict:
         "zoning_or_class": allq["zoning"], "basis": allq["basis"], "property_class": allq["pclass"], "aadt": allq["aadt"].astype(int),
         "aadt_route": allq["route"], "aadt_year": HPMS_YEAR, "status": allq["status"],
         "appraised_land_per_acre": allq["land_per_acre"].map(sig2).astype("Int64"),
-        "appraised_land_total": allq["land_total"].map(sig2).astype("Int64"),
+        "appraised_land_total": allq["land_total"].map(sig2).astype("Int64"), "value_basis": allq["value_basis"],
         "appraisal_year": allq["appraisal_year"].astype(int),
         "lat": allq["lat"], "lon": allq["lon"],
     })

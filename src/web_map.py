@@ -199,25 +199,27 @@ PARCEL_SOURCES = ("<p class='src'>Sources: Arkansas GIS Office statewide parcels
                   "are never downloaded.</p>")
 
 
-def is_ag(r) -> bool:
-    """Farmland (property class A*) is appraised at its agricultural use value, far below market."""
-    return any(c.startswith("A") for c in str(r["property_class"]).split("/"))
-
-
 def parcel_value(r) -> str:
     v = r["appraised_land_per_acre"]
+    if r["value_basis"] == "agricultural use":  # no $ beside market figures (Design N7.5, Research)
+        return "Farm use value (not comparable to market land value)"
     if pd.isna(v):
-        return "not recorded"
+        return "Appraised land value not recorded"
     tot = r.get("appraised_land_total")
     total = f" (${int(tot):,} in all)" if r["parcels"] > 1 and pd.notna(tot) else ""
-    return f"${int(v):,} an acre{total}" + (" (farm use value, far below market)" if is_ag(r) else "")
+    return f"Appraised land value ${int(v):,} an acre{total}"
+
+
+def pid(r) -> str:
+    """P# for parcels that pass, L# for lower-traffic options (Design N7.4)."""
+    return ("L" if r["list"] == "lower_traffic" else "P") + str(int(r["pick"]))
 
 
 def parcel_label(r) -> str:
     """One line for a pin tooltip and a screen reader."""
     lower = " (below the 20,000 vehicles a day benchmark)" if r["list"] == "lower_traffic" else ""
-    val = "appraised land value " + parcel_value(r)
-    return (f"Parcel P{int(r['pick'])}: {r['acres']:.1f} acres, {PARCEL_STATUS[r['status']].lower()}, "
+    val = parcel_value(r).lower().replace("appraised land value $", "appraised land $")
+    return (f"Parcel {pid(r)}: {r['acres']:.1f} acres, {PARCEL_STATUS[r['status']].lower()}, "
             f"{road_txt(r)}{lower}, {val}")
 
 
@@ -258,9 +260,9 @@ def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> st
         idtxt = ids[0] if len(ids) == 1 else ", ".join(ids)
         items.append(
             f'<li><button type="button" data-p="{int(r["pick"])}" aria-label="{html.escape(parcel_label(r))}">'
-            f'<span class="pchip">P{int(r["pick"])}</span><span class="txt"><b>{size} &middot; '
+            f'<span class="pchip">{pid(r)}</span><span class="txt"><b>{size} &middot; '
             f'{r["format_fit"]}</b><small>{PARCEL_STATUS[r["status"]]} &middot; {html.escape(road_txt(r))}'
-            f'</small><small>Appraised land value {val} &middot; '
+            f'</small><small>{val} &middot; '
             f'{html.escape(r["zoning_or_class"])}</small><small class="pid">{idtxt}</small></span></button></li>')
     n_more = stats["candidates"] - len(rows)
     more = more_txt(n_more, True)

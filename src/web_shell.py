@@ -351,7 +351,7 @@ JS = r"""
         if (lens !== 'market' || !s || !s.parcels) return;
         s.parcels.forEach(function (q) {
           ppins[q.p] = L.marker([q.lat, q.lon], {
-              icon: L.divIcon({html: '<div class="parcel-pin">P' + q.p + '</div>', iconSize: [30, 20], iconAnchor: [15, 10],
+              icon: L.divIcon({html: '<div class="parcel-pin">' + (q.low ? 'L' : 'P') + q.p + '</div>', iconSize: [30, 20], iconAnchor: [15, 10],
                                className: 'parcel-icon' + (q.low ? ' low' : '')}), zIndexOffset: -100, keyboard: false})
             .bindTooltip(q.t)
             .on('click', function (e) {
@@ -368,7 +368,7 @@ JS = r"""
         // a tap zooms to the parcels until the P-labels show
         var b = L.latLngBounds(s.parcels.map(function (q) { return [q.lat, q.lon]; })), n = s.parcels.length;
         L.marker([s.lat, s.lon], {
-            icon: L.divIcon({html: '<div>' + n + ' parcel' + (n > 1 ? 's' : '') + '</div>', iconSize: [0, 0],
+            icon: L.divIcon({html: '<div>' + n + (s.parcels[0].low ? ' lower-traffic' : '') + ' parcel' + (n > 1 ? 's' : '') + '</div>', iconSize: [0, 0],
                              iconAnchor: [0, -18],
                              className: 'parcel-count' + (s.parcels[0].low ? ' low' : '')}),
             zIndexOffset: -50, title: 'Zoom to the ' + n + ' candidate parcels'})
