@@ -311,7 +311,7 @@ def parcel_parts(s: dict) -> dict:
 # --------------------------------------------------------------------------
 
 PIPE_STATUS = {"approved": "Approved", "announced": "Announced, no approval found",
-               "land only": "Land purchase, no announced plan", "opened": "Opened"}
+               "land only": "Purchased", "opened": "Opened"}  # land only: the format already says "no announced plan"
 
 
 def month(d: str) -> str:
@@ -324,21 +324,25 @@ def lower1(t: str) -> str:
 
 
 def pipe_status(x: dict) -> str:
-    st = "Rezoning approved" if x["status_detail"] == "approved (zoning)" else PIPE_STATUS[x["status"]]
-    return f"{st}, {month(x['status_date'])}"
+    m, v = month(x["status_date"]), x.get("verification") or ""
+    if x["status_detail"] == "approved (zoning)":  # planning commission; the council vote is unconfirmed (QA 41)
+        return f"Rezoning approved by the planning commission, {m}; council vote unconfirmed"
+    if x["status"] == "opened" and "opening date UNVERIFIED" in v:
+        return f"Opened (date unconfirmed, reported {m})"
+    return f"{PIPE_STATUS[x['status']]}, {m}"
 
 
 def company(x: dict, short: bool = False) -> str:
     """Who is behind a project: stated as fact only when the sources name it (Design M8.1)."""
     p = x["parent"]
-    if "(reported" in p:
-        base = p.split(" (")[0]
-        return f"reported as {base}, unconfirmed" if short else f"reported as {base} by council members (unconfirmed)"
-    return p
+    if "(reported" in p:  # Research: the filings name no grocer (the engineer of record isn't the developer)
+        return ("grocer not named; council members said Walmart, unconfirmed" if short
+                else "Grocer not named in filings; council members said Walmart (unconfirmed)")
+    return f"Company: {p}" if not short else p
 
 
 def pipe_head(x: dict) -> str:
-    return f'{x["format"][:1].upper() + x["format"][1:]} &middot; {html.escape(x["city"])}'
+    return f'{x["format"][:1].upper() + x["format"][1:]} ({html.escape(x["city"])})'
 
 
 def pipe_card(x: dict) -> str:
@@ -348,8 +352,12 @@ def pipe_card(x: dict) -> str:
         src += f' &middot; <a href="{e(x["second_source_url"])}" target="_blank" rel="noopener">Second source</a>'
     unver = "<br><span class='muted'>Some details are not yet confirmed by a second source.</span>" \
         if "UNVERIFIED" in (x.get("verification") or "") else ""
-    loc = "Location approximate (road intersection)" if x["approximate"] == "yes" else "Location from the street address"
-    return (f'<b>{pipe_head(x)}</b>{pipe_status(x)}<br><span class="muted">Company: {e(company(x))}</span><br>'
+    loc = ("Location approximate (road intersection)" if x["approximate"] == "yes" else
+           "Location from the OpenStreetMap store point" if x["location_precision"].startswith("store point")
+           else "Location from the street address")
+    if x["status_date"] < "2024":
+        unver += "<br><span class='muted'>Opened before 2024; shown for context.</span>"
+    return (f'<b>{pipe_head(x)}</b>{pipe_status(x)}<br><span class="muted">{e(company(x))}</span><br>'
             f'{e(x["location"])}<br><span class="muted">{loc}. Nearest candidate site: #{x["nearest_site"]}, '
             f'{x["nearest_site_mi"]:.1f} mi.</span>{unver}<br>{src}')
 
@@ -375,7 +383,7 @@ def pipeline_section(pp: dict, places: dict) -> str:
       <h3>Where grocers are already building</h3>
       <p>Since 2024, {pp['store_projects_located']} new grocery store projects with a known location have been
          announced or approved in the two counties. <b>{pp['store_projects_near']} of {pp['store_projects_located']}</b>
-         are within {pp['near_mi']:g} miles of one of our candidate sites, all {pp['approved_near']} approved: {near}. The others are farther out: {far_t}.
+         are within {pp['near_mi']:g} miles of one of our candidate sites, and all {pp['approved_near']} have planning approval: {near}. The others are farther out: {far_t}.
          Five projects is a small sample, and our sites were chosen to reach people far from today's stores, so a
          project near one is consistent with the method, not proof of it. Turn on <b>Grocery pipeline</b> in the map's
          layers to see them all.</p>
@@ -546,10 +554,13 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
              "vehicles a day on roads near each parcel", PUB),
         ]
     if pp:  # grocery pipeline (src/pipeline.py)
-        n_src = len(pd.read_csv(ROOT / "data" / "raw" / "pipeline" / "grocery_pipeline.csv"))
+        st = pd.read_csv(ROOT / "data" / "raw" / "pipeline" / "grocery_pipeline.csv")["status"]
+        n_src, n_store = len(st), int(st.isin(["approved", "announced", "opened"]).sum())
+        n_land, n_unv = int((st == "land only").sum()), int((st == "unverified").sum())
         src.append(("Grocery pipeline since 2024, compiled December 2026", "City planning decisions and local news "
                     "(each project's sources linked)", f"{REPO}/blob/main/data/raw/pipeline/grocery_pipeline.csv",
-                    f"{n_src} store projects announced, approved or opened, and how near our sites they are; placed "
+                    f"{n_src} rows ({n_store} store projects announced, approved or opened, {n_land} land purchase, "
+                    f"{n_unv} permit with an unconfirmed outcome) and how near our sites they are; placed "
                     "by Census Geocoder and TIGERweb", "facts from public reporting; links only"))
     src_rows = "".join(f'<li><a href="{u}">{n}</a> <span class="muted">&middot; {who}</span><br>{use}'
                        f' <span class="muted">&middot; {lic}</span></li>' for n, who, u, use, lic in src)

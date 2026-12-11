@@ -64,7 +64,15 @@ def test_page_layer_markers_and_wording():
     assert next(x for x in pipe if x["id"] == "P6")["card"].count("Land purchase, no announced plan") >= 1
     p5 = next(x for x in pipe if x["id"] == "P5")  # the heading is the project; the unconfirmed company is a muted line
     assert "Walmart" not in re.search(r"<b>(.*?)</b>", p5["card"]).group(1) and "Walmart" not in p5["tip"]
-    assert "Company: reported as Walmart Inc. by council members (unconfirmed)" in p5["card"]
+    assert "Grocery store, ~50,000 sq ft (Fayetteville)" in p5["card"]
+    assert "Grocer not named in filings; council members said Walmart (unconfirmed)" in p5["card"]
+    p6 = next(x for x in pipe if x["id"] == "P6")["tip"]
+    assert p6.count("no announced plan") == 1, p6
+    p8 = next(x for x in pipe if x["id"] == "P8")["card"]
+    assert "date unconfirmed" in p8 and "shown for context" in p8
+    assert "OpenStreetMap store point" in next(x for x in pipe if x["id"] == "P7")["card"]
+    assert "council vote unconfirmed" in p5["card"]
+    assert "9 rows (7 store projects" in PAGE
     assert "Grocery pipeline (since 2024)" in PAGE and "pdot s-land-only" in PAGE
     sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
     assert "3 of 5" in sec and "small sample" in sec and "not proof" in sec and "validat" not in sec.lower()

@@ -27,7 +27,7 @@ NEAR_MI = 2.0
 PARENT = {"Walmart": "Walmart Inc.", "Unnamed (reported as Walmart)": "Walmart Inc. (reported by council members, unconfirmed)",
           "Whole Foods Market": "Whole Foods (Amazon)", "ALDI": "ALDI"}
 FORMAT = {"Supercenter": "supercenter", "Neighborhood Market": "neighborhood grocery",
-          "Grocery store about 50000 sq ft + fuel": "grocery, ~50,000 sq ft",
+          "Grocery store about 50000 sq ft + fuel": "grocery store, ~50,000 sq ft",
           "Unknown (land purchase only)": "land purchase, no announced plan",
           "Supermarket (natural/organic)": "natural and organic supermarket", "Discount grocer": "discount grocer",
           "Grocer and restaurant (specialty)": "specialty grocer and restaurant"}
