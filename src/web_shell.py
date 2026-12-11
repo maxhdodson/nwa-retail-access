@@ -192,6 +192,14 @@ CSS = """
       .sites li.tier{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding:12px 16px 4px;font-size:12.5px;
                      color:var(--gray2)} .sites li.tier b{color:var(--ink)} .sites li.tier small{margin-left:auto}
       .sites li.tier:first-child{padding-top:2px}
+      /* tier groups (Max): a 3 px navy accent down each group, lighter from A to D, and a faint header band */
+      .sites.mkt li[data-tier]{border-left:3px solid var(--tier-c)}
+      .sites.mkt [data-tier="1"]{--tier-c:#041E42;--tier-bg:rgba(4,30,66,.07)}
+      .sites.mkt [data-tier="2"]{--tier-c:rgba(4,30,66,.6);--tier-bg:rgba(4,30,66,.05)}
+      .sites.mkt [data-tier="3"]{--tier-c:rgba(4,30,66,.36);--tier-bg:rgba(4,30,66,.035)}
+      .sites.mkt [data-tier="4"]{--tier-c:rgba(4,30,66,.2);--tier-bg:rgba(4,30,66,.025)}
+      .sites.mkt li.tier{background:var(--tier-bg);padding-top:8px;padding-bottom:6px;margin-top:10px;
+                         border-radius:0 6px 6px 0} .sites.mkt li.tier:first-child{margin-top:0}
       p.src{font-size:11px;line-height:1.4;color:var(--gray2);margin-top:10px}
       .bothf{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;cursor:pointer}
       .bothf input{width:18px;height:18px;accent-color:var(--blue);margin:0}

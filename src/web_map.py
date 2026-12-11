@@ -581,10 +581,13 @@ def market_parts(s: dict, sites) -> dict | None:
     for tier in sorted({m["tier"] for m in mk["sites"]}):  # ranges overlap: tiers, market order within each
         ms = sorted((m for m in mk["sites"] if m["tier"] == tier), key=lambda m: m["market_rank"])
         if ms:
-            span = plain_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))
-            items += (f'<li class="tier" role="presentation"><b>{TIERS[tier]}</b> &middot; {len(ms)} site'
-                      # one site: its own row already shows the same range (Design N6.6)
-                      f'{"s" + f"<small>{span} a year</small>" if len(ms) > 1 else ""}</li>' + "".join(market_item(m, s.get("parcels")) for m in ms))
+            span = short_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))
+            # Max: each tier is a visual group (header + a subtle navy accent stepping lighter A -> D); the letter
+            # stays in text, so color is never the only cue. One site: its row already shows the range (Design N6.6)
+            items += (f'<li class="tier" role="presentation" data-tier="{tier}"><b>{TIERS[tier]}</b> &middot; '
+                      f'{len(ms)} site{"s" + f" &middot; an estimated {span} a year each" if len(ms) > 1 else ""}</li>'
+                      + "".join(market_item(m, s.get("parcels")).replace("<li>", f'<li data-tier="{tier}">', 1)
+                                for m in ms))
     by_rank = {m["access_rank"]: m for m in mk["sites"]}
     return {"kpis": kpis, "intro": intro, "items": items, "by_rank": by_rank, "n": n}
 

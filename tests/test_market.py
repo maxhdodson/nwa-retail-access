@@ -223,3 +223,16 @@ def test_readme_unbranded_count_matches_the_data():
     """Master: the Limits line on stores without a chain must follow summary.json (16 of 81 after the Harps fix)."""
     n, u = sum(MK["parents"].values()), MK["parents"]["Unbranded in OSM"]
     assert f"OSM leaves {u} of {n} stores without a brand tag" in README
+
+
+def test_tier_groups_in_the_market_list():
+    """Max: sites grouped under a header per tier, A to D, each row tagged with its tier; letters stay in text."""
+    lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
+    heads = re.findall(r'<li class="tier" role="presentation" data-tier="(\d)"><b>Tier ([A-D])</b> &middot; (\d+) sites?'
+                       r'(?: &middot; an estimated \$[\d.]+–[\d.]+M a year each)?</li>', lst)
+    assert [int(t) for t, _, _ in heads] == sorted({s["tier"] for s in MK["sites"]})
+    for t, letter, n in heads:
+        ms = [s for s in MK["sites"] if s["tier"] == int(t)]
+        assert letter == "ABCD"[int(t) - 1] and int(n) == len(ms)
+        assert lst.count(f'<li data-tier="{t}"><button') == len(ms)
+    assert '.sites.mkt [data-tier="1"]{--tier-c:' in PAGE
