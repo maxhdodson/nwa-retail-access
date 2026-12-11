@@ -429,12 +429,24 @@ async function run3d(doc, scene) {
   window.__perf = perf;
   const fpsEl = params.has('fps') ? $('#fps') : null;
   if (fpsEl) fpsEl.hidden = false;
-  let slow = 0, fast = 0, offered = false, tourTimer = 0;
+  let slow = 0, fast = 0, offered = false, tourTimer = 0, capped = false;
   $('#struggle-2d').onclick = () => { location.search = '?2d'; };
   $('#struggle-x').onclick = () => { $('#struggle').hidden = true; };
   function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { last = performance.now() / 1000; kick(); } });
   addEventListener('resize', kick);
+
+  // render the current view 3 times, each forced to finish (readPixels), and return the median ms
+  function probeFrame() {
+    const gl = scene.gl, px = new Uint8Array(4), ts = [];
+    for (let i = 0; i < 3; i++) {
+      const t = performance.now();
+      scene.render(cam, effectT);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      ts.push(performance.now() - t);
+    }
+    return ts.sort((x, y) => x - y)[1];
+  }
 
   // ---------------- ?perf=1 meter
   const meter = PERF ? { first: 0, start: 0, yaw0: 0, iv: [], cpu: [], done: false } : null;
@@ -531,8 +543,16 @@ async function run3d(doc, scene) {
     // frames more than 250 ms apart are a throttled or background tab, not a slow GPU: don't count them
     if (busy && !params.has('fixedres') && dt > 0 && raw < 0.25) {
       if (perf.ms > 24) { slow += dt; fast = 0; } else if (perf.ms < 17.5) { fast += dt; slow = 0; } else { slow = fast = 0; }
-      if (slow > 0.5 && scene.scale > 0.5) { scene.scale = Math.max(0.5, scene.scale * 0.75); slow = 0; }
-      else if (slow > 3 && scene.scale <= 0.5 && !offered) { offered = true; $('#struggle').hidden = false; }
+      if (slow > 0.5 && scene.scale > 0.5 && !capped) {
+        scene.scale = Math.max(0.5, scene.scale * 0.75); slow = 0;
+      } else if (slow > 5 && scene.scale <= 0.5 && !offered && !intro) {
+        // Before offering 2D, time 3 frames forced to finish on the GPU (a one-off ~3-frame stall).
+        // If our own work is fast, the slow frame rate is the browser's frame delivery
+        // (a throttled or background pane, power saving), so restore full resolution and stay quiet.
+        const own = probeFrame();
+        if (own < 20) { capped = true; scene.scale = 1; slow = 0; }
+        else { offered = true; $('#struggle').hidden = false; }
+      }
       if (fast > 3 && scene.scale < 1) { scene.scale = Math.min(1, scene.scale + 0.1); fast = 0; }
     }
     if (meter && meterFrame(performance.now() - cpu0, raw)) busy = true;

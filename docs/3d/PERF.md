@@ -9,7 +9,7 @@ Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA
 
 | Budget | Target | Measured | By |
 |---|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **232 KB** (237,975 B on the wire) | gis-3d; QA's own gzip of the committed files agrees within 0.6% |
+| First load, compressed, no basemap | ≤ 2.5 MB | **232 KB** (238,069 B on the wire; app.js +94 B after the governor fix, re-measured by gzip) | gis-3d; QA's own gzip of the committed files agrees within 0.6% |
 | Interactive, mid phone on 4G | < 3 s | **1.65 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.1–2.3 s** | gis-3d |
 | Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.6 ms** median (1440×900, MSAA 4×), 1.1 ms at 2880×1800 | gis-3d |
 | Mid-phone frame rate | ≥ 30 fps | not measured on a phone. 0.8 ms/frame on the mobile tier on the desktop GPU; on a mid phone roughly 15–30 ms a frame before the governor lowers resolution | EST (needs a real phone with `?perf=1`) |
@@ -21,11 +21,11 @@ There is no third-party basemap at all, so the "excluding basemap tiles" excepti
 | File | Bytes | Loaded |
 |---|---|---|
 | `index.html` (inline CSS, boot script, 642 B blurred poster shown until the first frame) | 7,105 | first |
-| `app.js` (whole renderer and UI, esbuild-minified) | 28,043 | after first paint |
+| `app.js` (whole renderer and UI, esbuild-minified) | 28,137 | after first paint |
 | `fonts/bricolage-700.woff2` (title font only, latin subset) | 22,576 | first |
 | `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,266 | first |
 | `data/dem512.webp` (elevation, lossless) | 110,985 | first |
-| **First load total** | **237,975** | |
+| **First load total** | **238,069** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,469 | on idle, after the intro |
 | `preview.jpg` (social card, not loaded by the page) | 86,192 | never |
 
@@ -88,8 +88,9 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 * **A phone GPU can't be emulated.** The CPU slowdown and network throttling are real; the GPU above is a desktop card. A mid phone (Adreno 6xx / Mali-G7x class) is roughly 20–40× slower at fill. That puts the mid tier at roughly 15–30 ms a frame before any adaptation.
 * The page adapts at run time to cover this:
   * A time-based governor lowers the render scale from 1.0 to 0.5 when frames run long.
-  * If frames are still slow at 0.5, it offers the 2D map.
-  * Gaps of more than 250 ms between frames (a background or throttled tab) are ignored, so a hidden preview pane can't trigger the 2D offer.
+  * If frames are still slow at 0.5 for 5 s after the intro, it first times 3 frames forced to finish on the GPU. Only if that real cost is over 20 ms does it offer the 2D map. Otherwise the slow rate is the browser's frame delivery (a throttled preview pane, power saving), so it restores full resolution and stays quiet.
+  * Gaps of more than 250 ms between frames (a background tab) are ignored.
+  * Checked (gis-3d, headless Chrome): with frames artificially delivered every 70 ms on the RTX 4070 SUPER, no prompt and full resolution after 25 s. With SwiftShader forced into 3D, the prompt appears and the scale sits at 0.5.
   * Rendering only runs while something moves; an idle scene costs nothing.
 * **Before calling the 30 fps target met, check it on a real phone:** open `…/3d/?perf=1` and add the panel's numbers to the table above.
 * Headless timings vary by ±20 % from run to run. The figures above are single runs, apart from the two mobile Lighthouse runs.
