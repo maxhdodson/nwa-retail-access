@@ -409,7 +409,7 @@
       .src{font-size:12px;color:var(--gray2)!important}
       .how{margin:36px 0 18px;padding:22px 24px;background:var(--fill);border-radius:18px}
       .how summary{list-style:none;cursor:pointer} .how summary::-webkit-details-marker{display:none}
-      .how summary h3{display:inline;margin:0}
+      .how summary h3{display:inline;margin:0;font:700 26px/1.15 var(--display);letter-spacing:-.02em}
       .how summary h3::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 10px;
         border-right:2px solid var(--gray2);border-bottom:2px solid var(--gray2);transform:rotate(45deg);
         transition:transform .2s var(--ease)}
@@ -420,7 +420,8 @@
       .how ul,.how ol{margin:0;padding-left:18px;font-size:13.5px} .how li{margin:0 0 8px}
       .how p{font-size:13.5px;margin:0} .how-src{list-style:none;padding-left:0!important}
       .how-links{margin-top:16px!important;padding-top:12px;border-top:1px solid var(--hair)}
-      .how code{font:12.5px ui-monospace,SFMono-Regular,Consolas,monospace;background:#fff;padding:1px 5px;border-radius:6px}
+      .how code{color:var(--navy);background:#E8E8ED;border-radius:6px;padding:1px 6px;
+                 font:12.5px ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace}
       /* below 1000 px the legend folds into a pill so it doesn't sit on the western tracts */
       @media (max-width:999px){
         .legend{display:none;bottom:76px} .legend.show{display:block}
@@ -521,8 +522,10 @@
           document.querySelector('.title').removeAttribute('open');
           if (location.hash !== '#how-i-built-this') how.removeAttribute('open');  // collapsed on phones
         }
+        function showHow() { how.open = true; how.scrollIntoView({block: 'start'}); }
+        if (location.hash === '#how-i-built-this') requestAnimationFrame(showHow);  // after the map is laid out
         window.addEventListener('hashchange', function () {
-          if (location.hash === '#how-i-built-this') how.open = true; });
+          if (location.hash === '#how-i-built-this') showHow(); });
         // one detail view at a time: a popup closes every hover tooltip
         // a popup replaces hover tooltips and folds the title box so it can't cover the popup
         var title = c.querySelector('.title'), wasOpen = false;
