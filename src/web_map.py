@@ -556,6 +556,7 @@ def market_parts(s: dict, sites) -> dict | None:
              "growing, whose shoppers it would draw, and commercially zoned land on a busy road nearby. "
              f"Figures assume all {n} are built, so they add up without double counting. "
              f"{rb['stable_sites']} of the {n} are picked in all {rb['n_runs']} versions of the model.</p>"
+             + store_load_line(s, n)
              + shortlist(mk, s.get("parcels")) +
              f"<p class='muted'>Community reach, for context: together the {n} sites would bring "
              f"{s['site_selection']['top10_pop_served']:,} residents who now live beyond the USDA grocery-access "
@@ -580,6 +581,20 @@ def market_parts(s: dict, sites) -> dict | None:
                                 for m in ms))
     by_rank = {m["rank"]: m for m in mk["sites"]}
     return {"kpis": kpis, "intro": intro, "items": items, "by_rank": by_rank, "n": n}
+
+
+def store_load_line(s: dict, n: int) -> str:
+    """One line on the store-load sensitivity (congestion-adjusted Huff), from summary["store_load"]."""
+    sl = s.get("store_load")
+    if not sl:
+        return ""
+    rs = [r for g, r in sl["runs"].items() if float(g) > 0]
+    same = all(r["sites_kept"] == n for r in rs)
+    moved = any(r["order"] != sorted(r["order"]) for r in rs)
+    res = (f"the same {n} sites are picked" + ("; only the order of a few changes" if moved else "")) if same else \
+          f"{min(r['sites_kept'] for r in rs)} to {max(r['sites_kept'] for r in rs)} of the {n} sites are picked again"
+    return (f"<p class='muted'><b>Store load:</b> if today's stores with high modelled spending per square foot "
+            f"lose some of their pull (a sensitivity test, not fitted to visit data), {res}.</p>")
 
 
 def store_name(name) -> str:
