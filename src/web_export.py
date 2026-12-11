@@ -75,8 +75,9 @@ def build() -> Path:
             "score": _num(r.score), "pop_served": _num(r.pop_served),
             "nocar_hh_served": _num(r.nocar_hh), "pov_pop_served": _num(r.pov_pop),
             "nearest_store": r.near_store, "nearest_mi": _num(r.store_mi, 2),
-            "why": (f"A store here would put {int(r.pop_served):,} people who now live beyond the USDA "
-                    f"cutoff within a mile (the nearest store today is {r.store_mi:.1f} mi away)."),
+            # community reach, secondary: residents now beyond the USDA cutoff this site would bring within it
+            "why": (f"Community reach: brings {int(r.pop_served):,} residents who now live beyond the USDA cutoff "
+                    f"within it (the nearest store today is {r.store_mi:.1f} mi away)."),
             "served_geoids": served.get(r.rank, []),
         })
 

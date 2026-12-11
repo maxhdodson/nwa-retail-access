@@ -324,9 +324,9 @@ def map_sites(L):
         m = mk[r["rank"]]
         lst.text(0.66, y, tiers[m["tier"] - 1], fontsize=7.6, color=INK, ha="center", va="center")
         lst.text(0.98, y, money(m["spend_lo"], m["spend_hi"]) + " a year", fontsize=7.6, color=INK, ha="right", va="center")
-    fig.text(0.68, 0.165, "Estimates, uncalibrated Huff model, with all ten sites\nbuilt. Ranges overlap: sites in a "
-                          "tier can't be told\napart. The blue shading is distance to a store today\n(community reach, "
-                          "for context).", fontsize=7.8, color=GRAY2, va="top", linespacing=1.35)
+    fig.text(0.68, 0.165, "Estimates, uncalibrated Huff model, with all ten sites\nbuilt. Ranges overlap; tiers group "
+                          "sites by how\nmany of 6 model runs pick them. Blue shading: distance\nto a store today "
+                          "(community reach, for context).", fontsize=7.8, color=GRAY2, va="top", linespacing=1.35)
     furniture(fig, ax, L, STORE_NOTE)
     return save(fig, "03_candidate_sites.png")
 

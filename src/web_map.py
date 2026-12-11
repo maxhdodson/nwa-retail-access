@@ -163,11 +163,12 @@ def market_card(m: dict, n: int) -> str:
         bars += f'<details><summary>Show all {len(shown)}</summary>{"".join(bar(k, v) for k, v in shown[3:])}</details>'
     cn = m["cannibalization"]
     crow = lambda op: (f"<tr><th scope='row'>{html.escape(op)}</th><td>{pct_range(cn[op]['own'])}</td>"
-                       f"<td>{pct_range(cn[op]['comp'])}</td><td>{plain_money(*cn[op]['others_usd'])}</td></tr>")
+                       f"<td>{pct_range(cn[op]['comp'])}</td><td>{pct_range(m['from_proposed'])}</td>"
+                       f"<td>{plain_money(*cn[op]['others_usd'])}</td></tr>")
     wh = cn[OWN_LEAD]["warehouse"]
     inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
     inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
-    runs = m.get("runs_selected")
+    runs = m.get("runs")
     facts = [("Rank", f"#{m['rank']} of {n} &middot; {TIERS[m['tier']]}"),
              ("Spending captured", m["spend_text"]),
              ("Households expected to shop here", num_range(*m["exp_hh"])),
@@ -181,13 +182,14 @@ def market_card(m: dict, n: int) -> str:
             f'<h5>Whose shoppers it would draw</h5><div class="draw">{bars}</div>'
             "<h5>Cannibalization, if an existing chain ran it</h5>"
             "<table class='cann'><thead><tr><th scope='col'>Operator</th><th scope='col'>Own stores</th>"
-            "<th scope='col'>Other operators</th><th scope='col'>Drawn from others ($/yr, est.)</th></tr></thead>"
+            "<th scope='col'>Other operators' stores</th><th scope='col'>Other proposed sites</th>"
+            "<th scope='col'>Drawn from other operators ($/yr, est.)</th></tr></thead>"
             f"<tbody>{''.join(crow(op) for op in cn)}</tbody></table>"
             "<p class='fine'>Supermarket-size, not a supercenter. Residents' spending shifted in an uncalibrated "
             "model, not money a store would take in. Don't add these across sites: trade areas overlap.</p>"
             "<details class='fine'><summary>How this is estimated</summary><p>The new store is given the Huff "
             "weight of an existing supermarket-format store (1.0). "
-            f"In the {OWN_LEAD} row the two shares don't reach 100%: the rest, {pct_range(wh)}, comes from its "
+            f"In the {OWN_LEAD} row the shares don't reach 100%: the rest, {pct_range(wh)}, comes from its "
             "membership warehouse clubs, a different kind of store, counted in neither column. "
             "The model holds each area's spending fixed, so "
             "every dollar of spending captured comes from existing stores; real stores also win trips from outside "
@@ -195,8 +197,8 @@ def market_card(m: dict, n: int) -> str:
             "share is likely too high. Within what it moves between stores, Huff splits the draw in proportion to "
             "existing shopping, so it likely understates the part a chain's new store takes from its own stores. "
             f"Neither is a bound. All {n} proposed sites are counted as built, so {pct_range(m['from_proposed'])} "
-            "of this site's spending captured comes from the other proposed sites; it is in the Other operators "
-            f"column.</p></details><p class='fine'>Context, not additive: {pct_range(m['beyond_share'])} of the "
+            "of this site's spending captured comes from the other proposed sites, whoever runs them: if one chain "
+            f"built several, that part would be its own stores too.</p></details><p class='fine'>Context, not additive: {pct_range(m['beyond_share'])} of the "
             "spending captured comes from residents who live beyond the USDA grocery-access cutoff today.</p>"
             "</section>")
 
@@ -464,14 +466,20 @@ def business_lead(s: dict) -> str:
          from {s['site_selection']['candidates_evaluated']:,} points on a half-mile grid, each as an independent new
          store competing with today's stores and with the sites picked before it, so two sites never count the same
          spending twice. Each site is shown with all {len(ms)} built: together they capture an estimated {tot}.
-         Near the Tier A sites, a parcel screen shortlists commercially zoned land on busy roads.</p>
+         Tiers group the sites by how often the model picks them when its assumptions change: spending
+         can't separate them, because their ranges overlap. Near the Tier A sites, a parcel screen shortlists
+         commercially zoned land on busy roads.</p>
+      <p>Picking for spending captured favours fast-growing, higher-income areas. These {len(ms)} sites reach far
+         fewer residents who now live beyond the USDA cutoff than an access-first selection does
+         ({s['site_selection']['top10_pop_served']:,} against {s['access_first']['top10_pop_served']:,}); see
+         <a href="#community-reach">Community reach</a>.</p>
       <h3 id="market-potential">The {len(ms)} sites</h3>
       <table><thead><tr><th>Rank</th><th>Site</th><th>Tier</th><th>Spending captured
         (estimate)</th><th>Population growth reached</th><th>Land nearby</th></tr></thead><tbody>{rows}</tbody></table>
       <p class="src">Estimates: Huff model over OSM drive distance, uncalibrated, at two distance-decay values and two
          spending levels (BLS Consumer Expenditure Survey 2025 by income). Spending is residents' food-at-home
          spending, not money a store would take in; this screens demand only and says nothing about costs or
-         whether a store would be profitable. Sites in the same tier can't be told apart. Candidate parcels are
+         whether a store would be profitable. The spending ranges overlap, so the sites can't be told apart by spending. Candidate parcels are
          commercially zoned, 2.5+ acres, within 500 ft of a road carrying 20,000+ vehicles a day; appraised land
          value is the assessor's, not a price.</p>"""
 
@@ -514,8 +522,7 @@ def market_parts(s: dict, sites) -> dict | None:
         near = r["near_store"]
         m["near_store"] = "a store with no name in OSM" if not near or near == "(unnamed)" else html.escape(near)
         m["store_mi"] = float(r["store_mi"])
-        if "runs_selected" in extra.columns:
-            m["runs_selected"] = (int(r["runs_selected"]), s["site_selection"]["robustness"]["n_runs"])
+        m["runs"] = (int(m["runs_selected"]), s["site_selection"]["robustness"]["n_runs"])
     cg = mk["growth"]["county_estimates_v2025"]["Both counties"]
     reg = mk["region_food_at_home"]
     tot = plain_money(sum(m["spend_lo"] for m in mk["sites"]), sum(m["spend_hi"] for m in mk["sites"]))
@@ -532,21 +539,27 @@ def market_parts(s: dict, sites) -> dict | None:
              f"is shown with all {n} built, so the figures add up. "
              f"{rb['stable_sites']} of the {n} are picked in all {rb['n_runs']} versions of the model.</p>"
              + shortlist(mk, s.get("parcels")) +
-             f"<p class='muted'>Community reach, for context: together the {n} sites would bring "
-             f"{s['site_selection']['top10_pop_served']:,} residents who now live beyond the USDA grocery-access "
-             "cutoff within it. Each site's card gives its own count.</p>"
+             f"<p class='muted'>Community reach, for context: picking for spending captured favours fast-growing, "
+             f"higher-income areas. Together the {n} sites would bring {s['site_selection']['top10_pop_served']:,} "
+             "residents who now live beyond the USDA grocery-access cutoff within it, against "
+             f"{s['access_first']['top10_pop_served']:,} for an access-first selection. Each site's card gives its own "
+             "count.</p>"
              "<p class='muted'>Spending is residents' estimated food-at-home spending from BLS averages by income, "
              "not money a store would take in. This screens demand only; it says nothing about costs or whether a "
              "store would be profitable.</p>" + MARKET_SOURCES)
     items = ""
-    for tier in sorted({m["tier"] for m in mk["sites"]}):  # ranges overlap: tiers, rank order within each
+    n_runs = s["site_selection"]["robustness"]["n_runs"]
+    for tier in sorted({m["tier"] for m in mk["sites"]}):  # tiers by stability (Research), rank order within each
         ms = sorted((m for m in mk["sites"] if m["tier"] == tier), key=lambda m: m["rank"])
         if ms:
+            k = ms[0]["runs_selected"]
+            runs = f"Picked in {'all ' + str(n_runs) if k == n_runs else f'{k} of {n_runs}'} model runs"
             span = short_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))
+            sub = runs + (f" &middot; spending captured per site within {span} a year" if len(ms) > 1 else "")
             # Max: each tier is a visual group (header + a subtle navy accent stepping lighter A -> D); the letter
-            # stays in text, so color is never the only cue. One site: its row already shows the range (Design N6.6)
+            # stays in text, so color is never the only cue. Design N12.3: two set lines
             items += (f'<li class="tier" role="presentation" data-tier="{tier}"><b>{TIERS[tier]}</b> &middot; '
-                      f'{len(ms)} site{"s" + f"<small class=tier-sub>Spending captured per site: within {span} a year</small>" if len(ms) > 1 else ""}</li>'
+                      f'{len(ms)} site{"s" if len(ms) > 1 else ""}<small class=tier-sub>{sub}</small></li>'
                       + "".join(market_item(m, s.get("parcels")).replace("<li>", f'<li data-tier="{tier}">', 1)
                                 for m in ms))
     by_rank = {m["rank"]: m for m in mk["sites"]}
@@ -797,6 +810,11 @@ def main() -> Path:
         by_id = {x["id"]: x for x in pp["projects"]}
         for n in pp["near"]:
             site_js[n["site"] - 1]["card"] += pipe_line(by_id[n["id"]])
+    bz = ((pp or {}).get("sensitivity") or {}).get("business") or {}
+    for d in bz.get("dropped", []):  # Research: say it on the card an analyst would open first
+        site_js[d - 1]["card"] += ("<p class='pipe-note'><b>Replaced if approved projects open:</b> counting the "
+                                   "store projects with planning approval as open, the model picks a different "
+                                   "site instead of this one.</p>")
     if mp:
         rows_by = sites.set_index("rank")
         for j in site_js:

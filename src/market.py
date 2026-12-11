@@ -261,7 +261,7 @@ def business_select(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, cand: gpd.GeoData
         if spacing_mi and picks:  # grid points this close to an earlier pick are the same site, not a new one
             px, py = cand.geometry.x.values, cand.geometry.y.values
             near = np.hypot(px[:, None] - px[picks], py[:, None] - py[picks]).min(axis=1) / A.FT_PER_MI
-            cap[near < spacing_mi] = -1
+            cap[near < spacing_mi - 1e-6] = -1  # at least 1 mile apart; exactly 1 mile is allowed (Research)
         i = int(cap.argmax())
         picks.append(i); gains.append(float(cap[i]))
         tot = tot + uc[:, i]
@@ -360,8 +360,9 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
                     own = float(by_store[(parent == op) & ~warehouse].sum())
                     wh = float(by_store[(parent == op) & warehouse].sum())
                     cn[op]["own"].append(own / cap)
-                    cn[op]["comp"].append(1 - (own + wh) / cap)  # other operators; own clubs shown apart
-                    cn[op]["others_usd"].append(cap - own - wh)
+                    # other operators' existing stores; own clubs and the other proposed sites shown apart (Research)
+                    cn[op]["comp"].append(1 - (own + wh + prop) / cap)
+                    cn[op]["others_usd"].append(cap - own - wh - prop)
                     cn[op]["warehouse"].append(wh / cap)
                 # sensitivity: a supercenter-size store (weight 2.0) for Walmart Inc.
                 us2 = SUPER_W * ds ** -beta
@@ -388,15 +389,11 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
     assert list(m.sort_values("spend_mid_b15", ascending=False)["rank"]) == sorted(m["rank"]), "rank != spending order"
     m["pop_served"] = m["rank"].map(ss.set_index("rank")["pop_served"]).astype(int)
 
-    # Tiers (rule from the research lane): the ranges overlap, so a strict 1-10 order overstates precision.
-    # Walk the sites in market order; a site joins the current tier while the high end of its range reaches
-    # the tier leader's midpoint, otherwise it leads a new tier.
-    m["tier"], tier, lead_mid = 0, 0, None
-    for i in m.sort_values("rank").index:
-        if lead_mid is None or m.loc[i, "spend_hi"] < lead_mid:
-            tier += 1
-            lead_mid = (m.loc[i, "spend_lo"] + m.loc[i, "spend_hi"]) / 2
-        m.loc[i, "tier"] = tier
+    # Tiers (Research): the spending ranges overlap across the set, so spending can't separate the sites.
+    # Tiers group them by stability instead: how many of the robustness runs pick each site.
+    m["runs_selected"] = m["rank"].map(ss.set_index("rank")["runs_selected"]).astype(int)
+    levels = sorted(m["runs_selected"].unique(), reverse=True)
+    m["tier"] = m["runs_selected"].map({v: i for i, v in enumerate(levels, 1)}).astype(int)
     region_fah = (float((dem["fah_lo"]).sum()), float(dem["fah_hi"].sum()))
     county_hh = inc[inc["sumlev"] == "0500000"][["GEOID", "hh_inc", "hh_b11001"]]
     summary = {
@@ -424,8 +421,9 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
                                  "membership warehouse clubs excluded from own-store transfer; closed model"),
         "spend_term": "spending captured",
         "spend_definition": "the part of area residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)",
-        "tier_rule": ("in rank order, a site joins the current tier while the high end of its spending range "
-                      "reaches the tier leader's midpoint; otherwise it leads a new tier"),
+        "tier_rule": ("tiers group the sites by how many of the robustness runs (decay 1.5/2.0 x low, mid and "
+                      "high spending) pick them, within 0.5 mi; spending ranges overlap, so spending doesn't separate them"),
+        "total_captured": [round(float(m["spend_lo"].sum())), round(float(m["spend_hi"].sum()))],
         "sites": [],
     }
     for r in m.sort_values("rank").itertuples():
@@ -447,7 +445,7 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
             "share_b15": dict(r.share_b15), "share_b2": dict(r.share_b2),
             "shift_usd": {p: [round(min(r.shift_lo_b15[p], r.shift_lo_b2[p])),
                               round(max(r.shift_hi_b15[p], r.shift_hi_b2[p]))] for p in parents},
-            "tier": int(r.tier),
+            "tier": int(r.tier), "runs_selected": int(r.runs_selected),
             "cannibalization": {op: {k: ([round(v[0]), round(v[1])] if k == "others_usd" else
                                          [round(v[0], 4), round(v[1], 4)]) for k, v in d.items()}
                                 for op, d in r.cannibalization.items()},

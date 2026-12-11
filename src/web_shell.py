@@ -264,9 +264,10 @@ def panel_html(*, kpis: str, intro: str, legend: str, switch: bool, market_items
     # one ranking (Max): the sites by spending captured; community reach is a line on each card, not a lens
     market = (f'<p class="foot rowkey">Each row: spending captured a year &middot; share from its own stores if '
               f'Walmart Inc. ran the site &middot; growth &middot; land nearby. All estimates.</p>'
-              f'<ol class="sites mkt">{market_items}</ol><p class="foot">Sites in the same tier can\'t '
-              'be told apart: their estimate ranges overlap. A site joins a tier while the top of its range '
-              'reaches the tier leader\'s midpoint. All figures are directional estimates.</p>')
+              f'<ol class="sites mkt">{market_items}</ol><p class="foot">The spending ranges overlap, so the '
+              'sites can\'t be told apart by spending. Tiers group them by how many versions of the model '
+              '(two distance-decay values, three spending levels) pick them. All figures are directional '
+              'estimates.</p>')
     return f"""
     <div id="mapwrap" data-lens="market">
       <div id="view3d" aria-label="3D view of the same map"></div>

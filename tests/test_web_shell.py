@@ -43,7 +43,7 @@ def test_panel_lists_every_site_in_rank_order():
     ranks = [int(x) for x in re.findall(r'<li[^>]*><button type="button" data-rank="(\d+)"', lst)]
     assert ranks == list(range(1, len(SITES) + 1))
     total = json.loads((ROOT / "outputs" / "summary.json").read_text())["site_selection"]["top10_pop_served"]
-    assert f"together the {len(SITES)} sites would bring {total:,} residents" in PAGE
+    assert f"Together the {len(SITES)} sites would bring {total:,} residents" in PAGE
 
 
 def test_every_tract_can_open_the_shared_card():

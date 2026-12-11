@@ -81,7 +81,9 @@ def test_page_layer_markers_and_wording():
 def test_site_cards_name_the_nearby_project():
     sites = json.loads(re.search(r"SITES = (\[.*?\]), HAS3D", PAGE).group(1).replace("<\\/", "</"))
     noted = {s["rank"] for s in sites if "pipe-note" in s["card"]}
-    assert noted == {5, 1}
+    dropped = PP["sensitivity"]["business"]["dropped"]
+    assert noted == {5, 1} | set(dropped)  # nearby projects, plus the site replaced in the sensitivity run
+    assert {s["rank"] for s in sites if "Replaced if approved projects open" in s["card"]} == set(dropped)
 
 
 def test_readme_section_and_unplaced_project():

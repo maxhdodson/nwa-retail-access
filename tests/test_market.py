@@ -102,23 +102,29 @@ def test_market_numbers_quoted():
 
 
 def test_tiers_follow_the_rule_and_reach_the_page():
-    """Overlapping ranges are shown as tiers, not as a strict 1-10 order."""
-    order = sorted(MK["sites"], key=lambda s: s["rank"])
-    for t in {s["tier"] for s in order}:
-        members = [s for s in order if s["tier"] == t]
-        lead_mid = (members[0]["spend_lo"] + members[0]["spend_hi"]) / 2
-        assert all(s["spend_hi"] >= lead_mid for s in members), t  # every member reaches its leader's midpoint
-        nxt = [s for s in order if s["rank"] == members[-1]["rank"] + 1]
-        assert not nxt or nxt[0]["tier"] == t + 1 and nxt[0]["spend_hi"] < lead_mid  # the next site falls short
-    # tiers are contiguous in market order
-    tiers = [s["tier"] for s in sorted(MK["sites"], key=lambda s: s["rank"])]
-    assert tiers == sorted(tiers)
+    """Research: spending ranges overlap, so tiers group the sites by stability (robustness runs that pick them)."""
+    runs = {r["rank"]: r["runs_selected"] for r in S["site_selection"]["sites"]}
+    levels = sorted(set(runs.values()), reverse=True)
+    for s in MK["sites"]:
+        assert s["runs_selected"] == runs[s["rank"]] and s["tier"] == levels.index(s["runs_selected"]) + 1, s["rank"]
+    assert "robustness runs" in MK["tier_rule"]
     lst = re.search(r'<ol class="sites mkt">(.*?)</ol>', PAGE, re.S).group(1)
-    assert lst.count('class="tier"') == len(set(tiers))
-    assert "Sites in the same tier can't be told apart" in PAGE.replace("\\'", "'")
+    assert lst.count('class="tier"') == len(levels)
+    assert "can't be told apart by spending" in PAGE.replace("\\'", "'")
     assert "Tables 1203 and 1800" in PAGE
-    a = [s["rank"] for s in order if s["tier"] == 1]
+    a = [s["rank"] for s in MK["sites"] if s["tier"] == 1]
     assert "Tier A is " + ", ".join(f"#{x}" for x in a[:-1]) in README  # README names the current tiers
+    lo, hi = MK["total_captured"]
+    assert abs(lo - sum(s["spend_lo"] for s in MK["sites"])) <= 10 and abs(hi - sum(s["spend_hi"] for s in MK["sites"])) <= 10
+
+
+def test_picks_are_at_least_a_mile_apart():
+    """Research: picks at least 1 mile apart; a gap of exactly 1 mile is allowed (#3 and #4 sit exactly 1 mile apart)."""
+    import geopandas as gpd
+    cs = gpd.read_file(ROOT / "outputs" / "nwa_retail_access.gpkg", layer="candidate_sites").set_index("rank")
+    gaps = [cs.geometry[a].distance(cs.geometry[b]) / 5280 for a in cs.index for b in cs.index if a < b]
+    assert min(gaps) >= 1 - 1e-6
+    assert abs(cs.geometry[3].distance(cs.geometry[4]) / 5280 - 1) < 1e-6  # the boundary case is kept
 
 
 def test_cannibalization_closed_and_consistent():
@@ -129,9 +135,10 @@ def test_cannibalization_closed_and_consistent():
         for op, d in cn.items():
             for k in ("own", "comp", "warehouse", "others_usd"):
                 assert d[k][0] <= d[k][1], (op, k)
-            # own + other operators + own clubs = 1 in every scenario, so the ranges must bracket each other
-            assert d["comp"][0] >= 1 - d["own"][1] - d["warehouse"][1] - 1e-3
-            assert d["comp"][1] <= 1 - d["own"][0] - d["warehouse"][0] + 1e-3
+            # own + other operators + own clubs + other proposed sites = 1 in every scenario (ranges bracket)
+            p = s["from_proposed"]
+            assert d["comp"][0] >= 1 - d["own"][1] - d["warehouse"][1] - p[1] - 1e-3
+            assert d["comp"][1] <= 1 - d["own"][0] - d["warehouse"][0] - p[0] + 1e-3
             # dollars from other operators = comp share x captured spending (shares rounded to 4 places)
             assert s["spend_lo"] * (d["comp"][0] - 1e-4) <= d["others_usd"][0]
             assert d["others_usd"][1] <= s["spend_hi"] * (d["comp"][1] + 1e-4)
@@ -239,7 +246,7 @@ def test_tier_groups_in_the_market_list():
     """Max: sites grouped under a header per tier, A to D, each row tagged with its tier; letters stay in text."""
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
     heads = re.findall(r'<li class="tier" role="presentation" data-tier="(\d)"><b>Tier ([A-D])</b> &middot; (\d+) sites?'
-                       r'(?:<small class=tier-sub>Spending captured per site: within \$[\d.]+–[\d.]+M a year</small>)?</li>', lst)
+                       r'<small class=tier-sub>Picked in (?:all \d|\d of \d) model runs(?: &middot; spending captured per site within \$[\d.]+–[\d.]+M a year)?</small></li>', lst)
     assert [int(t) for t, _, _ in heads] == sorted({s["tier"] for s in MK["sites"]})
     for t, letter, n in heads:
         ms = [s for s in MK["sites"] if s["tier"] == int(t)]
