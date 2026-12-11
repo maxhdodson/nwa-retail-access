@@ -99,6 +99,7 @@ def main() -> Path:
     s = json.loads((ROOT / "outputs" / "summary.json").read_text())
     t, ss = s["tracts"], s["site_selection"]
     nc = s.get("network_comparison")
+    kpi_road = (f"; {nc['pop_beyond_cutoff_drive']:,} by road" if nc else "")
     drive_p = (f"<p>On real roads the gap is wider: driving distance is a median {nc['median_drive_to_straight_ratio']:.2f} "
                f"times the straight line, and the same USDA rules applied to driving distance flag "
                f"{nc['low_access_units_drive']} tracts instead of {t['low_access_units']}.</p>") if nc else ""
@@ -217,6 +218,9 @@ def main() -> Path:
               box-shadow:0 1px 4px rgba(0,0,0,.15)}}
       .title{{top:10px;left:10px;max-width:360px;padding:10px 14px}}
       .title summary{{list-style:none;cursor:pointer}} .title summary::-webkit-details-marker{{display:none}}
+      .kpis{{display:flex;gap:12px;margin:8px 0 2px}} .kpis div{{flex:1;min-width:0}}
+      .kpis b{{display:block;font-size:20px;line-height:1.1;color:#111827;letter-spacing:-.01em}}
+      .kpis span{{display:block;font-size:11.5px;line-height:1.3;color:#4b5563;margin-top:2px}}
       .title h1{{font-size:17px;margin:0;display:inline}} .title p{{margin:6px 0 0;color:#374151;font-size:13px}}
       .legend{{bottom:24px;left:10px;padding:9px 12px;font-size:12.5px}}
       .legend .sw{{display:inline-block;width:16px;height:11px;margin-right:6px;vertical-align:middle;border:1px solid #d1d5db;box-sizing:border-box}}
@@ -242,9 +246,14 @@ def main() -> Path:
     </style>
     <details class="panel title" open>
       <summary><h1>Grocery access in Northwest Arkansas</h1></summary>
-      <p><b>{t['low_access_units']} of {t['units']}</b> census tracts in Benton and Washington counties are low access
-         by the USDA test, and <b>{t['pop_beyond_cutoff']:,}</b> residents ({t['pop_beyond_cutoff_share']:.1%}) live
-         beyond its distance cutoff (1 mile in town, 10 miles in the country).</p>
+      <div class="kpis">
+        <div><b>{t['pop_beyond_cutoff']:,}</b><span>residents ({t['pop_beyond_cutoff_share']:.1%}) beyond the USDA
+          cutoff{kpi_road}</span></div>
+        <div><b>{t['low_access_units']} of {t['units']}</b><span>tracts low access</span></div>
+        <div><b>{ss['top10_pop_served']:,}</b><span>reachable by 10 new stores</span></div>
+      </div>
+      <p>Benton and Washington counties. The USDA cutoff is 1 mile in town, 10 miles in the country, measured in a
+         straight line from where people live.</p>
       <p>Orange pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>{link3d}
     </details>
     <button class="legend-btn" type="button">Legend</button>
