@@ -192,7 +192,7 @@ async function run3d(doc, scene) {
     },
     {
       title: 'Where a new store would help most',
-      body: top.length ? `${top.length} candidate sites, ranked. Each one lights up in turn, with arcs to the tracts it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''}` : 'Candidate sites appear here once the analysis has ranked them.',
+      body: top.length ? `${top.length} candidate sites, ranked. Each one lights up in turn, with arcs to the neighbourhoods it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''}` : 'Candidate sites appear here once the analysis has ranked them.',
       enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); candTour(); },
       dur: 3 + cands.length * 2.6,
     },
@@ -565,21 +565,24 @@ async function run3d(doc, scene) {
 
   function placeLabels(w, h) {
     const vp = cam.vp;
+    const lit = [];
+    for (const { e, c, i } of candEls) {
+      const on = S.cand[i];
+      const z = scene.groundZ(c.x, c.y) + 0.16 * on + 0.01;   // on top of a short hairline stem
+      const p = project(vp, c.x, c.y, z, w, h);
+      if (!p || on < 0.05) { e.style.opacity = 0; e.tabIndex = -1; e.style.pointerEvents = 'none'; continue; }
+      e.style.opacity = Math.min(1, on * 1.5); e.tabIndex = 0; e.style.pointerEvents = ''; lit.push(p);
+      e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
+    }
     for (const { e, c } of cityEls) {
       const z = scene.groundZ(c.x, c.y) + 0.01;
       const p = project(vp, c.x, c.y, z, w, h);
       if (!p || S.light < 0.3) { e.style.opacity = 0; continue; }
       e.style.opacity = Math.min(1, (S.light - 0.3) * 2) * (S.rise > 0.5 ? 0.75 : 1);
       const hw = (e._w || (e._w = e.offsetWidth)) / 2 + 6;   // keep the whole chip on screen
-      e.style.transform = `translate(${clamp(p[0], hw, w - hw).toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-140%)`;
-    }
-    for (const { e, c, i } of candEls) {
-      const on = S.cand[i];
-      const z = scene.groundZ(c.x, c.y) + 0.16 * on + 0.01;   // on top of a short hairline stem
-      const p = project(vp, c.x, c.y, z, w, h);
-      if (!p || on < 0.05) { e.style.opacity = 0; e.tabIndex = -1; e.style.pointerEvents = 'none'; continue; }
-      e.style.opacity = Math.min(1, on * 1.5); e.tabIndex = 0; e.style.pointerEvents = '';
-      e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
+      const x = clamp(p[0], hw, w - hw), y = p[1] - 15;           // chip centre (it sits 140% of its height above the point)
+      if (lit.some((q) => Math.abs(q[0] - x) < hw + 12 && Math.abs(q[1] - y) < 24)) { e.style.opacity = 0; continue; }   // a lit pin covers it: hide rather than clip
+      e.style.transform = `translate(${x.toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-140%)`;
     }
   }
 

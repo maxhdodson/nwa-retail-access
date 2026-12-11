@@ -9,7 +9,7 @@ Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA
 
 | Budget | Target | Measured | By |
 |---|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **209 KB** (214,368 B by gzip of the files after the S1-3D fixes; 215,456 B on the wire in puppeteer before them). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the pre-v2 files agreed within 0.6% |
+| First load, compressed, no basemap | ≤ 2.5 MB | **209 KB** (214,417 B by gzip of the files after the S1-3D fixes and the label-overlap fix; 215,456 B on the wire in puppeteer before them). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the pre-v2 files agreed within 0.6% |
 | Interactive, mid phone on 4G | < 3 s | **1.56 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.1–2.3 s** (pre-v2) | gis-3d |
 | Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.5 ms** median (1440×900, MSAA 4×), 1.0 ms at 2880×1800 | gis-3d |
 | Mid-phone frame rate | ≥ 30 fps | not measured on a phone. 0.6 ms/frame on the mobile tier on the desktop GPU; on a mid phone roughly 15–30 ms a frame before the governor lowers resolution | EST (needs a real phone with `?perf=1`) |
@@ -21,12 +21,12 @@ There is no third-party basemap at all, so the "excluding basemap tiles" excepti
 | File | Bytes | Loaded |
 |---|---|---|
 | `index.html` (inline CSS, boot script, 478 B blurred poster shown until the first frame) | 7,072 | first |
-| `app.js` (whole renderer and UI, esbuild-minified) | 27,476 | after first paint |
+| `app.js` (whole renderer and UI, esbuild-minified) | 27,525 | after first paint |
 | `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,048 | first |
 | `data/dem512.webp` (elevation, lossless) | 110,772 | first |
-| **First load total** | **214,368** | |
+| **First load total** | **214,417** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,256 | on idle, after the intro |
-| `preview.jpg` (social card, not loaded by the page) | 89,979 | never |
+| `preview.jpg` (social card, not loaded by the page) | 89,601 | never |
 
 Raw (uncompressed) sizes: `index.html` 19.6 KB, `app.js` 75.0 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 276 KB first load; GitHub Pages gzips them, giving the 214 KB above.
 
