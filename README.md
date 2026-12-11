@@ -4,9 +4,9 @@ A spatial analysis of how far people in Benton and Washington counties live from
 
 > **In short:** 154,627 people in Benton and Washington counties (27.6%) live farther from a full grocery store than the USDA cutoff, and 300,578 (53.6%) do when distance is measured along roads. The gap is not where people expect it: it sits in fast-growing suburban edges, not in poor or rural areas. Ten well-placed stores would bring 76,477 of those residents within a mile, and the need is sharpest in five Springdale tracts that are both low access and low income.
 >
-> [Interactive map](https://maxhdodson.github.io/nwa-retail-access/) · [3D view](https://maxhdodson.github.io/nwa-retail-access/3d/) · [Method](#method) · [Limits](#limits)
+> [Interactive map, 2D and 3D](https://maxhdodson.github.io/nwa-retail-access/) · [Open in 3D](https://maxhdodson.github.io/nwa-retail-access/?view=3d) · [Method](#method) · [Limits](#limits)
 
-**Interactive map:** [https://maxhdodson.github.io/nwa-retail-access/](https://maxhdodson.github.io/nwa-retail-access/) · **3D view:** [https://maxhdodson.github.io/nwa-retail-access/3d/](https://maxhdodson.github.io/nwa-retail-access/3d/) (source: [`docs/index.html`](docs/index.html), [`docs/3d/`](docs/3d/))
+**Interactive map:** [https://maxhdodson.github.io/nwa-retail-access/](https://maxhdodson.github.io/nwa-retail-access/), one page with a 2D | 3D switch on the map; [`?view=3d`](https://maxhdodson.github.io/nwa-retail-access/?view=3d) opens it in 3D, and the old `/3d/` address redirects there (source: [`docs/index.html`](docs/index.html), [`docs/3d/`](docs/3d/))
 
 ![Interactive map](docs/webmap-preview.jpg)
 
@@ -146,7 +146,7 @@ The pipeline runs the tests in `tests/` on every build. `test_reconciliation.py`
 - **Candidate sites:** they are ranked, their scores never increase, they don't double count people, and all of them fall inside the study area.
 - **Comparisons:** road distance is never shorter than the straight line, the straight-line vs. road low-access counts reconcile, and Huff shares are valid probabilities.
 
-`test_published_numbers.py` fails the build if the README, the web map or the 3D export quote a number that no longer matches `outputs/summary.json`. `test_web_truth_fields.py` checks that every tract's hover text and popup on the web map still state its distance, its USDA status, how many people live beyond the cutoff, and the vehicle flag with its margin-of-error status.
+`test_published_numbers.py` fails the build if the README, the web map or the 3D export quote a number that no longer matches `outputs/summary.json`. `test_web_truth_fields.py` checks that every tract's hover text and details card on the web map still state its distance, its USDA status, how many people live beyond the cutoff, and the vehicle flag with its margin-of-error status. `test_web_shell.py` checks the sites list and site cards shared by the 2D and 3D views against the analysis output, and that the 3D view loads only when someone switches to it.
 
 ## Outputs
 
@@ -171,7 +171,7 @@ python -m venv .venv
 .venv\Scripts\python build.py --refresh  # re-download everything, including fresh OSM stores and road network
 ```
 
-The 3D view ships already built (`docs/3d`). To rebuild it from the current analysis too, install the optional extras and Node.js 18+ (it runs mapshaper and esbuild through `npx`), then add `--3d`:
+The 3D view ships already built (`docs/3d`): a module that the web map loads into its map area on the first switch to 3D. To rebuild it from the current analysis too, install the optional extras and Node.js 18+ (it runs mapshaper and esbuild through `npx`), then add `--3d`:
 
 ```powershell
 .venv\Scripts\pip install -r scripts\3d\requirements-3d.txt
