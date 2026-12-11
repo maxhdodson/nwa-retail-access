@@ -366,6 +366,12 @@ JS = r"""
           .addTo(pipeLayer);
       });
       if (PIPE.length) __LC__.addOverlay(pipeLayer, 'Grocery pipeline (since 2024)');
+      // 3D draws the same points while the layer is on: [{id, lat, lon, kind, label}], kind approved|announced|land-only|opened
+      function pipe3d() {
+        if (h3 && h3.setPipeline) h3.setPipeline(map.hasLayer(pipeLayer) ? PIPE.map(function (x) {
+          return {id: x.id, lat: x.lat, lon: x.lon, kind: x.st, label: x.tip}; }) : []);
+      }
+      map.on('overlayadd overlayremove', function (e) { if (e.layer === pipeLayer) pipe3d(); });
       // candidate parcels: the selected site's shortlist, shown in the market lens only
       var parcelLayer = L.layerGroup().addTo(map), ppins = {}, pSite = null, actP = null;
       function prow(p) { return card.querySelector('.plist button[data-p="' + p + '"]'); }
@@ -469,7 +475,7 @@ JS = r"""
         });
         if (hiTract) { tracts.resetStyle(hiTract); hiTract = null; }
         if (sel && sel.type === 'tract') { hiTract = byGeoid[sel.geoid]; hiTract.setStyle(HI); }
-        if (sel && sel.type === 'pipe' && !map.hasLayer(pipeLayer)) pipeLayer.addTo(map);  // a linked project shows its layer
+        if (sel && sel.type === 'pipe' && !map.hasLayer(pipeLayer)) { pipeLayer.addTo(map); pipe3d(); }  // a linked project shows its layer
         Object.keys(pipeM).forEach(function (k) {
           var el = pipeM[k].getElement(); if (el) el.classList.toggle('sel', !!sel && sel.type === 'pipe' && sel.id === k);
         });
@@ -525,7 +531,7 @@ JS = r"""
       function select(s, o) {
         o = o || {};
         sel = valid(s); mark(); showDetail(); syncUrl();
-        if (h3 && !o.from3d) { if (sel && sel.type === 'pipe') h3.select(null); else if (sel && o.fly) h3.flyTo(sel, inset()); else h3.select(sel); }
+        if (h3 && !o.from3d) { if (sel && sel.type === 'pipe') h3.select(h3.setPipeline ? sel : null); else if (sel && o.fly) h3.flyTo(sel, inset()); else h3.select(sel); }
         if (sel && o.fly && view === '2d') fly2d(sel, o.instant);
       }
       scroller.querySelectorAll('.sites button').forEach(function (b) {
@@ -686,6 +692,7 @@ JS = r"""
                                         onStruggle: struggle, onSelect: function (s) { select(s, {from3d: true}); }});
                 v3.addEventListener('legendchange', legend3d);
                 if (h3.setLens) h3.setLens(lens, LENSRANK);
+                pipe3d();
                 if (typeof h3.startTour === 'function') tourBtn.hidden = false;
                 wrap.classList.toggle('mod-help', !h3.helpItems);  // the shell's "?" serves 3D when given helpItems
               } else { h3.resume(); if (h3.setView) h3.setView(here()); h3.select(sel); }
