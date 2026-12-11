@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import folium
+import numpy as np
 import geopandas as gpd
 import pandas as pd
 from branca.element import Element
@@ -39,6 +40,19 @@ CITIES = ["Bella Vista", "Bentonville", "Rogers", "Springdale", "Fayetteville", 
 FIGS = [("01_distance_to_grocery.png", "Distance to the nearest grocery store by tract"),
         ("02_low_access_no_vehicle.png", "Low-access, low-income and vehicle-flag tracts"),
         ("03_candidate_sites.png", "Top 10 candidate store sites")]
+
+
+GREYS = ["#F4F4F5", "#D4D4D8", "#A1A1AA", "#71717A", "#3F3F46"]  # community reach overlay (Design R1)
+
+
+def BINS_IDX(d: float) -> int:
+    return next((i for i, b in enumerate(BINS) if d <= b), len(BINS))
+
+
+def short_density(v: float) -> str:
+    """$ per sq mi a year, short: $480K, $2.1M."""
+    r = lambda x: float(f"{x:.2g}")
+    return f"${r(v / 1e6):g}M" if v >= 1e6 else f"${r(v / 1e3):g}K"
 
 
 def color_for(d: float) -> str:
@@ -80,6 +94,8 @@ def tract_tip(r) -> str:
     cut = "1 mi town" if r["urban"] else "10 mi rural"
     lines = [
         f"<b>{r['NAMELSAD']}, {r['county']} County</b>",
+        *([f"Residents' food-at-home spending {plain_money(r['fah_lo'], r['fah_hi'])} a year (estimate)"]
+          if "fah_lo" in r and r["fah_lo"] == r["fah_lo"] else []),
         f"{r['dist_mi']:.1f} mi to nearest grocery &middot; {status}",
         f"<span class='muted'>{int(r['pop']):,} residents &middot; median family income {money(r['med_fam'])}</span>",
     ]
@@ -117,9 +133,9 @@ def site_card(r) -> str:
 def reach_line(r) -> str:
     """Community reach, secondary (Max): one line per card, counted for this site alone."""
     n = int(r["pop_served"])
-    what = (f"also brings {n:,} residents who now live beyond the USDA grocery-access cutoff within it"
+    what = (f"would bring {n:,} residents now beyond the USDA cutoff to within it"
             f"{f', {int(r.nocar_hh):,} households without a car among them' if int(r['nocar_hh']) else ''}"
-            if n else "brings no one who lives beyond the USDA grocery-access cutoff today within it")
+            if n else "would bring no one now beyond the USDA cutoff to within it")
     return (f"<p class='reach'><b>Community reach:</b> {what}.</p>"
             "<p class='fine'><span class='only2d-ui'>The dashed ring is the 1-mile cutoff in town.</span>"
             "<span class='only3d-ui'>The solid navy circle is the 1-mile cutoff in town.</span></p>")
@@ -408,7 +424,7 @@ def pipeline_section(pp: dict, places: dict) -> str:
       <p><b>Counting the {len(sv['added'])} projects with planning approval as open stores</b>, the model keeps
          {bz['sites_kept']} of the {len(bz['top10_after'])} sites{
          '' if not bz['dropped'] else ' (' + ', '.join(f'#{d}' for d in bz['dropped']) + ' is replaced)'}.
-         Residents beyond the USDA cutoff go from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}.</p>"""
+         Residents beyond the USDA cutoff {f"stay at {sv['pop_beyond_after']:,}" if sv['pop_beyond_after'] == sv['pop_beyond_before'] else f"go from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}"}.</p>"""
     return f"""
       <h3>Where grocers are already building</h3>
       <p>Since 2024, {pp['store_projects_located']} new grocery store projects with a known location have been
@@ -469,10 +485,6 @@ def business_lead(s: dict) -> str:
          Tiers group the sites by how often the model picks them when its assumptions change: spending
          can't separate them, because their ranges overlap. Near the Tier A sites, a parcel screen shortlists
          commercially zoned land on busy roads.</p>
-      <p>Picking for spending captured favours fast-growing, higher-income areas. These {len(ms)} sites reach far
-         fewer residents who now live beyond the USDA cutoff than an access-first selection does
-         ({s['site_selection']['top10_pop_served']:,} against {s['access_first']['top10_pop_served']:,}); see
-         <a href="#community-reach">Community reach</a>.</p>
       <h3 id="market-potential">The {len(ms)} sites</h3>
       <table><thead><tr><th>Rank</th><th>Site</th><th>Tier</th><th>Spending captured
         (estimate)</th><th>Population growth reached</th><th>Land nearby</th></tr></thead><tbody>{rows}</tbody></table>
@@ -535,15 +547,13 @@ def market_parts(s: dict, sites) -> dict | None:
              f"<p>The {n} sites with the most <b>spending captured</b>: the part of area residents' food-at-home "
              "spending a Huff store-choice model assigns to a new store, a year (an estimate, not money a store would "
              "take in). Each is screened the way a retailer's site-selection team would: how fast its area is "
-             "growing, whose shoppers it would draw, and commercially zoned land on a busy road nearby. Each site "
-             f"is shown with all {n} built, so the figures add up. "
+             "growing, whose shoppers it would draw, and commercially zoned land on a busy road nearby. "
+             f"Figures assume all {n} are built, so they add up without double counting. "
              f"{rb['stable_sites']} of the {n} are picked in all {rb['n_runs']} versions of the model.</p>"
              + shortlist(mk, s.get("parcels")) +
-             f"<p class='muted'>Community reach, for context: picking for spending captured favours fast-growing, "
-             f"higher-income areas. Together the {n} sites would bring {s['site_selection']['top10_pop_served']:,} "
-             "residents who now live beyond the USDA grocery-access cutoff within it, against "
-             f"{s['access_first']['top10_pop_served']:,} for an access-first selection. Each site's card gives its own "
-             "count.</p>"
+             f"<p class='muted'>Community reach, for context: together the {n} sites would bring "
+             f"{s['site_selection']['top10_pop_served']:,} residents who now live beyond the USDA grocery-access "
+             "cutoff within it. Each site's card gives its own count.</p>"
              "<p class='muted'>Spending is residents' estimated food-at-home spending from BLS averages by income, "
              "not money a store would take in. This screens demand only; it says nothing about costs or whether a "
              "store would be profitable.</p>" + MARKET_SOURCES)
@@ -553,9 +563,9 @@ def market_parts(s: dict, sites) -> dict | None:
         ms = sorted((m for m in mk["sites"] if m["tier"] == tier), key=lambda m: m["rank"])
         if ms:
             k = ms[0]["runs_selected"]
-            runs = f"Picked in {'all ' + str(n_runs) if k == n_runs else f'{k} of {n_runs}'} model runs"
+            runs = f"Picked in {'all ' + str(n_runs) if k == n_runs else f'{k} of {n_runs}'} runs"
             span = short_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))
-            sub = runs + (f" &middot; spending captured per site within {span} a year" if len(ms) > 1 else "")
+            sub = runs + (f" &middot; {span} a year per site" if len(ms) > 1 else "")  # Design N13.5: one line
             # Max: each tier is a visual group (header + a subtle navy accent stepping lighter A -> D); the letter
             # stays in text, so color is never the only cue. Design N12.3: two set lines
             items += (f'<li class="tier" role="presentation" data-tier="{tier}"><b>{TIERS[tier]}</b> &middot; '
@@ -751,25 +761,39 @@ def main() -> Path:
                           'contributors').add_to(m)
     folium.map.CustomPane("labels", z_index=450, pointer_events=False).add_to(m)
 
+    # Base (Master, Design R1): residents' food-at-home spending per square mile, the market; 5 quantile classes
     tracts["geoid"] = tracts["GEOID"]
+    sqmi = tracts.to_crs("EPSG:3433").area / (5280 ** 2)
+    tracts["spend_sqmi"] = (tracts["fah_lo"] + tracts["fah_hi"]) / 2 / sqmi
+    cuts = list(tracts["spend_sqmi"].quantile([.2, .4, .6, .8]))
+    tracts["spend_cls"] = np.searchsorted(cuts, tracts["spend_sqmi"].values)
+    SPEND_LABELS = [f"Under {short_density(cuts[0])}"] + [f"{short_density(a)} to {short_density(b)}"
+                                                          for a, b in zip(cuts, cuts[1:])] + [f"{short_density(cuts[-1])} or more"]
     tract_layer = folium.GeoJson(
-        tracts[["geoid", "tip", "pop_html", "dist_mi", "low_access", "lila", "geometry"]],
-        name="Miles to nearest grocery (tracts)",
-        style_function=lambda f: {
-            "fillColor": color_for(f["properties"]["dist_mi"]), "fillOpacity": 0.8,
-            "color": NAVY if f["properties"]["low_access"] else "white",
-            "weight": 2.0 if f["properties"]["low_access"] else 0.5},
+        tracts[["geoid", "tip", "pop_html", "spend_cls", "geometry"]],
+        name="Food-at-home spending per sq mi (estimate)",
+        style_function=lambda f: {"fillColor": BLUES[f["properties"]["spend_cls"]], "fillOpacity": 0.8,
+                                  "color": "white", "weight": 0.5},
         highlight_function=lambda f: {"weight": 3, "color": BLUE},
         tooltip=folium.GeoJsonTooltip(fields=["tip"], labels=False, sticky=True),
     )
     tract_layer.add_to(m)
 
-    # Low access + low income: the same diagonal hatch as print map 2 (an SVG pattern, see #lila-hatch)
+    # Community reach, off by default: distance to a store in a grey ramp (never the spending blue), with the USDA
+    # low-access outlines and the low access + low income hatch in the same layer
+    reach = folium.FeatureGroup(name="Community reach: miles to nearest grocery store", show=False)
     folium.GeoJson(
-        tracts.loc[tracts["lila"], ["geometry"]], name="Low access + low income (hatch)", control=False,
-        interactive=False,
+        tracts[["dist_mi", "low_access", "geometry"]], interactive=False,
+        style_function=lambda f: {
+            "fillColor": GREYS[BINS_IDX(f["properties"]["dist_mi"])], "fillOpacity": 0.6,
+            "color": NAVY if f["properties"]["low_access"] else "white",
+            "weight": 2.0 if f["properties"]["low_access"] else 0.4},
+    ).add_to(reach)
+    folium.GeoJson(  # the same diagonal hatch as print map 2 (an SVG pattern, see #lila-hatch)
+        tracts.loc[tracts["lila"], ["geometry"]], interactive=False,
         style_function=lambda f: {"fillColor": "url(#lila-hatch)", "fillOpacity": 1, "stroke": False},
-    ).add_to(m)
+    ).add_to(reach)
+    reach.add_to(m)
 
     la = bgs[bgs["beyond"]].copy()
     la["tip"] = la.apply(lambda r: f"<b>{r['dist_mi']:.1f} mi to {store_name(r['near_store'])}</b><br>"
@@ -849,9 +873,13 @@ def main() -> Path:
                    f'alt="{alt}" loading="lazy"></a>' for n, alt in FIGS)
     osm_date = json.loads((RAW / "MANIFEST.json").read_text())["osm/overpass_grocery_nwa.json"]["downloaded"]
     how = how_built(s, osm_date, test_count())
-    legend = (f'<div class="ramp2d"><b>Miles to nearest grocery store</b>{legend_rows}</div><div class="extra3d"></div>'
-              f'<div class="only2d-ui" style="margin-top:5px"><span class="sw" style="background:#fff;border:2px solid {NAVY}"></span>Low-access tract (USDA)</div>'
-              f'<div class="only2d-ui"><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div>'
+    spend_rows = "".join(f'<div><span class="sw" style="background:{c}"></span>{l}</div>' for c, l in zip(BLUES, SPEND_LABELS))
+    grey_rows = "".join(f'<div><span class="sw" style="background:{c}"></span>{l}</div>' for c, l in zip(GREYS, LABELS))
+    legend = (f'<div class="ramp2d"><b>Food-at-home spending per sq mi, a year (estimate)</b>{spend_rows}</div><div class="extra3d"></div>'
+              f'<div class="only2d-ui reach-leg"><b>Miles to nearest grocery store (context)</b>'
+              '<span class="muted">Community reach layer, off by default: turn it on in the map\'s layers.</span>'
+              f'{grey_rows}<div><span class="sw" style="background:#fff;border:2px solid {NAVY}"></span>Low-access tract (USDA)</div>'
+              f'<div><span class="sw" style="border:2px solid {NAVY};background:repeating-linear-gradient(135deg,{LILA} 0 1.2px,#fff 1.2px 4.5px)"></span>Low access + low income</div></div>'
               '<div><span class="dot"></span>Grocery store (OSM)*</div>'
               '<div class="only2d-ui"><span class="pin"></span>Candidate site, 1-mile reach</div>'
               + ('<div class="pipe-leg"><b>Grocery pipeline, since 2024</b><span><i class="pdot s-approved"></i>'
@@ -993,7 +1021,7 @@ def main() -> Path:
          ({t['lila_units']} also low income, with {t['lila_pop']:,} residents). The {len(sites)} sites would bring {ss['top10_pop_served']:,} of those
          residents within the cutoff; a selection made for access instead would reach
          {s['access_first']['top10_pop_served']:,} (<a href="{REPO}#community-reach">README</a>). Turn on
-         <b>Block groups beyond the cutoff</b> in the map's layers to see where they live.</p>
+         <b>Community reach</b> or <b>Block groups beyond the cutoff</b> in the map's layers to see where they live.</p>
       {drive_p}
       {pipeline_section(s.get("pipeline"), {})}
       <h3>Print maps</h3>

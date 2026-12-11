@@ -28,6 +28,9 @@ def test_draw_shares_sum_to_one():
         for k in ("share_b15", "share_b2"):
             assert abs(sum(s[k].values()) - 1) < 1e-9, (s["rank"], k)
             assert all(v >= 0 for v in s[k].values())
+        # the draw from the other proposed sites is on the same basis as from_proposed (QA pass 72)
+        lo, hi = s["from_proposed"]
+        assert lo - 1e-4 <= s["share_b15"]["Other proposed sites"] <= hi + 1e-4, s["rank"]
 
 
 def test_spending_is_a_range_everywhere():
@@ -246,7 +249,7 @@ def test_tier_groups_in_the_market_list():
     """Max: sites grouped under a header per tier, A to D, each row tagged with its tier; letters stay in text."""
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
     heads = re.findall(r'<li class="tier" role="presentation" data-tier="(\d)"><b>Tier ([A-D])</b> &middot; (\d+) sites?'
-                       r'<small class=tier-sub>Picked in (?:all \d|\d of \d) model runs(?: &middot; spending captured per site within \$[\d.]+–[\d.]+M a year)?</small></li>', lst)
+                       r'<small class=tier-sub>Picked in (?:all \d|\d of \d) runs(?: &middot; \$[\d.]+–[\d.]+M a year per site)?</small></li>', lst)
     assert [int(t) for t, _, _ in heads] == sorted({s["tier"] for s in MK["sites"]})
     for t, letter, n in heads:
         ms = [s for s in MK["sites"] if s["tier"] == int(t)]

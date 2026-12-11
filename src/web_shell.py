@@ -347,6 +347,31 @@ JS = r"""
           .addTo(siteLayer);
       });
       __LC__.addOverlay(siteLayer, 'Top 10 candidate sites');
+      // Design M13.1: pins that would hide each other fan out to a free spot, with a leader line to the true point
+      var leaders = L.layerGroup().addTo(siteLayer), PIN_GAP = 28;
+      function layoutPins() {
+        leaders.clearLayers();
+        var placed = [];
+        function free(c) { return placed.every(function (o) { return c.distanceTo(o) >= PIN_GAP; }); }
+        SITES.slice().sort(function (a, b) { return a.rank - b.rank; }).forEach(function (s) {
+          var p = map.latLngToLayerPoint([s.lat, s.lon]), q = p;
+          for (var r = 30; r <= 120 && !free(q); r += 15) {
+            for (var k = 0; k < 16; k++) {
+              var a = k * Math.PI / 8 - Math.PI / 2, c = p.add(L.point(r * Math.cos(a), r * Math.sin(a)));
+              if (free(c)) { q = c; break; }
+            }
+          }
+          placed.push(q);
+          var ll = q === p ? L.latLng(s.lat, s.lon) : map.layerPointToLatLng(q);
+          pins[s.rank].setLatLng(ll);
+          if (q !== p) {
+            L.polyline([[s.lat, s.lon], ll], {color: '__NAVY__', weight: 1.5, interactive: false}).addTo(leaders);
+            L.circleMarker([s.lat, s.lon], {radius: 3, color: '#fff', weight: 1, fillColor: '__NAVY__', fillOpacity: 1,
+                                            interactive: false}).addTo(leaders);
+          }
+        });
+      }
+      map.on('zoomend', layoutPins);
       // grocery pipeline (src/pipeline.py): projects since 2024, a layer of its own; details open in the shared card
       var pipeLayer = L.layerGroup(), pipeM = {}, byPipe = {};
       PIPE.forEach(function (x) {
@@ -739,6 +764,7 @@ JS = r"""
       renderHelp(); layout(); map.invalidateSize();
       var i0 = inset();
       map.fitBounds(__BOUNDS__, {paddingTopLeft: [i0.left + 12, 56], paddingBottomRight: [12, i0.bottom + 12], animate: false});
+      layoutPins();
       var q = new URLSearchParams(location.search);
       want3d = HAS3D && (q.get('view') === '3d' || location.hash === '#3d');  // keep view=3d in the address while 3D loads
       setLens();  // drops an old ?lens= from the address

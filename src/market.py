@@ -328,9 +328,11 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
             after = u / tot[:, None]
             shift = before - after                       # bg x existing store
             shift_o = (uo / base[:, None] - uo / tot[:, None]).sum(axis=1)  # bg: from the other proposed sites
-            drawn = (hh[:, None] * shift).sum(axis=0)    # households, by store
+            # draw shares on the same basis as from_proposed and cannibalization (QA pass 72): spending, midpoint
+            fmid = (fah["lo"] + fah["hi"]) / 2
+            drawn = (fmid[:, None] * shift).sum(axis=0)  # spending, by store
             by_par = pd.Series(drawn).groupby(parent).sum()
-            d_o = float((hh * shift_o).sum())
+            d_o = float((fmid * shift_o).sum())
             share = (by_par / (drawn.sum() + d_o)).reindex(parents).fillna(0.0)
             share[PROPOSED] = d_o / (drawn.sum() + d_o)
             key = f"b{beta:g}".replace(".", "")

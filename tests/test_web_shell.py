@@ -30,8 +30,8 @@ def test_embedded_sites_match_analysis():
         assert f"{r['store_mi']:.1f} mi" in s["card"], s["rank"]
         # community reach is one secondary line, after the market section (Max)
         n = int(r["pop_served"])
-        line = (f"also brings {n:,} residents who now live beyond the USDA grocery-access cutoff within it" if n
-                else "brings no one who lives beyond the USDA grocery-access cutoff today within it")
+        line = (f"would bring {n:,} residents now beyond the USDA cutoff to within it" if n
+                else "would bring no one now beyond the USDA cutoff to within it")
         assert line in s["card"] and s["card"].index("Community reach:") > s["card"].index('<section class="mkt">'), s["rank"]
         assert not re.search(r"\{[a-z_]+\(|\{m\[", s["card"]), (s["rank"], "unfilled template")
 
@@ -43,7 +43,7 @@ def test_panel_lists_every_site_in_rank_order():
     ranks = [int(x) for x in re.findall(r'<li[^>]*><button type="button" data-rank="(\d+)"', lst)]
     assert ranks == list(range(1, len(SITES) + 1))
     total = json.loads((ROOT / "outputs" / "summary.json").read_text())["site_selection"]["top10_pop_served"]
-    assert f"Together the {len(SITES)} sites would bring {total:,} residents" in PAGE
+    assert f"together the {len(SITES)} sites would bring {total:,} residents" in PAGE.lower()
 
 
 def test_every_tract_can_open_the_shared_card():

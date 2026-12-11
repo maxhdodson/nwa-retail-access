@@ -106,7 +106,8 @@ def test_sensitivity_run_is_reported_and_consistent():
     sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
     assert "projects with planning approval as open stores" in sec and "approved projects" not in sec
     assert f"keeps {bz['sites_kept']} of the 10 sites" in sec
-    assert f"from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}" in sec
+    assert (f"stay at {sv['pop_beyond_after']:,}" if sv["pop_beyond_after"] == sv["pop_beyond_before"]
+            else f"from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}") in sec
     rd = README.split("**Sensitivity run:**")[1].split("\n")[0]
     assert f"keeps {bz['sites_kept']} of the 10 sites" in rd
 
