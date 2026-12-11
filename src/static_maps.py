@@ -38,7 +38,7 @@ HALO = [pe.withStroke(linewidth=2.6, foreground="white")]
 # names stay off store dots and each other.
 CITY_LABELS = {
     "Bella Vista": (0, 9000), "Bentonville": (-21000, 0), "Rogers": (16000, 3000),
-    "Springdale": (19000, 3000), "Fayetteville": (-24000, -2000),
+    "Springdale": (27000, 7500), "Fayetteville": (-24000, -2000),
     "Siloam Springs": (0, 6500), "Prairie Grove": (0, -6000), "Gentry": (0, 4000),
 }
 STORE_NOTE = "*Includes stores just outside the two counties, which count for distance."
@@ -116,16 +116,18 @@ def scalebar(ax, L):
 
 def furniture(fig, ax, L, note=""):
     scalebar(ax, L)
-    nx = fig.add_axes([0.905, 0.70, 0.05, 0.09])
-    nx.set_axis_off()
-    nx.annotate("", xy=(0.5, 0.95), xytext=(0.5, 0.3), xycoords="axes fraction",
-                arrowprops=dict(facecolor=INK, edgecolor=INK, width=3, headwidth=10, headlength=10))
-    nx.text(0.5, 0.08, "N", ha="center", va="center", fontsize=11, weight="bold", color=INK)
+    # North arrow beside the scale bar (grid north; convergence here is under 1 degree).
+    xmin, ymin, xmax, ymax = L["counties"].total_bounds
+    ax.annotate("", xy=(xmax + 10500, ymin + 3200), xytext=(xmax + 10500, ymin - 2600),
+                arrowprops=dict(facecolor=INK, edgecolor=INK, width=2.5, headwidth=8, headlength=8),
+                annotation_clip=False, zorder=20)
+    ax.annotate("N", (xmax + 10500, ymin - 4400), ha="center", va="top", fontsize=10, weight="bold",
+                color=INK, annotation_clip=False)
     # Locator inset: Arkansas with the study area filled.
     ins = fig.add_axes([0.68, 0.675, 0.16, 0.115])
     ins.set_axis_off()
     L["arkansas"].plot(ax=ins, facecolor="white", edgecolor="#9ca3af", linewidth=0.8)
-    L["counties"].plot(ax=ins, color="#253494", linewidth=0)
+    L["counties"].plot(ax=ins, color=SITE, linewidth=0)
     ins.set_title("Study area in Arkansas", fontsize=7.5, color=MUTED, loc="left", pad=2)
     src = ("Sources: U.S. Census Bureau ACS 2020-2024 5-year estimates and TIGER/Line 2024; 2020 Census centers of "
            f"population; store locations (c) OpenStreetMap contributors (ODbL), retrieved {L['osm_date']}.\n"
@@ -195,8 +197,10 @@ def map_low_access(L):
     t = L["tracts_access"].copy()
     fig, ax = base(L, "Low food access, low income and households without a car",
                    f"{s['low_access_units']} of {s['units']} tracts are low access, and {s['lila_units']} of them "
-                   f"are also low income. {s['veh_flag_units']} tracts have 100 or more households without\na vehicle "
-                   f"living more than half a mile from a store. All three tests follow USDA ERS definitions.")
+                   f"are also low income. {s['veh_flag_units']} tracts have an estimated 100+ households without a car\n"
+                   f"more than half a mile from a store; for {s['veh_flag_units_uncertain']} of them the survey margin of "
+                   f"error spans 100 ({s['veh_flag_units'] - s['veh_flag_units_uncertain']} clear, "
+                   f"{s['veh_flag_units_uncertain']} possible). USDA ERS definitions.")
     t[~t["low_access"]].plot(ax=ax, color=ACCESS_OK, edgecolor="white", linewidth=0.3, zorder=1)
     t[t["low_access"]].plot(ax=ax, color=LOW_ACCESS, edgecolor="white", linewidth=0.3, zorder=1)
     plt.rcParams["hatch.color"] = LILA_HATCH
@@ -244,7 +248,7 @@ def map_sites(L):
                    f"reach {ss['top10_pop_served']:,} residents who live beyond the USDA cutoff today.")
     bg[~bg["beyond"]].plot(ax=ax, color="#f4f4f4", edgecolor="white", linewidth=0.25, zorder=1)
     bg[bg["beyond"]].plot(ax=ax, color=LOW_ACCESS, edgecolor="white", linewidth=0.25, zorder=1)
-    context(ax, L, labels=False)
+    context(ax, L)
     stores(ax, L, size=6)
     sites.buffer(FT_PER_MI).boundary.plot(ax=ax, color=SITE, linewidth=0.9, linestyle="--", zorder=7)
     sites.plot(ax=ax, color=SITE, markersize=150, edgecolor="white", linewidth=1.0, zorder=10)

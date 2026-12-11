@@ -6,3 +6,8 @@ __pycache__/
 data/raw/tiger/*.zip
 data/raw/usda/
 data/processed/
+
+# Private working notes from helper sessions
+helpers/
+# 3D build cache
+scripts/3d/.cache/

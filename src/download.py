@@ -154,6 +154,9 @@ def osm(manifest: dict, force: bool) -> None:
         return
     print("OSM: querying Overpass (one request)")
     out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():  # keep the old snapshot, named by the date it was retrieved
+        old_date = manifest.get(rel, {}).get("downloaded", "undated")
+        out.replace(out.with_name(f"overpass_grocery_nwa_{old_date}.json"))
     for attempt in range(4):
         r = requests.post(OVERPASS, data={"data": OVERPASS_QUERY}, headers=UA, timeout=180)
         if r.status_code == 200:

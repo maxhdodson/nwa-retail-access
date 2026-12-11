@@ -1,0 +1,428 @@
+"""Pack everything the 3D showpiece needs into two tiny static files.
+
+    docs/3d/data/scene.bin.gz   geometry (SNORM16, delta coded) + attributes JSON
+    docs/3d/data/dem{512,1024}.webp   masked elevation grid, 1 m steps
+
+Usage:
+    python scripts/3d/build_scene.py --cache <dir> [--mapshaper <cmd>] [--real <lead export>]
+
+Without --real the tract values are PLACEHOLDERS computed here only so the
+renderer has realistic-looking input; the page shows a "prototype data"
+banner whenever meta.placeholder is true. With --real every value shown on
+the page comes from the GIS lead's export (see load_real()).
+
+Size tricks (see docs/3d/PERF.md):
+  * coordinates normalised to [-1, 1] and stored as int16, so the browser
+    uploads them to the GPU as SNORM16 with no parsing at all;
+  * Visvalingam simplification with shared topology (mapshaper), so tract
+    edges still meet exactly after simplification and quantisation;
+  * every coordinate stream is delta coded before gzip (small, repetitive
+    numbers compress far better than absolute positions);
+  * top faces are triangulated here, not in the browser (no earcut);
+  * the elevation grid is flattened outside the two counties (never seen)
+    and quantised to whole metres before lossless WebP.
+"""
+import argparse, gzip, io, json, math, pathlib, struct, subprocess, sys, tempfile
+import numpy as np
+import geopandas as gpd
+import shapely
+from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString, mapping, shape
+from PIL import Image
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+from common import LON0, LAT0, S, KX, KY, to_norm  # noqa: E402
+
+RAW = ROOT / "data" / "raw"
+OUT = ROOT / "docs" / "3d" / "data"
+Q = 32767  # int16 scale
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--cache", required=True)
+ap.add_argument("--mapshaper", default="npx mapshaper")
+ap.add_argument("--real", default=None, help="lead's web export (GeoJSON/JSON)")
+args = ap.parse_args()
+cache = pathlib.Path(args.cache)
+tmp = pathlib.Path(tempfile.mkdtemp(dir=cache))
+
+
+# ----------------------------------------------------------------- helpers
+def mapshaper(gdf, cmd, name):
+    """Run mapshaper on a GeoDataFrame, return the result as a GeoDataFrame."""
+    src, dst = tmp / f"{name}_in.json", tmp / f"{name}_out.json"
+    gdf.to_crs(4326).to_file(src, driver="GeoJSON")
+    full = f'{args.mapshaper} "{src}" {cmd} -o "{dst}" format=geojson precision=0.000001'
+    subprocess.run(full, shell=True, check=True, capture_output=True)
+    return gpd.read_file(dst).set_crs(4326, allow_override=True)
+
+
+def q(lon, lat):
+    x, y = to_norm(np.asarray(lon), np.asarray(lat))
+    return (np.clip(np.round(x * Q), -Q, Q).astype(np.int16),
+            np.clip(np.round(y * Q), -Q, Q).astype(np.int16))
+
+
+def ring_q(coords):
+    a = np.asarray(coords)[:, :2]
+    x, y = q(a[:, 0], a[:, 1])
+    pts = np.stack([x, y], 1)
+    keep = np.ones(len(pts), bool)
+    keep[1:] = np.any(pts[1:] != pts[:-1], axis=1)
+    pts = pts[keep]
+    if len(pts) > 1 and (pts[0] == pts[-1]).all():
+        pts = pts[:-1]
+    return pts
+
+
+def polys(geom):
+    if geom is None or geom.is_empty:
+        return []
+    if isinstance(geom, Polygon):
+        return [geom]
+    if isinstance(geom, MultiPolygon):
+        return list(geom.geoms)
+    return [g for g in getattr(geom, "geoms", []) if isinstance(g, (Polygon, MultiPolygon))]
+
+
+def lines(geom):
+    if geom is None or geom.is_empty:
+        return []
+    if isinstance(geom, LineString):
+        return [geom]
+    out = []
+    for g in getattr(geom, "geoms", []):
+        out += lines(g)
+    return out
+
+
+def triangulate(rings_q):
+    """Constrained Delaunay of a quantised polygon -> (verts int16 Nx2, idx)."""
+    shell, holes = rings_q[0], rings_q[1:]
+    poly = Polygon(shell.astype(float), [h.astype(float) for h in holes if len(h) >= 3])
+    if not poly.is_valid:
+        poly = shapely.make_valid(poly)
+    verts, index, idx = [], {}, []
+    for p in polys(poly):
+        tris = shapely.constrained_delaunay_triangles(p)
+        for t in tris.geoms:
+            c = np.asarray(t.exterior.coords)[:3]
+            if abs((c[1, 0] - c[0, 0]) * (c[2, 1] - c[0, 1]) - (c[2, 0] - c[0, 0]) * (c[1, 1] - c[0, 1])) < 0.5:
+                continue  # degenerate after quantisation
+            tri = []
+            for x, y in c:
+                k = (int(round(x)), int(round(y)))
+                if k not in index:
+                    index[k] = len(verts)
+                    verts.append(k)
+                tri.append(index[k])
+            # counter-clockwise (+z up)
+            (x0, y0), (x1, y1), (x2, y2) = (verts[i] for i in tri)
+            if (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0) < 0:
+                tri = [tri[0], tri[2], tri[1]]
+            idx += tri
+    return np.asarray(verts, np.int16).reshape(-1, 2), np.asarray(idx, np.uint32)
+
+
+def haversine_mi(lon1, lat1, lon2, lat2):
+    r = 3958.7613
+    p1, p2 = np.radians(lat1), np.radians(lat2)
+    dp, dl = p2 - p1, np.radians(lon2 - lon1)
+    a = np.sin(dp / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
+    return 2 * r * np.arcsin(np.sqrt(a))
+
+
+def dist_class(mi):
+    if mi is None or (isinstance(mi, float) and math.isnan(mi)):
+        return 0
+    return 1 if mi < 1 else 2 if mi < 2 else 3 if mi < 5 else 4 if mi < 10 else 5
+
+
+# ----------------------------------------------------------- tract values
+tr = gpd.read_file(RAW / "tiger" / "tl_2024_05_tract.zip")
+tr = tr[tr.COUNTYFP.isin(["007", "143"])].sort_values("GEOID").reset_index(drop=True)
+tr["county"] = tr.COUNTYFP.map({"007": "Benton", "143": "Washington"})
+
+
+def acs(table, col):
+    d = __import__("pandas").read_csv(RAW / "acs" / f"acs5_2024_{table}_nwa.csv", sep="|", dtype=str)
+    d = d[d.GEO_ID.str.startswith("1400000US")]
+    d["GEOID"] = d.GEO_ID.str[-11:]
+    return d.set_index("GEOID")[col]
+
+
+def placeholder_values():
+    """PLACEHOLDER ONLY. Rough numbers so the renderer can be designed.
+    Real values come from the lead's export (load_real)."""
+    import pandas as pd
+    pop = pd.to_numeric(acs("b01003", "B01003_E001"), errors="coerce")
+    nv = (pd.to_numeric(acs("b25044", "B25044_E003"), errors="coerce")
+          + pd.to_numeric(acs("b25044", "B25044_E010"), errors="coerce"))
+    inc = pd.to_numeric(acs("b19013", "B19013_E001"), errors="coerce")
+    inc = inc.where(inc > 0)
+    cp = pd.read_csv(RAW / "cenpop" / "CenPop2020_Mean_TR05.txt", dtype=str, encoding="utf-8-sig")
+    cp["GEOID"] = cp.STATEFP + cp.COUNTYFP + cp.TRACTCE
+    cp = cp.set_index("GEOID")
+    osm = json.loads((RAW / "osm" / "overpass_grocery_nwa.json").read_text(encoding="utf-8"))["elements"]
+    stores = []
+    for e in osm:
+        t = e.get("tags", {})
+        ok = t.get("shop") == "supermarket" or (t.get("shop") == "department_store" and t.get("brand:wikidata") == "Q483551")
+        if not ok:
+            continue
+        lat, lon = (e["lat"], e["lon"]) if "lat" in e else (e["center"]["lat"], e["center"]["lon"])
+        stores.append({"lon": lon, "lat": lat, "name": t.get("name", "Supermarket"),
+                       "type": "supercenter" if "Supercenter" in t.get("name", "") else "grocery",
+                       "city": t.get("addr:city", "")})
+    slon = np.array([s["lon"] for s in stores]); slat = np.array([s["lat"] for s in stores])
+    rows = []
+    for g in tr.GEOID:
+        lon, lat = float(cp.loc[g, "LONGITUDE"]), float(cp.loc[g, "LATITUDE"])
+        d = float(haversine_mi(lon, lat, slon, slat).min())
+        rows.append({"geoid": g, "cx": lon, "cy": lat, "pop": int(pop.get(g, 0)), "hh_noveh": int(nv.get(g, 0)),
+                     "med_hhinc": None if pd.isna(inc.get(g)) else int(inc.get(g)), "dist_mi": round(d, 2)})
+    v = pd.DataFrame(rows)
+    # placeholder height: no-vehicle households x miles (NOT the study's metric)
+    v["metric"] = v.hh_noveh * v.dist_mi
+    # placeholder candidates: the 5 highest-metric tracts' centroids (NOT results)
+    top = v.sort_values("metric", ascending=False).head(5).reset_index(drop=True)
+    cands = []
+    for i, r in top.iterrows():
+        dd = haversine_mi(r.cx, r.cy, v.cx.values, v.cy.values)
+        cands.append({"rank": i + 1, "lon": r.cx, "lat": r.cy, "area": f"Tract {tr.set_index('GEOID').loc[r.geoid, 'NAME']}",
+                      "score": None, "pop_served": None, "nearest_mi": None, "why": "Placeholder site (not a result).",
+                      "served_geoids": v.geoid[dd < 4].tolist()})
+    meta = {"placeholder": True,
+            "metric_label": "PLACEHOLDER: no-vehicle households × miles",
+            "metric_def": "Prototype value only. The study's own need measure replaces this.",
+            "distance_method": "PLACEHOLDER straight-line miles from the 2020 population-weighted tract centroid to the nearest OSM supermarket",
+            "sources": "U.S. Census Bureau TIGER/Line 2024, ACS 2020–2024 5-year, 2020 centers of population; stores © OpenStreetMap contributors (ODbL); elevation USGS 3DEP via AWS Terrain Tiles."}
+    return v, stores, cands, meta
+
+
+def load_real(path):
+    """The lead's web export. Expected keys agreed by message; adjust here."""
+    import pandas as pd
+    d = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    feats = d["tracts"]["features"] if "tracts" in d else d["features"]
+    v = pd.DataFrame([f["properties"] for f in feats])
+    v["geoid"] = v.geoid.astype(str)
+    v["metric"] = v[d.get("meta", {}).get("metric_field", "need")]
+    return v, d.get("stores", []), d.get("candidates", []), {**d.get("meta", {}), "placeholder": False}
+
+
+vals, stores, cands, meta = load_real(args.real) if args.real else placeholder_values()
+vals = vals.set_index("geoid").reindex(tr.GEOID).reset_index().rename(columns={"index": "geoid", "GEOID": "geoid"})
+
+# ------------------------------------------------------------- geometry
+simp = mapshaper(tr[["GEOID", "county", "geometry"]],
+                 "-simplify visvalingam weighted interval=50 keep-shapes", "tracts")
+simp = simp.set_index("GEOID").reindex(tr.GEOID).reset_index()
+counties = mapshaper(tr[["county", "geometry"]], "-simplify visvalingam weighted interval=50 keep-shapes -dissolve county", "counties")
+island = shapely.union_all(counties.geometry.values).buffer(0)
+
+# A constrained Delaunay triangulation adds no new vertices, so the top faces
+# index straight into the ring vertex stream: positions are stored once.
+tri_idx, ring_pos, ring_len, ring_id = [], [], [], []
+base = 0
+
+
+def ring_index(rings, start):
+    look, k = {}, start
+    for r in rings:
+        for x, y in r:
+            look.setdefault((int(x), int(y)), k)
+            k += 1
+    return look
+
+
+for i, g in enumerate(simp.geometry):
+    tid = i + 1
+    for p in polys(g):
+        rings = [ring_q(p.exterior.coords)] + [ring_q(h.coords) for h in p.interiors]
+        rings = [r for r in rings if len(r) >= 3]
+        if not rings:
+            continue
+        look = ring_index(rings, base)
+        v_, ix = triangulate(rings)
+        remap = np.array([look[(int(x), int(y))] for x, y in v_], np.uint32)
+        tri_idx.append(remap[ix])
+        for r in rings:
+            ring_pos.append(r); ring_len.append(len(r)); ring_id.append(tid)
+            base += len(r)
+
+tri_idx = np.concatenate(tri_idx)
+ring_pos = np.concatenate(ring_pos)
+print("tract verts", base, "tris", len(tri_idx) // 3, "ring pts", len(ring_pos))
+
+# island outline (for the diorama wall) and the Benton/Washington line
+isl_pos, isl_len = [], []
+for p in polys(island):
+    r = ring_q(p.exterior.coords)
+    isl_pos.append(r); isl_len.append(len(r))
+isl_pos = np.concatenate(isl_pos)
+bw = counties.geometry.iloc[0].boundary.intersection(counties.geometry.iloc[1].boundary)
+cl_pos, cl_len = [], []
+for ln in lines(shapely.line_merge(bw) if not bw.is_empty else bw):
+    r = ring_q(list(ln.coords))
+    cl_pos.append(r); cl_len.append(len(r))
+cl_pos = np.concatenate(cl_pos) if cl_pos else np.zeros((0, 2), np.int16)
+
+# roads: interstate/US divided (S1100) + US & state highways (S1200)
+rd = gpd.read_file(RAW / "tiger" / "tl_2024_05_prisecroads.zip")
+rd = rd[(rd.MTFCC == "S1100") | rd.RTTYP.isin(["U", "S"])]
+rd = gpd.clip(rd.to_crs(4269), gpd.GeoSeries([island], crs=4326).to_crs(4269).buffer(0.002))
+rd["cls"] = np.where(rd.MTFCC == "S1100", 1, 2)
+rd = mapshaper(rd[["cls", "geometry"]], "-dissolve cls -simplify visvalingam interval=60", "roads")
+road_pos, road_len, road_cls = [], [], []
+for c, g in zip(rd.cls, rd.geometry):
+    for ln in lines(shapely.line_merge(g) if g.geom_type == "MultiLineString" else g):
+        a = np.asarray(ln.coords)[:, :2]
+        x, y = q(a[:, 0], a[:, 1])
+        pts = np.stack([x, y], 1)
+        k = np.ones(len(pts), bool); k[1:] = np.any(pts[1:] != pts[:-1], 1)
+        pts = pts[k]
+        if len(pts) >= 2:
+            road_pos.append(pts); road_len.append(len(pts)); road_cls.append(int(c))
+road_pos = np.concatenate(road_pos)
+print("road pts", len(road_pos), "lines", len(road_len))
+
+# lakes over 0.5 km²
+wat = gpd.GeoDataFrame(pd_concat := __import__("pandas").concat(
+    [gpd.read_file(RAW / "tiger" / f"tl_2024_{c}_areawater.zip") for c in ("05007", "05143")]), crs=4269)
+wat = wat[wat.AWATER > 500_000]
+wat = mapshaper(wat[["geometry"]], "-dissolve -simplify visvalingam interval=90 keep-shapes", "water")
+lake_pos, lake_idx, lb = [], [], 0
+for g in wat.geometry:
+    for p in polys(g.intersection(island)):
+        rings = [ring_q(p.exterior.coords)] + [ring_q(h.coords) for h in p.interiors]
+        rings = [r for r in rings if len(r) >= 3]
+        if not rings:
+            continue
+        look = ring_index(rings, lb)
+        v_, ix = triangulate(rings)
+        remap = np.array([look[(int(x), int(y))] for x, y in v_], np.uint32)
+        lake_idx.append(remap[ix])
+        for r in rings:
+            lake_pos.append(r); lb += len(r)
+lake_pos = np.concatenate(lake_pos); lake_idx = np.concatenate(lake_idx)
+print("lake verts", len(lake_pos))
+
+# cities (labels drawn as HTML so no glyph tiles are needed)
+pl = gpd.read_file(RAW / "tiger" / "tl_2024_05_place.zip")
+cities = []
+for n in ["Bentonville", "Rogers", "Springdale", "Fayetteville", "Siloam Springs", "Lowell"]:
+    r = pl[(pl.NAME == n) & (pl.LSAD == "25")].iloc[0]
+    x, y = to_norm(float(r.INTPTLON), float(r.INTPTLAT))
+    cities.append({"name": n, "x": round(x, 4), "y": round(y, 4)})
+
+# --------------------------------------------------------------- terrain
+grids = {n: np.load(cache / f"dem_grid_{n}.npy") for n in (512, 1024)}
+emin = math.floor(min(float(g.min()) for g in grids.values()))
+ids1024 = None
+from rasterio import features as rfeatures
+from rasterio.transform import from_bounds
+
+
+def raster_ids(n):
+    tf = from_bounds(-1, -1, 1, 1, n, n)
+    shapes = []
+    for i, g in enumerate(simp.geometry):
+        x, y = to_norm(0, 0)
+        shapes.append((shapely.transform(g, lambda c: np.stack(to_norm(c[:, 0], c[:, 1]), 1)), i + 1))
+    return rfeatures.rasterize(shapes, out_shape=(n, n), transform=tf, fill=0, dtype="uint8")
+
+
+tract_elev = {}
+for n, g in grids.items():
+    ids = raster_ids(n)
+    if n == 1024:
+        ids1024 = ids
+    inside = ids > 0
+    # dilate the mask a few px so edge walls sample true heights
+    m = inside.copy()
+    for _ in range(4):
+        m = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+    qv = np.clip(np.round(g - emin), 0, 65535).astype(np.uint16)
+    qv[~m] = int(np.median(qv[inside]))  # invisible outside: flat = compresses to ~nothing
+    rgb = np.zeros((n, n, 3), np.uint8)
+    rgb[..., 0] = qv >> 8
+    rgb[..., 1] = qv & 255
+    p = OUT / f"dem{n}.webp"
+    Image.fromarray(rgb, "RGB").save(p, "WEBP", lossless=True, method=6, quality=100)
+    print(p.name, p.stat().st_size, "bytes")
+
+for i in range(len(tr)):
+    sel = grids[1024][ids1024 == i + 1]
+    tract_elev[i + 1] = (float(sel.max()) if sel.size else emin, float(sel.mean()) if sel.size else emin)
+
+# ------------------------------------------------------------ attributes
+mx = float(np.nanmax(vals.metric.values)) or 1.0
+tracts = []
+for i, r in vals.iterrows():
+    cx, cy = to_norm(float(r.cx), float(r.cy))
+    d = None if r.dist_mi is None or (isinstance(r.dist_mi, float) and math.isnan(r.dist_mi)) else float(r.dist_mi)
+    tracts.append({
+        "id": i + 1, "geoid": r.geoid, "name": str(tr.NAME[i]), "county": tr.county[i],
+        "pop": None if r["pop"] is None else int(r["pop"]),
+        "hh_noveh": None if r.hh_noveh is None else int(r.hh_noveh),
+        "med_hhinc": None if r.med_hhinc is None or (isinstance(r.med_hhinc, float) and math.isnan(r.med_hhinc)) else int(r.med_hhinc),
+        "dist_mi": d, "cls": dist_class(d),
+        "metric": None if r.metric is None or math.isnan(float(r.metric)) else round(float(r.metric), 2),
+        "h": 0 if r.metric is None or math.isnan(float(r.metric)) else round(float(r.metric) / mx, 4),
+        "cx": round(cx, 4), "cy": round(cy, 4),
+        "emax": round(tract_elev[i + 1][0] - emin, 1), "emean": round(tract_elev[i + 1][1] - emin, 1),
+        **{k: r[k] for k in ("urban", "low_income", "low_access") if k in r and r[k] is not None},
+    })
+
+for s in stores:
+    s["x"], s["y"] = [round(float(v), 4) for v in to_norm(s["lon"], s["lat"])]
+for c in cands:
+    c["x"], c["y"] = [round(float(v), 4) for v in to_norm(c["lon"], c["lat"])]
+    gi = {t["geoid"]: t["id"] for t in tracts}
+    c["served"] = [gi[g] for g in c.get("served_geoids", []) if g in gi]
+
+doc = {
+    "meta": {**meta, "frame": {"lon0": LON0, "lat0": LAT0, "half_side_m": S, "kx": KX, "ky": KY},
+             "emin": emin, "metric_max": mx},
+    "tracts": tracts, "stores": stores, "candidates": cands, "cities": cities,
+}
+
+
+# ------------------------------------------------------------ binary pack
+def delta(a):
+    """Delta code an (N,2) int16 stream per channel, wrapping like Int16Array."""
+    a = a.astype(np.int32)
+    d = np.diff(a, axis=0, prepend=np.zeros((1, 2), np.int32))
+    return ((d + 32768) % 65536 - 32768).astype(np.int16)
+
+
+def idx_delta(a):
+    """Triangle indices as int16 deltas (neighbouring triangles share vertices)."""
+    a = a.astype(np.int64)
+    d = np.diff(a, prepend=0)
+    assert np.abs(d).max() < 32768
+    return d.astype(np.int16)
+
+
+bufs = [
+    ("tri_idx", idx_delta(tri_idx), "i16d1"),
+    ("ring_pos", delta(ring_pos), "i16d"), ("ring_len", np.asarray(ring_len, np.uint16), "u16"), ("ring_id", np.asarray(ring_id, np.uint8), "u8"),
+    ("isl_pos", delta(isl_pos), "i16d"), ("isl_len", np.asarray(isl_len, np.uint16), "u16"),
+    ("cl_pos", delta(cl_pos), "i16d"), ("cl_len", np.asarray(cl_len, np.uint16), "u16"),
+    ("road_pos", delta(road_pos), "i16d"), ("road_len", np.asarray(road_len, np.uint16), "u16"), ("road_cls", np.asarray(road_cls, np.uint8), "u8"),
+    ("lake_pos", delta(lake_pos), "i16d"), ("lake_idx", idx_delta(lake_idx), "i16d1"),
+]
+blob, table = bytearray(), {}
+for name, arr, kind in bufs:
+    while len(blob) % 4:
+        blob.append(0)
+    table[name] = [kind, len(blob), int(arr.size)]
+    blob += np.ascontiguousarray(arr).astype(arr.dtype.newbyteorder("<")).tobytes()
+doc["buffers"] = table
+js = json.dumps(doc, separators=(",", ":"), ensure_ascii=False, default=lambda o: o.item() if hasattr(o, "item") else str(o)).encode()
+pad = (-(8 + len(js))) % 4
+raw = b"NWA3" + struct.pack("<I", len(js)) + js + b" " * pad + bytes(blob)
+gz = gzip.compress(raw, 9, mtime=0)
+(OUT / "scene.bin.gz").write_bytes(gz)
+print("scene raw", len(raw), "json", len(js), "geom", len(blob), "gz", len(gz))

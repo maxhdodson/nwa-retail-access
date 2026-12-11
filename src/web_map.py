@@ -168,6 +168,8 @@ def main() -> Path:
     rows = "".join(f"<tr><td>{r['rank']}</td><td>{html.escape(r['place'])}</td><td>{int(r['pop_served']):,}</td>"
                    f"<td>{int(r['nocar_hh']):,}</td><td>{int(r['pov_pop']):,}</td><td>{r['store_mi']:.1f}</td></tr>"
                    for _, r in sites.iterrows())
+    link3d = ('\n      <p><a href="3d/">See the same data in 3D &rarr;</a></p>'
+              if (DOCS / "3d" / "index.html").exists() else "")
     figs = "".join(f'<a href="img/{n.replace(".png", ".jpg")}"><img src="img/{n.replace(".png", ".jpg")}" '
                    f'alt="{alt}" loading="lazy"></a>' for n, alt in FIGS)
     page = f"""
@@ -214,7 +216,7 @@ def main() -> Path:
       <p><b>{t['low_access_units']} of {t['units']}</b> census tracts in Benton and Washington counties are low access
          by the USDA test, and <b>{t['pop_beyond_cutoff']:,}</b> residents ({t['pop_beyond_cutoff_share']:.0%}) live
          beyond its distance cutoff (1 mile in town, 10 miles in the country).</p>
-      <p>Orange pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>
+      <p>Orange pins are the 10 best spots for a new store. Hover or tap any area or pin for details.</p>{link3d}
     </details>
     <button class="legend-btn" type="button">Legend</button>
     <div class="panel legend">
@@ -237,6 +239,8 @@ def main() -> Path:
       <h3>Top 10 candidate sites for a new store</h3>
       <table><thead><tr><th>Rank</th><th>Area</th><th>New residents reached</th><th>No-car households</th>
         <th>Below poverty</th><th>Nearest store today (mi)</th></tr></thead><tbody>{rows}</tbody></table>
+      <p>Together the ten sites would bring <b>{ss['top10_pop_served']:,}</b> residents who now live beyond the
+         cutoff within a mile of a store, including {ss['top10_nocar_hh']:,} households without a car.</p>
       <p class="src">Each site counts only people that a higher-ranked site doesn't already reach. Ranks follow need:
          a resident counts 1, a resident below poverty 1 more, a household without a car 2 more. Population-only
          scoring picks the same {ss['same_sites_if_population_only_weights']} locations.</p>

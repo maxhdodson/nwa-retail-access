@@ -18,7 +18,7 @@ Northwest Arkansas is one of the fastest-growing regions in the country, and it 
 ## Key findings
 
 **1. About 1 in 4 residents lives beyond the USDA distance cutoff.**
-The pipeline found 81 full grocery stores in OpenStreetMap: 70 inside the two counties and 11 just across the line. Half of all residents live within 1.2 miles (straight line) of one. But **154,627 residents (28%)** live farther than the USDA cutoff: more than 1 mile from a store in urban tracts, more than 10 miles in rural ones. By the USDA test (at least 500 people, or a third of the tract, beyond the cutoff), **45 of the 111 census tracts are low access**: 26 in Benton County and 19 in Washington County.
+The pipeline found 81 full grocery stores in OpenStreetMap: 70 inside the two counties and 11 just across the line. Half of all residents live within 1.2 miles (straight line) of one. But **154,627 residents (27.6%)** live farther than the USDA cutoff: more than 1 mile from a store in urban tracts, more than 10 miles in rural ones. By the USDA test (at least 500 people, or a third of the tract, beyond the cutoff), **45 of 111 census tracts are low access**: 26 in Benton County and 19 in Washington County.
 
 **2. Low access in Northwest Arkansas mostly comes from growth.**
 All 45 low-access tracts are urban. No one in the two counties lives more than 10 miles from a store (the farthest block group is 9.7 miles away), so no rural tract fails. The low-access tracts cluster where the region has grown fastest: Springdale (11 tracts), Fayetteville (8), Rogers (7), Bella Vista (6) and Bentonville (4). Most are not poor neighborhoods. Their poverty rate (10.1%) is just under the two-county rate (10.7%), and slightly fewer of their households lack a car (3.1% vs. 3.4%).
