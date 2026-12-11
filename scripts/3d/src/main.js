@@ -656,7 +656,7 @@ export async function mount(container, opts = {}) {
     tip.style.transform = `translate(${x}px,${y}px)`;
   };
   const m1 = (v) => (v / 1e6).toFixed(1);
-  const tractTip = (t) => `<b>Tract ${t.name}</b>` + (t.fl != null ? `$${m1(t.fl)}–${m1(t.fh)} million a year of residents’ food-at-home spending (estimate)<br>` : '') + '<span class="muted">Click for details</span>';
+  const tractTip = (t) => `<b>Tract ${t.name}</b>` + (reach && t.dist_mi != null ? `${fmt.mi(t.dist_mi)} to the nearest grocery store<br>` : t.fl != null ? `$${m1(t.fl)}–${m1(t.fh)} million a year of residents’ food-at-home spending (estimate)<br>` : '') + '<span class="muted">Click for details</span>';
   const rect = () => canvas.getBoundingClientRect();
   // the point on the terrain under a screen position (ray march, refined), or on the plane z = zf
   function groundAt(cx, cy, zf) {
