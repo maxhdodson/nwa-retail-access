@@ -411,27 +411,57 @@ def test_count() -> int | None:
 def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
     """'How I built this': sources, process, tools. Every number comes from summary.json or the build."""
     t, ss, nc = s["tracts"], s["site_selection"], s.get("network_comparison")
+    mk, pc = s.get("market"), s.get("parcels")
+    PD, PUB = "public domain", "public record, no license stated"
+    pc_year = ""
+    if pc and (OUT / "candidate_parcels.csv").exists():
+        pc_year = int(pd.read_csv(OUT / "candidate_parcels.csv")["appraisal_year"].max())
     tests = (f"{n_tests} automated tests run on every build" if n_tests else "Automated tests run on every build")
     road = (f", and along the {nc['network_nodes']:,}-node OSM drive network (shortest path)" if nc else "")
     src = [
         ("American Community Survey 2020&ndash;2024, 5-year", "U.S. Census Bureau",
-         "https://www.census.gov/programs-surveys/acs", "population, poverty, income, households without a car, with margins of error"),
+         "https://www.census.gov/programs-surveys/acs", "population, poverty, income, households without a car, with "
+         "margins of error" + ("; households by income bracket for the market lens" if mk else ""), PD),
         ("TIGER/Line 2024 + 2020 urban areas", "U.S. Census Bureau",
          "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
-         f"{t['units']} tracts, {s['block_groups']['units']} block groups, places, roads, water; urban vs. rural"),
+         f"{t['units']} tracts, {s['block_groups']['units']} block groups, places, roads, water; urban vs. rural", PD),
         ("2020 Centers of Population", "U.S. Census Bureau",
          "https://www.census.gov/geographies/reference-files/time-series/geo/centers-population.html",
-         "where people live inside each tract and block group"),
+         "where people live inside each tract and block group", PD),
         (f"OpenStreetMap, snapshot {osm_date}", "OpenStreetMap contributors (Overpass API, OSMnx)",
-         "https://www.openstreetmap.org/copyright", f"{s['stores']['full_grocery_stores']} full grocery stores and the drive network"),
+         "https://www.openstreetmap.org/copyright", f"{s['stores']['full_grocery_stores']} full grocery stores and the drive network",
+         "ODbL"),
         ("Food Access Research Atlas definitions", "USDA Economic Research Service",
          "https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation",
-         "low-access, low-income and vehicle rules (definitions only; no USDA data is used)"),
+         "low-access, low-income and vehicle rules (definitions only; no USDA data is used)", PD),
         ("Terrain Tiles (USGS 3DEP in the U.S.)", "Mapzen / AWS Open Data",
-         "https://registry.opendata.aws/terrain-tiles/", "elevation for the 3D view"),
+         "https://registry.opendata.aws/terrain-tiles/", "elevation for the 3D view", "provider terms"),
     ]
-    src_rows = "".join(f'<li><a href="{u}">{n}</a> <span class="muted">&middot; {who}</span><br>{use}</li>'
-                       for n, who, u, use in src)
+    if mk:  # market lens (src/market.py)
+        src += [
+            ("Consumer Expenditure Survey 2025, Tables 1203 and 1800", "U.S. Bureau of Labor Statistics",
+             "https://www.bls.gov/cex/tables.htm", "food-at-home spending by income (high end of each range) and "
+             "the South-region mean (low end): residents' spending in the market lens", PD),
+            ("American Community Survey 2015&ndash;2019, 5-year, with the 2020&ndash;2010 tract relationship file",
+             "U.S. Census Bureau", "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+             "tract population before 2020, moved onto 2020 tracts: growth reached by each site", PD),
+            ("Population estimates, Vintage 2025 (counties)", "U.S. Census Bureau",
+             "https://www.census.gov/programs-surveys/popest.html", "county growth from April 2020 to July 2025", PD),
+        ]
+    if pc:  # candidate parcels (src/parcels.py)
+        src += [
+            (f"Statewide parcels (CAMP), appraisal year {pc_year}", "Arkansas GIS Office (GeoStor), from county assessors",
+             "https://gis.arkansas.gov/", "parcel size, property class and appraised land value; owner and address "
+             "fields are never requested", PUB),
+            ("Zoning maps, current", "Cities of Fayetteville, Rogers and Bentonville",
+             "https://maps.fayetteville-ar.gov/server/rest/services/Zoning/MapServer", "commercial districts for the "
+             "parcel screen (Springdale publishes none)", PUB),
+            ("HPMS 2025 annual average daily traffic", "Arkansas Department of Transportation",
+             "https://gis.ardot.gov/hosting/rest/services/Hosted/DBO_HPMS_2025/FeatureServer",
+             "vehicles a day on roads near each parcel", PUB),
+        ]
+    src_rows = "".join(f'<li><a href="{u}">{n}</a> <span class="muted">&middot; {who}</span><br>{use}'
+                       f' <span class="muted">&middot; {lic}</span></li>' for n, who, u, use, lic in src)
     steps = [
         ("Question", "Who in Benton and Washington counties lives far from a full grocery store, and where would "
                      "a new one reach the most underserved people?"),
@@ -442,6 +472,14 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
                        "low income and the vehicle flag, with survey margins of error."),
         ("Site selection", f"A need-weighted greedy maximal covering model over {ss['candidates_evaluated']:,} "
                            "grid points picks 10 sites; an uncalibrated Huff gravity model checks the top three."),
+        *([("Market lens", "The same sites re-ranked by residents' food-at-home spending within reach (BLS "
+                            "averages by income times ACS households, split across stores by an uncalibrated Huff "
+                            "model over drive distance), growth and whose shoppers they would draw. Every figure is "
+                            "a directional estimate.")] if mk else []),
+        *([("Parcel screen", "Around the market leaders: commercially zoned land of 2.5+ acres (alone or as an "
+                              "assemblage) within 500 ft of a 20,000-vehicle road, ranked by traffic band, then "
+                              "parcels to combine. Owner fields are never downloaded; appraised value is not a price.")]
+          if pc else []),
         ("Maps", "This Leaflet map (folium), three 300 dpi print maps (matplotlib) and a custom WebGL 3D view."),
         ("Checks", f"{tests}: populations reconcile exactly to ACS county totals, the USDA flags are recomputed "
                    "independently, and the headline numbers on this page and in the README must match the analysis output."),
@@ -452,8 +490,10 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
         <summary><h3>How I built this</h3></summary>
         <div class="how-grid">
           <div><h4>Data sources</h4><ul class="how-src">{src_rows}</ul>
-            <p class="src">Licenses: Census and USDA material is public domain; OSM data &copy; OpenStreetMap
-               contributors, ODbL; terrain tiles under their providers' terms; code MIT.</p></div>
+            <p class="src">Licenses: Census, BLS and USDA material is public domain; OSM data &copy; OpenStreetMap
+               contributors, ODbL; Arkansas GIS Office parcels, city zoning maps and ARDOT traffic counts are public
+               records with no license stated, used here only as a derived shortlist; terrain tiles under their
+               providers' terms; code MIT.</p></div>
           <div><h4>Process</h4><ol class="how-steps">{step_rows}</ol>
             <h4>Tools</h4><p>Python, GeoPandas, OSMnx, NetworkX, matplotlib, Leaflet via folium, WebGL, GitHub Pages.</p>
             <h4>Built with</h4><p>Built with AI coding agents (Claude Code). The analysis was re-derived from the

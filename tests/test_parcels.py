@@ -154,3 +154,19 @@ def test_lower_traffic_items_are_L_numbered():
     for _, r in df.iterrows():
         tag = ("L" if r["list"] == "lower_traffic" else "P") + str(r["pick"])
         assert f'<span class="pchip">{tag}</span>' in js[r["site"]]["card"]
+
+
+def test_how_i_built_this_lists_every_source():
+    """Every source the market lens and parcel screen use is listed with its publisher and license."""
+    how = PAGE[PAGE.index('id="how-i-built-this"'):]
+    how = how[:how.index("</details>")]
+    for name in ("Consumer Expenditure Survey 2025", "American Community Survey 2015&ndash;2019",
+                 "Population estimates, Vintage 2025", "Statewide parcels (CAMP)", "Zoning maps",
+                 "HPMS 2025 annual average daily traffic"):
+        assert name in how, name
+    for step in ("Market lens.", "Parcel screen."):
+        assert step in how, step
+    rows = re.findall(r"<li><a href=.*?</li>", how, re.S)
+    assert rows and all(row.count("&middot;") >= 2 for row in rows)  # publisher and license on every row
+    for name in ("Consumer Expenditure Survey 2025", "Vintage 2025 county population estimates", "HPMS 2025"):
+        assert name in README, name
