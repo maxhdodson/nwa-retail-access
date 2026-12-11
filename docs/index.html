@@ -490,7 +490,7 @@
       .legend{font-size:12.5px;color:var(--ink)}
       .legend .extra3d:empty,#mapwrap.is3d .legend .ramp2d,#mapwrap:not(.is3d) .legend .extra3d,
       #mapwrap:not(.is3d) .only3d-ui,#mapwrap.is3d .only2d-ui{display:none}
-      #mapwrap.is3d .help-btn,#mapwrap.is3d .help-pop{display:none}  /* the 3D module has its own ? chip */
+      #mapwrap.is3d.mod-help .help-btn,#mapwrap.is3d.mod-help .help-pop{display:none}  /* a module with its own ? chip */
       .rows3d{list-style:none;margin:0 0 4px;padding:0} .rows3d li{line-height:1.7}
       /* controls help: "?" above the zoom stack */
       .help-btn{position:absolute;right:16px;bottom:120px;z-index:645;width:32px;height:32px;padding:0;
@@ -856,6 +856,7 @@
                                         onStruggle: struggle, onSelect: function (s) { select(s, {from3d: true}); }});
                 v3.addEventListener('legendchange', legend3d);
                 if (typeof h3.startTour === 'function') tourBtn.hidden = false;
+                wrap.classList.toggle('mod-help', !h3.helpItems);  // the shell's "?" serves 3D when given helpItems
               } else { h3.resume(); if (h3.setView) h3.setView(here()); h3.select(sel); }
               legend3d();
               view = '3d'; wrap.classList.add('is3d');
@@ -889,7 +890,7 @@
           segBtns[1].addEventListener(ev, warm3d, {once: true});
         });
         tourBtn.addEventListener('click', function () {
-          if (h3 && h3.startTour) { if (sheetMq.matches) setDetent('peek'); h3.startTour(); }
+          if (h3 && h3.startTour) { if (sheetMq.matches) setDetent('peek'); h3.startTour(inset()); }
         });
       }
 
