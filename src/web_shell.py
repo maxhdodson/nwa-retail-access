@@ -414,7 +414,7 @@ JS = r"""
       window.addEventListener('resize', layout);
 
       // ---- 2D | 3D: the 3D module and its data load only on the first switch; a crossfade once 3D has drawn
-      var segBtns = segEl ? [].slice.call(segEl.querySelectorAll('button')) : [], modP = null, busy = false;
+      var segBtns = segEl ? [].slice.call(segEl.querySelectorAll('button')) : [], modP = null, busy = false, want3d = false;
       function load3d() { return modP || (modP = import('./3d/app.js')); }
       function warm3d() {  // on intent only, so plain 2D visits never download the 3D data
         load3d().catch(function () { modP = null; });
@@ -475,7 +475,7 @@ JS = r"""
             view = '2d'; checked('2d'); wrap.classList.remove('is3d');
             await wait(FADE); if (h3 && view === '2d') h3.pause();
           }
-        } finally { busy = false; syncUrl(); renderHelp(); layout(); }
+        } finally { busy = false; want3d = false; syncUrl(); renderHelp(); layout(); }
       }
       if (HAS3D) {
         segBtns.forEach(function (b, i) {
@@ -498,7 +498,7 @@ JS = r"""
       function syncUrl() {
         var q = new URLSearchParams(location.search);
         ['view', 'site', 'tract'].forEach(function (k) { q.delete(k); });
-        if (view === '3d' || wrap.classList.contains('loading3d')) q.set('view', '3d');
+        if (view === '3d' || want3d || wrap.classList.contains('loading3d')) q.set('view', '3d');
         if (sel) q.set(sel.type, sel.type === 'site' ? sel.rank : sel.geoid);
         var s = q.toString(), h = location.hash === '#3d' ? '' : location.hash;
         history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + h);
@@ -516,8 +516,9 @@ JS = r"""
       var i0 = inset();
       map.fitBounds(__BOUNDS__, {paddingTopLeft: [i0.left + 12, 56], paddingBottomRight: [12, i0.bottom + 12]});
       var q = new URLSearchParams(location.search);
+      want3d = HAS3D && (q.get('view') === '3d' || location.hash === '#3d');  // keep view=3d in the address while 3D loads
       if (q.get('site')) select({type: 'site', rank: +q.get('site')}, {fly: true, instant: true});
       else if (q.get('tract')) select({type: 'tract', geoid: q.get('tract')}, {fly: true, instant: true});
-      if (HAS3D && (q.get('view') === '3d' || location.hash === '#3d')) setView('3d', {intro: true});
+      if (want3d) setView('3d', {intro: true});
     });
     </script>"""
