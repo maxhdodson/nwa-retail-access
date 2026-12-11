@@ -488,7 +488,7 @@
       .site-icon.sel .site-pin{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--blue)}  /* 3 px blue ring */
       /* legend tab */
       .legend{font-size:12.5px;color:var(--ink)}
-      .legend .extra3d:empty,#mapwrap.is3d .legend .ramp2d,#mapwrap:not(.is3d) .legend .extra3d,
+      .legend .extra3d:empty,#mapwrap:not(.is3d) .legend .extra3d,  /* one distance ramp: 2D and 3D share its classes */
       #mapwrap:not(.is3d) .only3d-ui,#mapwrap.is3d .only2d-ui{display:none}
       #mapwrap.is3d.mod-help .help-btn,#mapwrap.is3d.mod-help .help-pop{display:none}  /* a module with its own ? chip */
       .rows3d{list-style:none;margin:0 0 4px;padding:0} .rows3d li{line-height:1.7}
