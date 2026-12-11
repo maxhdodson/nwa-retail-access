@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Far from the store · Grocery access in Northwest Arkansas in 3D</title>
 <meta name="description" content="An interactive 3D model of grocery store access across Benton and Washington counties, Arkansas, by census tract.">
+<!-- og:begin (written by scripts/3d/build_3d.py from outputs/summary.json) -->
+<meta property="og:title" content="Far from the store: grocery access in Northwest Arkansas, in 3D">
+<meta property="og:description" content="154,627 residents (27.6%) of Benton and Washington counties live beyond the USDA grocery-access cutoff. An interactive 3D model on real terrain.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- og:end -->
 <meta name="theme-color" content="#0d1117">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230d1117'/%3E%3Cpath d='M3 12h2V8H3zm4 0h2V4H7zm4 0h2V6h-2z' fill='%237aa7ff'/%3E%3C/svg%3E">
@@ -25,6 +30,8 @@ a{color:var(--accent)}
 .muted{color:var(--muted)}
 #app{position:fixed;inset:0}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#poster{position:absolute;inset:0;z-index:1;pointer-events:none;background:#0d1117 url(data:image/webp;base64,UklGRnoCAABXRUJQVlA4IG4CAACwDwCdASpgAD4APt1epEyopSMiLrosSRAbiWQAyjBfVr8KjPDuY0E4Q1hm0mNq+o1rCui5bOGL/atOtkC7zP+/sjiwUm5At/4jS+NB4Aw3Xfmm+4XgS6eoRU5i9D7GUjF00mfuCgLB/fhoRZhaNsBxgaB99I2RGT0bO3VuGG//a7m//uffAAD++dLQzzksUaOw0JrAx0AmhaveUgSpz3zcITNS8TqINGJK9RUEpdqg82f+Td+/ZDf3uIY2tkO81oIPnSi6DK/xVUreiE2fp377quRQHuEfhE/rbOur0zVcs2TPgL6RLuw7GnDKajlLlAbzFKBgQKxURZ0Ua7q2K/pGjh5nOX6zIJEFUEe8MAoG67bwTHSP4dvktlxXV7hEigSFwJo3YA9gQyboFqQdohKsat72Td2YUCMOtrc6GaMqR0vzQlSdD9C6D2BrT2G2cQZbvgoTHSxUBjUMgH5e8enAgxHkRFGJcHhYowsTaiWmIXIFMxFSj+QPbN05yX5hl7CNlIM7ZHJ0MTPBqTJz/OSvqncbAFhgDUowkCo6kAcMaIjRIboLsgvZOH4OoQ8dOBVmr5kzkCmLeZ1PGPJB4tew7twkbpXGuNXZfmtfGRpfuB585OFwn+tLBPECp2hFGAkiwn/EQW9B+IXfgbfer+dYQ0ZTpWH62HWrd73owKJR0YoKMQVVxMzhANebNOTPM0tt/5Ys+QYy0BjY0mDkWDrb0MzChQVo4eqv98tCXRsxDHzgg6BMDlVxsW0FxAVy6pEawSiNVkb1o2xRxI59xbaB1ndzjjA3LdOf1rm0u7hFQMDUWYPId3xsinztwYAA) center/contain no-repeat;filter:blur(14px) saturate(1.1);transform:scale(1.04);transition:opacity 1.4s ease}
+#poster.gone{opacity:0}
 #gl:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 .skiplink{position:absolute;left:8px;top:-60px;z-index:50;background:var(--surface);padding:8px 12px;border-radius:8px}
 .skiplink:focus{top:8px}
@@ -86,6 +93,7 @@ a{color:var(--accent)}
 #credit::-webkit-scrollbar{display:none}
 #credit a{color:#c3ccda}
 #credit .short{display:none}
+@media (max-width:1180px){#credit .long{display:none}#credit .short{display:inline}}
 /* tables dialog */
 dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;max-width:min(1000px,96vw);max-height:88vh;padding:0}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -110,6 +118,7 @@ body.is-flat #status{top:56px;bottom:auto;left:18px;transform:none;text-align:le
 body.is-flat #legend{right:18px;bottom:calc(18px + var(--cred))}
 @media (max-width:719px){
   :root{--cred:20px}
+  #struggle{top:auto!important;bottom:calc(var(--cred) + var(--storyh,150px) + 8px);left:8px!important;right:8px;transform:none!important;font-size:12.5px!important}
   #title.small{top:10px;left:10px}#title.small h1{font-size:17px}#title.small p{display:none}
   #tools{top:40px;left:0;right:0;padding:0 8px;justify-content:flex-start;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#tools::-webkit-scrollbar{display:none}#tools .btn{flex:none}
   #tools .btn{font-size:12px;padding:4px 8px}
@@ -129,7 +138,7 @@ body.is-flat #legend{right:18px;bottom:calc(18px + var(--cred))}
   #candcard{left:8px;right:8px;width:auto;bottom:calc(6px + var(--cred) + var(--storyh,150px));font-size:12.5px;padding:9px 12px}
   #candcard .muted{display:none}
   #credit{font-size:10px;text-align:left}
-  #credit .long{display:none}#credit .short{display:inline}
+  #credit .by{display:none}
   .btn{padding:6px 9px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -138,6 +147,7 @@ body.is-flat #legend{right:18px;bottom:calc(18px + var(--cred))}
 <body>
 <a class="skiplink" href="#opentables" onclick="document.getElementById('opentables').click();return false">Skip to data tables</a>
 <div id="app">
+  <div id="poster" aria-hidden="true"></div>
   <canvas id="gl" tabindex="0" aria-label="3D model of Benton and Washington counties. Census tracts are coloured by miles to the nearest grocery store and raised by need. Use arrow keys to orbit, W A S D to pan, plus and minus to zoom. The same data is in the data tables."></canvas>
   <div id="labels" aria-hidden="false"></div>
   <div id="flat" hidden></div>
@@ -172,7 +182,7 @@ body.is-flat #legend{right:18px;bottom:calc(18px + var(--cred))}
   <div id="struggle" class="panel" hidden role="alert" style="position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:31;padding:10px 12px;font-size:13.5px">
     This device is struggling with the 3D view. <button class="btn primary" id="struggle-2d" type="button">Switch to 2D map</button> <button class="btn" id="struggle-x" type="button">Keep 3D</button>
   </div>
-  <p id="credit"><span class="long">Stores © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Boundaries &amp; ACS 2020–24: U.S. Census Bureau TIGER/Line · Elevation: Terrain Tiles (Mapzen, AWS Open Data) from USGS 3DEP · <span id="stamp"></span>Map: Max Dodson</span><span class="short">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · U.S. Census · USGS 3DEP / Mapzen</span></p>
+  <p id="credit"><span class="long">Stores © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Boundaries &amp; ACS 2020–24: U.S. Census Bureau · Elevation: Mapzen Terrain Tiles / USGS 3DEP · <span id="stamp"></span>Map: Max Dodson</span><span class="short">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · U.S. Census · USGS 3DEP / Mapzen<span class="by"> · Max Dodson</span></span></p>
 </div>
 <dialog id="tables" aria-labelledby="tbltitle">
   <div class="dlg-head"><h2 id="tbltitle">The data behind the map</h2><button class="btn" id="closetables" type="button">Close</button></div>

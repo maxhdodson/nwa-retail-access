@@ -33,6 +33,29 @@ def run(cmd):
     subprocess.run(cmd, cwd=ROOT, check=True)
 
 
+def write_meta():
+    """Link-preview tags for docs/3d/index.html, from outputs/summary.json (no typed numbers).
+    og:url and an absolute og:image only when SITE_URL is set (relative og:image URLs don't render
+    on LinkedIn or Slack), matching docs/index.html."""
+    import json, os, re
+    t = json.loads((ROOT / "outputs" / "summary.json").read_text(encoding="utf-8"))["tracts"]
+    desc = (f"{t['pop_beyond_cutoff']:,} residents ({t['pop_beyond_cutoff_share']:.1%}) of Benton and Washington "
+            "counties live beyond the USDA grocery-access cutoff. An interactive 3D model on real terrain.")
+    tags = ['<meta property="og:title" content="Far from the store: grocery access in Northwest Arkansas, in 3D">',
+            f'<meta property="og:description" content="{desc}">',
+            '<meta name="twitter:card" content="summary_large_image">']
+    site = os.environ.get("SITE_URL", "").strip()
+    if site:
+        site = site.rstrip("/") + "/3d/"
+        tags += [f'<meta property="og:url" content="{site}">', f'<meta property="og:image" content="{site}preview.jpg">',
+                 '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">']
+    page = ROOT / "docs" / "3d" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    new = re.sub(r"(<!-- og:begin[^>]*-->\n).*?(<!-- og:end -->)", lambda m: m.group(1) + "\n".join(tags) + "\n" + m.group(2), html, flags=re.S)
+    page.write_text(new, encoding="utf-8", newline="\n")
+    print("og tags:", "absolute" if site else "relative-free (set SITE_URL for og:url/og:image)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--js-only", action="store_true")
@@ -48,6 +71,7 @@ def main():
         else:
             shim.write_text(f'#!/bin/sh\nexec "{npx()}" --yes {MAPSHAPER} "$@"\n'); shim.chmod(0o755)
         run([sys.executable, HERE / "build_scene.py", "--cache", CACHE, "--mapshaper", f'"{shim}"'])
+        write_meta()
     run([npx(), "--yes", ESBUILD, "scripts/3d/src/main.js", "--bundle", "--format=esm", "--minify",
          "--target=es2020", "--legal-comments=none", "--outfile=docs/3d/app.js"])
 

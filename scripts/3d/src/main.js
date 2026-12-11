@@ -91,6 +91,7 @@ function flatMode(doc, why) {
   $('#status').textContent = msg;
   $('#story').hidden = true;
   $('#loader').classList.add('done');
+  $('#poster') && $('#poster').remove();
   $('#title').classList.add('show', 'small');
   $('#tools').hidden = false;
   for (const id of ['#mode2d', '#extrude', '#motion', '#metric']) $(id).hidden = true;
@@ -146,7 +147,7 @@ async function run3d(doc, scene) {
   const getKey = (k) => (k.startsWith('cand') ? S.cand[+k.slice(4)] : S[k]);
   const setKey = (k, v) => {
     if (k.startsWith('cand')) S.cand[+k.slice(4)] = v; else S[k] = v;
-    if (k === 'rise' || k === 'exag' || k === 'sunAz' || k === 'sunAlt') scene.shadowDirty = true;
+    if (k === 'rise' || k === 'exag' || k === 'sunAz' || k === 'sunAlt' || k === 'focus') scene.shadowDirty = true;
   };
   let camAnim = null;
   const flyTo = (v, dur = 2.2) => {
@@ -213,6 +214,7 @@ async function run3d(doc, scene) {
   });
   function go(i) {
     step = clamp(i, 0, steps.length - 1); stepT0 = now;
+    tween('focus', 0, 0.6);
     const s = steps[step];
     $('#stepnum').textContent = `${step + 1} / ${steps.length}`;
     $('#steptitle').textContent = s.title;
@@ -249,6 +251,7 @@ async function run3d(doc, scene) {
     const c = cands[i];
     const card = $('#candcard');
     card.innerHTML = candTip(c); card.hidden = false;
+    if (c.served && c.served.length) { scene.setFocus(c.served); tween('focus', 1, 0.8); }
     if (fly) { playing = false; flyTo(candView(c, i), 1.8); }
   }
 
@@ -429,7 +432,7 @@ async function run3d(doc, scene) {
   function frame(ts) {
     raf = 0;
     now = ts / 1000;
-    const dt = Math.min(0.1, now - last); last = now;
+    const raw = now - last, dt = Math.min(0.1, raw); last = now;
     let busy = false;
     // tweens
     for (const [k, tw] of tweens) {
@@ -474,11 +477,12 @@ async function run3d(doc, scene) {
     // performance governor: keep ~60 fps by trading render resolution
     perf.frames++;
     const fdt = dt * 1000;
-    perf.ms = perf.ms * 0.9 + fdt * 0.1;
+    if (raw < 0.25) perf.ms = perf.ms * 0.9 + fdt * 0.1;
     if (now - perf.t0 >= 1) { perf.fps = perf.frames / (now - perf.t0); perf.frames = 0; perf.t0 = now; if (fpsEl) fpsEl.textContent = `${perf.fps.toFixed(0)} fps · ${perf.ms.toFixed(1)} ms · ${(scene.scale * 100).toFixed(0)}% res`; }
     // time-based governor: step resolution down after 0.5 s of slow frames,
     // back up after 3 s of fast ones; offer the 2D map if even 50% is too slow
-    if (busy && !params.has('fixedres') && dt > 0) {
+    // frames more than 250 ms apart are a throttled or background tab, not a slow GPU: don't count them
+    if (busy && !params.has('fixedres') && dt > 0 && raw < 0.25) {
       if (perf.ms > 24) { slow += dt; fast = 0; } else if (perf.ms < 17.5) { fast += dt; slow = 0; } else { slow = fast = 0; }
       if (slow > 0.5 && scene.scale > 0.5) { scene.scale = Math.max(0.5, scene.scale * 0.75); slow = 0; }
       else if (slow > 3 && scene.scale <= 0.5 && !offered) { offered = true; $('#struggle').hidden = false; }
@@ -527,6 +531,7 @@ async function run3d(doc, scene) {
 
   // ---------------- go
   $('#loader').classList.add('done');
+  requestAnimationFrame(() => requestAnimationFrame(() => { const p = $('#poster'); if (p) { p.classList.add('gone'); setTimeout(() => p.remove(), 1600); } }));   // first frame is on screen
   $('#story').hidden = !!intro;
   $('#skipintro').hidden = !intro;
   $('#skipintro').onclick = () => { $('#skipintro').hidden = true; $('#skip').click(); };

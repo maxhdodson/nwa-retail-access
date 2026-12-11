@@ -171,11 +171,11 @@ void main(){
 // --- tract prisms: walls + tops in one program ---
 const PRISM_VS = COMMON + `
 in vec2 aPos; in float aId; in float aSide; in vec2 aN; uniform mat4 uVP; uniform float uTop;
-out vec3 vW; out vec3 vN; flat out float vId; out float vK;
+out vec3 vW; out vec3 vN; flat out float vId; out float vK; out float vF;
 void main(){
   vec4 t = tractRow(aId);
   float r = riseOf(t);
-  vId = aId;
+  vId = aId; vF = 1.;
   if (t.x <= 0. || r <= 0.001) { gl_Position = vec4(2., 2., 2., 1.); return; }
   float zt = topZ(aId, aPos);
   float zb = groundZ(aPos) - 0.002;
@@ -186,7 +186,7 @@ void main(){
   gl_Position = uVP * vec4(vW, 1.);
 }`;
 const PRISM_FS = COMMON + SHADOW + LIGHT + `
-in vec3 vW; in vec3 vN; flat in float vId; in float vK; out vec4 o;
+in vec3 vW; in vec3 vN; flat in float vId; in float vK; in float vF; out vec4 o;
 uniform sampler2D uColors; uniform vec3 uEye; uniform float uHover, uSel, uTop;
 void main(){
 #ifdef PICK
@@ -195,6 +195,13 @@ void main(){
   vec4 tc = texelFetch(uColors, ivec2(int(vId + .5), 0), 0);
   // columns: alpha codes the flag style (1 firm, ~.67 uncertain = hatched, ~.33 not flagged = neutral)
   if (uTop < -.5 && tc.a > .5 && tc.a < .9 && fract(vW.z*110. + (vW.x + vW.y)*110.) < .45) discard;
+  // receding columns: ordered-dither screen door down to ~30% coverage (reads as translucent, no sorting needed)
+  if (vF < .995) {
+    ivec2 q = ivec2(gl_FragCoord.xy) & 3;
+    int bi = (q.x & 1)*8 + (q.y & 1)*4 + (q.x >> 1)*2 + (q.y >> 1);
+    const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+    if ((B[bi] + .5)/16. > mix(.3, 1., vF)) discard;
+  }
 #ifdef DEPTH
   o = vec4(0); return;
 #endif
@@ -208,6 +215,8 @@ void main(){
   if (uTop < -.5 && n.z > .5) col += vec3(.10);    // bright caps on columns
   float rim = pow(1. - max(dot(n, v), 0.), 3.) * .25;
   col += vec3(.75,.85,1.) * rim * uLight;
+  // while a candidate site is lit, columns it doesn't serve recede (slate, ~30% presence)
+  col = mix(mix(col, vec3(.62,.66,.74) * (.6 + .4*dot(col, vec3(.33))), .6), col, vF);
   float glow = 0.;
   vec3 hi = uTop < -.5 ? vec3(.48,.66,1.) : vec3(1.);
   if (abs(vId - uHover) < .5) { col = mix(col, hi, .35); glow = .1; }
@@ -219,9 +228,11 @@ void main(){
 // --- hex columns at each tract's population centre (instanced) ---
 const COLUMN_VS = COMMON + `
 in vec2 aLocal; in float aSide; in vec3 aNrm; in vec3 aInst; uniform mat4 uVP; uniform float uRad;
-out vec3 vW; out vec3 vN; flat out float vId; out float vK;
+out vec3 vW; out vec3 vN; flat out float vId; out float vK; out float vF;
+uniform sampler2D uColors; uniform float uFocus;
 void main(){
   vec4 t = tractRow(aInst.z); float r = riseOf(t);
+  vF = mix(1., texelFetch(uColors, ivec2(int(aInst.z + .5), 1), 0).r, uFocus);
   vId = aInst.z;
   if (t.x <= 0. || r <= 0.001) { gl_Position = vec4(2., 2., 2., 1.); return; }
   float g = groundZ(aInst.xy);
@@ -397,7 +408,7 @@ export class Scene {
     this.emptyVao = gl.createVertexArray();
     this.state = {
       light: 1, sunAz: 315, sunAlt: 32, drape: 0, sonar: 0, rise: 0, exag: 1, roads: 1, stores: 0, arcs: 0,
-      cand: new Float32Array(10), extrude: 0, hover: -1, sel: -1, fade: 1, bloom: 1,
+      cand: new Float32Array(10), focus: 0, extrude: 0, hover: -1, sel: -1, fade: 1, bloom: 1,
     };
     this.colRad = 0.0105;
     this.E = 4.0;                                 // vertical exaggeration
@@ -414,7 +425,9 @@ export class Scene {
     this.tractData = new Float32Array(n * 4);
     this.colorData = new Uint8Array(n * 4);
     this.tractTex = texture(gl, n, 1, gl.RGBA32F, gl.RGBA, gl.FLOAT, null, gl.NEAREST);
-    this.colorTex = texture(gl, n, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.NEAREST);
+    this.colorTex = texture(gl, n, 2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.NEAREST);   // row 0 class colour + column style, row 1 focus (R)
+    this.focusData = new Uint8Array(n * 4).fill(255);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 1, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.focusData);
     this.setTractValues();
 
     // Ring stream: SNORM16 positions straight from the file
@@ -593,6 +606,16 @@ export class Scene {
     for (const t of this.doc.tracts) this.tractData[t.id * 4] = (which === 2 ? t.h2 : t.h) || 0;
     this.uploadTract();
     this.styleColumns(which);
+  }
+
+  // focus: tracts in `ids` stay bright, the rest recede; amount (0..1) is tweened via state.focus
+  setFocus(ids) {
+    this.focusData.fill(ids ? 0 : 255);
+    if (ids) for (const id of ids) this.focusData[id * 4] = 255;
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.colorTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 1, 128, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.focusData);
+    this.shadowDirty = true;
   }
 
   // stagger: 0..1 per tract, controls when it rises (wave from a point)
@@ -822,7 +845,7 @@ export class Scene {
     } else if (this.nCol) {
       u = use(gl, this.p['column' + variant]); this.bindCommon(u, vp, eye);
       if (variant === 'Depth') { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null); }
-      gl.uniform1f(u.uTop, -1); gl.uniform1f(u.uRad, this.colRad);
+      gl.uniform1f(u.uTop, -1); gl.uniform1f(u.uRad, this.colRad); gl.uniform1f(u.uFocus, s.focus);
       gl.bindVertexArray(this.colVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.nColVerts, this.nCol);
     }
   }

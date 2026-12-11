@@ -19,7 +19,6 @@ export function candTip(c) {
   const rows = [`<b>Candidate site #${c.rank} · ${c.area}</b>`];
   if (c.pop_served != null) rows.push(`New residents reached (within 1 mile) <span class="mono">${fmt.int(c.pop_served)}</span>`);
   if (c.nocar_hh_served != null) rows.push(`Of them, households without a car <span class="mono">${fmt.int(c.nocar_hh_served)}</span>`);
-  if (c.score != null) rows.push(`Score <span class="mono">${fmt.int(c.score)}</span>`);
   if (c.nearest_store) rows.push(`Nearest store today: ${c.nearest_store}${c.nearest_mi != null ? ' (' + fmt.mi(c.nearest_mi) + ')' : ''}`);
   if (c.why) rows.push(`<span class="muted">${c.why}</span>`);
   return rows[0] + rows.slice(1).join('<br>');
@@ -132,7 +131,7 @@ export function renderTables(host, doc, { onTract, onCand } = {}) {
   let sortKey = 'metric', dir = -1;
   const wrap = document.createElement('div');
   const ct = document.createElement('table');
-  ct.innerHTML = `<caption>Candidate store sites (ranked)</caption><thead><tr><th scope="col">Rank</th><th scope="col">Area</th><th scope="col">New residents reached (1 mi)</th><th scope="col">Households without a car</th><th scope="col">Score</th><th scope="col">Why</th></tr></thead>`;
+  ct.innerHTML = `<caption>Candidate store sites (ranked)</caption><thead><tr><th scope="col">Rank</th><th scope="col">Area</th><th scope="col">New residents reached (1 mi)</th><th scope="col">Households without a car</th><th scope="col">Need score</th><th scope="col">Why</th></tr></thead>`;
   const cb = ct.createTBody();
   for (const c of doc.candidates) {
     const r = cb.insertRow();
@@ -168,7 +167,7 @@ export function renderTables(host, doc, { onTract, onCand } = {}) {
   };
   draw();
   const note = document.createElement('p'); note.className = 'muted';
-  note.textContent = [doc.meta.score_def && 'Score: ' + doc.meta.score_def, 'Distance: ' + doc.meta.distance_method, doc.meta.metric_label + ': ' + doc.meta.metric_def, doc.meta.sources].filter(Boolean).join(' ');
+  note.textContent = [doc.meta.score_def && 'Need score: ' + doc.meta.score_def, 'Distance: ' + doc.meta.distance_method, doc.meta.metric_label + ': ' + doc.meta.metric_def, doc.meta.sources].filter(Boolean).join(' ');
   wrap.append(ct, tt, note);
   host.appendChild(wrap);
 }

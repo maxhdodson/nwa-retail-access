@@ -1,16 +1,16 @@
 # 3D view: performance record
 
 Page: `docs/3d/index.html` ("Far from the store").
-Measured on 2026-12-11 (second pass, about 04:00) against the real-data build (`python scripts/3d/build_3d.py`, stats `e37127b4e105` = first 12 hex of the SHA-256 of `outputs/summary.json`), served by `scripts/3d/serve.mjs` on 127.0.0.1:3913 with gzip, the way GitHub Pages serves it.
+Measured on 2026-12-11 (third pass, about 04:40) against the real-data build (`python scripts/3d/build_3d.py`, stats `e37127b4e105` = first 12 hex of the SHA-256 of `outputs/summary.json`), served by `scripts/3d/serve.mjs` on 127.0.0.1:3913 with gzip, the way GitHub Pages serves it.
 
 ## Budget vs. measured
 
 | Budget | Target | Measured |
 |---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **230 KB** (235,372 B on the wire) |
-| Interactive, mid phone on 4G | < 3 s | **1.65 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.3 s** |
+| First load, compressed, no basemap | ≤ 2.5 MB | **231 KB** (237,026 B on the wire) |
+| Interactive, mid phone on 4G | < 3 s | **1.65 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.1–2.3 s** |
 | Desktop frame rate | 60 fps | display-capped; GPU frame cost **0.6 ms** median (1440×900, MSAA 4×), 1.1 ms at 2880×1800 |
-| Mid-phone frame rate | ≥ 30 fps | not measurable here (see Limits); 0.6 ms/frame on the mobile tier at 618×1373 on the desktop GPU, plus a run-time governor |
+| Mid-phone frame rate | ≥ 30 fps | not measurable here (see Limits); 0.8 ms/frame on the mobile tier at 618×1373 on the desktop GPU, plus a run-time governor |
 
 There is no third-party basemap at all, so the "excluding basemap tiles" exception is never used.
 
@@ -18,28 +18,30 @@ There is no third-party basemap at all, so the "excluding basemap tiles" excepti
 
 | File | Bytes | Loaded |
 |---|---|---|
-| `index.html` (inline CSS and boot script) | 5,934 | first |
-| `app.js` (whole renderer and UI, esbuild-minified) | 26,613 | after first paint |
+| `index.html` (inline CSS, boot script, 642 B blurred poster shown until the first frame) | 7,055 | first |
+| `app.js` (whole renderer and UI, esbuild-minified) | 27,146 | after first paint |
 | `fonts/bricolage-700.woff2` (title font only, latin subset) | 22,576 | first |
 | `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,264 | first |
 | `data/dem512.webp` (elevation, lossless) | 110,985 | first |
-| **First load total** | **235,372** | |
+| **First load total** | **237,026** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,469 | on idle, after the intro |
 | `preview.jpg` (social card, not loaded by the page) | 86,192 | never |
 
-Raw (uncompressed) sizes: `index.html` 16.1 KB, `app.js` 72.1 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 286 KB first load; GitHub Pages gzips them, giving the 235 KB above.
+Raw (uncompressed) sizes: `index.html` 18.3 KB, `app.js` 73.5 KB; `scene.bin.gz` 69,046 B on disk, gzipped from 156 KB. A server that doesn't gzip HTML and JS (some local preview servers) shows about 286 KB first load; GitHub Pages gzips them, giving the 237 KB above.
 
 ## Lighthouse 12 (headless Chrome, default throttling)
 
 | Run | Performance | Accessibility | Best practices | FCP | LCP | TBT | Speed Index | CLS |
 |---|---|---|---|---|---|---|---|---|
-| Mobile, run 1 | 93 | 100 | 100 | 1.3 s | 2.3 s | 250 ms | 3.0 s | 0.001 |
-| Mobile, run 2 | 97 | 100 | 100 | 0.9 s | 2.3 s | 120 ms | 2.7 s | 0.001 |
-| Desktop | 99 | 100 | 100 | 0.3 s | 0.5 s | 60 ms | 1.1 s | 0.014 |
+| Mobile, run 1 | 83 | 100 | 100 | 1.4 s | 2.1 s | 590 ms | 2.9 s | 0.001 |
+| Mobile, run 2 | 97 | 100 | 100 | 0.9 s | 2.1 s | 150 ms | 2.5 s | 0.001 |
+| Mobile, run 3 | 97 | — | — | — | 2.3 s | 150 ms | — | — |
+| Mobile, run 4 | 98 | — | — | — | 2.3 s | 60 ms | — | — |
+| Desktop | 100 | 100 | 100 | 0.3 s | 0.5 s | 0 ms | 0.8 s | 0.014 |
 
-Both exit-bar targets hold on every run: mobile LCP 2.3 s (≤ 2.5 s) and CLS ≤ 0.014 (≤ 0.1). First pass, same day: mobile 95 / 98, desktop 100.
+The median mobile score is 97. Both exit-bar targets hold on every run: mobile LCP 2.1–2.3 s (≤ 2.5 s) and CLS ≤ 0.014 (≤ 0.1). The LCP element is the page title (text), so it doesn't wait for any data.
 
-The mobile TBT varies between runs. The one long task falls about 0.6 s in, when the WebGL context is created and the first shaders compile. The only opportunity Lighthouse still lists is cache lifetime, which GitHub Pages sets (10 minutes) and the page can't change.
+The score varies with total blocking time, which swings between runs from 60 to 590 ms. Every run has one long task of 0.2–0.8 s about 0.6–0.7 s in, while the WebGL context is created and the first shaders compile; whether Lighthouse counts it depends on whether it lands before or after first paint. Earlier passes the same day: 95 / 98, then 93 / 97. The only opportunity Lighthouse still lists is cache lifetime, which GitHub Pages sets (10 minutes) and the page can't change.
 
 ## Frame cost (`__bench(150)`, a GPU sync forced on every frame)
 
@@ -47,10 +49,10 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 
 | Profile | Resolution | Tier | MSAA | Median | p95 |
 |---|---|---|---|---|---|
-| Desktop | 1440×900 | high | 4× | 0.6 ms | 0.7 ms |
+| Desktop | 1440×900 | high | 4× | 0.6 ms | 0.8 ms |
 | Desktop HiDPI | 2880×1800 | high | 4× | 1.1 ms | 1.2 ms |
-| Mobile profile | 618×1373 (DPR capped at 1.5) | mid | off | 0.6 ms | 0.8 ms |
-| Extruded-tract mode | same three | | | 0.6 / 1.1 / 0.8 ms | 0.7 / 1.2 / 1.1 ms |
+| Mobile profile | 618×1373 (DPR capped at 1.5) | mid | off | 0.8 ms | 1.1 ms |
+| Extruded-tract mode | same three | | | 0.6 / 1.2 / 1.0 ms | 0.7 / 1.3 / 1.4 ms |
 
 `?fps` shows a live counter on any device. `?fixedres` turns off the governor for testing.
 
@@ -60,6 +62,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 * The page adapts at run time to cover this:
   * A time-based governor lowers the render scale from 1.0 to 0.5 when frames run long.
   * If frames are still slow at 0.5, it offers the 2D map.
+  * Gaps of more than 250 ms between frames (a background or throttled tab) are ignored, so a hidden preview pane can't trigger the 2D offer.
   * Rendering only runs while something moves; an idle scene costs nothing.
 * **Before calling the 30 fps target met, check it on a real phone:** open `…/3d/?fps`.
 * Headless timings vary by ±20 % from run to run. The figures above are single runs, apart from the two mobile Lighthouse runs.
@@ -75,7 +78,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 
 ## What makes it light and fast
 
-**No map library.** The renderer is about 2,000 lines of WebGL2 written for this page: 26.6 KB gzipped. MapLibre alone would be about 455 KB.
+**No map library.** The renderer is about 2,000 lines of WebGL2 written for this page: 27.1 KB gzipped. MapLibre alone would be about 455 KB.
 
 **Data, packed at build time** (`scripts/3d/build_scene.py`):
 * Geometry is simplified with Visvalingam weighting and kept topology-safe (mapshaper). Intervals: tracts 50 m, roads 60 m, lakes 90 m.
