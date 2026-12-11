@@ -358,7 +358,9 @@ export async function mount(container, opts = {}) {
       e.type = 'button'; e.className = 'pp s-' + (PIPE_KINDS[x.kind] ? x.kind : 'approved');
       e.setAttribute('aria-label', x.label || 'Grocery pipeline project');
       e.onclick = () => { stopAuto(); userSelect({ type: 'pipe', id: x.id }); };
-      e.onpointerenter = () => showTipAt(e, x.label || ''); e.onpointerleave = () => { tip.hidden = true; };
+      let rt = 0;
+      e.onpointerenter = () => { clearTimeout(rt); if (coarse) return; rt = setTimeout(() => showTipAt(e, x.label || ''), 700); };
+      e.onpointerleave = () => { clearTimeout(rt); tip.hidden = true; };
       labelHost.insertBefore(e, labelHost.firstChild);   // under the site chips
       return { e, x, px, py };
     });
@@ -645,6 +647,16 @@ export async function mount(container, opts = {}) {
   // ---------------- pointer: grab-style pan, orbit, pinch, zoom toward the pointer
   const tip = $('tip');
   let pointer = null, lastPickAt = 0, pendingClick = null;
+  const fineHover = matchMedia('(hover: hover) and (pointer: fine)').matches, REST = 700;
+  let restTimer = 0, restId = -1;
+  const cancelRest = () => { clearTimeout(restTimer); restTimer = 0; restId = -1; tip.hidden = true; };
+  const placeTip = () => {
+    const r = root.getBoundingClientRect();
+    const x = Math.min(pointer.x - r.left + 14, r.width - tip.offsetWidth - 8), y = Math.min(pointer.y - r.top + 14, r.height - tip.offsetHeight - 8);
+    tip.style.transform = `translate(${x}px,${y}px)`;
+  };
+  const m1 = (v) => (v / 1e6).toFixed(1);
+  const tractTip = (t) => `<b>Tract ${t.name}</b>` + (t.fl != null ? `$${m1(t.fl)}–${m1(t.fh)} million a year of residents’ food-at-home spending (estimate)<br>` : '') + '<span class="muted">Click for details</span>';
   const rect = () => canvas.getBoundingClientRect();
   // the point on the terrain under a screen position (ray march, refined), or on the plane z = zf
   function groundAt(cx, cy, zf) {
@@ -722,7 +734,7 @@ export async function mount(container, opts = {}) {
     else drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pan: panMode, moved: false, anchor: panMode ? groundAt(e.clientX, e.clientY) : null };
     cam.vel = { yaw: 0, pitch: 0 };
     if (pointer) pointer.down = true;
-    tip.hidden = true;
+    cancelRest();
   });
   on(canvas, 'pointermove', (e) => {
     pointer = { x: e.clientX, y: e.clientY, down: !!drag, id: pointer?.id };
@@ -769,9 +781,9 @@ export async function mount(container, opts = {}) {
   };
   on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up);
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) on(root, ev, (e) => e.preventDefault(), { passive: false });
-  on(canvas, 'pointerleave', () => { pointer = null; tip.hidden = true; S.hover = -1; kick(); });
+  on(canvas, 'pointerleave', () => { pointer = null; cancelRest(); S.hover = -1; kick(); });
   on(canvas, 'wheel', (e) => {
-    e.preventDefault(); stopAuto();
+    e.preventDefault(); stopAuto(); cancelRest();
     // the browser's own wheel direction (no extra inversion); zoom toward the point under the pointer
     const a = groundAt(e.clientX, e.clientY);
     cam.d = clamp(cam.d * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)), 0.12, 7);
@@ -794,20 +806,23 @@ export async function mount(container, opts = {}) {
     S.hover = id > 0 && id < 200 ? id : -1;
     setHoverSite(id >= 200 && id < 210 ? id - 200 : -1);
     canvas.style.cursor = id > 0 ? 'pointer' : '';
-    let html = '';
-    if (id >= 200 && id < 210) { const c = cands[id - 200]; html = `<b>${siteLine(c)}</b>${c.area}`; }
-    else if (id > 0) { const t = byId.get(id); if (t) html = `<b>Tract ${t.name}</b>${fmt.mi(t.dist_mi)} to the nearest grocery store`; }
-    if (html && !pointer.down) {
-      tip.innerHTML = html; tip.hidden = false;
-      const r = root.getBoundingClientRect();
-      const x = Math.min(pointer.x - r.left + 14, r.width - tip.offsetWidth - 8), y = Math.min(pointer.y - r.top + 14, r.height - tip.offsetHeight - 8);
-      tip.style.transform = `translate(${x}px,${y}px)`;
-    } else tip.hidden = true;
+    if (pointer.down) { cancelRest(); kick(); return; }
+    if (id >= 200 && id < 210) {   // a site ring: instant, like its chip
+      cancelRest(); const c = cands[id - 200];
+      tip.innerHTML = `<b>${siteLine(c)}</b>${c.area}`; tip.hidden = false; placeTip();
+    } else if (id > 0 && fineHover && byId.get(id)) {
+      if (id === restId) { if (!tip.hidden) placeTip(); }   // same tract: keep waiting, or let the shown tip follow
+      else {
+        cancelRest(); restId = id;
+        restTimer = setTimeout(() => { restTimer = 0; const t = byId.get(restId); if (!t || !pointer || pointer.down) return; tip.innerHTML = tractTip(t); tip.hidden = false; placeTip(); }, REST);
+      }
+    } else cancelRest();
     kick();
   };
 
   // keyboard (on the canvas only)
   const keys = new Set();
+  on(canvas, 'keydown', () => cancelRest());
   on(canvas, 'keydown', (e) => {
     const k = e.key;
     if (k === 'Escape') { if (!panels.story.hidden || !panels.key.hidden) closePanels(); else userSelect(null); return; }
