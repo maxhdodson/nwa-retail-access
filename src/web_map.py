@@ -168,7 +168,7 @@ def market_card(m: dict, n: int) -> str:
     inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
     inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
     facts = [("Rank", f"Market M{m['market_rank']} &middot; Access A{m['access_rank']} &middot; {TIERS[m['tier']]}"),
-             ("Residents' food-at-home spending reached", m["spend_text"]),
+             ("Residents' food-at-home spending in reach", m["spend_text"]),
              ("Households expected to shop here", num_range(*m["exp_hh"])),
              ("Within 3 drive miles", f"{m['hh_3mi']:,} households, {plain_money(inc_lo, inc_hi)} income a year"),
              ("Population growth reached", f"{signed_range(*m['growth_reached'])} residents")]
@@ -177,20 +177,21 @@ def market_card(m: dict, n: int) -> str:
             f'<dl class="facts">{rows}</dl>'
             f'<h5>Whose shoppers it would draw</h5><div class="draw">{bars}</div>'
             "<h5>Cannibalization, if an existing chain ran it</h5>"
-            "<table class='cann'><thead><tr><th scope='col'>Operator</th><th scope='col'>From its own stores</th>"
-            "<th scope='col'>From other operators</th><th scope='col'>Spending drawn from other operators' stores "
-            f"(model estimate, a year)</th></tr></thead><tbody>{''.join(crow(op) for op in cn)}</tbody></table>"
-            f"<p class='muted'>Assumes a supermarket-size store (Huff weight 1.0, the same as an existing supermarket-format store), not a supercenter. "
+            "<table class='cann'><thead><tr><th scope='col'>Operator</th><th scope='col'>Own stores</th>"
+            "<th scope='col'>Other operators</th><th scope='col'>Drawn from others ($/yr, est.)</th></tr></thead>"
+            f"<tbody>{''.join(crow(op) for op in cn)}</tbody></table>"
+            "<p class='fine'>Supermarket-size, not a supercenter. Residents' spending shifted in an uncalibrated "
+            "model, not money a store would take in. Don't add these across sites: trade areas overlap.</p>"
+            "<details class='fine'><summary>How this is estimated</summary><p>The new store is given the Huff "
+            "weight of an existing supermarket-format store (1.0). "
             f"In the {OWN_LEAD} row the two shares don't reach 100%: the rest, {pct_range(wh)}, comes from its "
             "membership warehouse clubs, a different kind of store, counted in neither column. "
-            f"Residents' food-at-home spending shifted in an uncalibrated model; not money a store would take in. "
-            "Don't add these across sites: the trade areas overlap.</p><details class='muted'><summary>How this "
-            "is estimated</summary><p>The model holds each area's spending fixed, so "
+            "The model holds each area's spending fixed, so "
             "every dollar a new store captures comes from existing stores; real stores also win trips from outside "
             "the area and from other channels, which it can't see, so against a real store's total the own-store "
             "share is likely too high. Within what it moves between stores, Huff splits the draw in proportion to "
             "existing shopping, so it likely understates the part a chain's new store takes from its own stores. "
-            f"Neither is a bound.</p></details><p class='muted'>Context, not additive: {pct_range(m['beyond_share'])} of the "
+            f"Neither is a bound.</p></details><p class='fine'>Context, not additive: {pct_range(m['beyond_share'])} of the "
             "spending it captures comes from residents who live beyond the USDA grocery-access cutoff today.</p>"
             "</section>")
 
@@ -432,13 +433,17 @@ def pct_range(r) -> str:
 OWN_LEAD = "Walmart Inc."  # the largest parent by store count in OSM: the ranking view's own-store column
 
 
+def short_money(lo: float, hi: float) -> str:
+    return plain_money(lo, hi).replace(" million", "M").replace(" billion", "B")
+
+
 def market_item(m: dict, pc: dict | None = None) -> str:
     both = '<em class="both">Strong on both</em>' if m["both"] else ""
     return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
             f'{" data-both" if m["both"] else ""}><span class="chip">{m["access_rank"]}</span>'
-            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>{plain_money(m["spend_lo"], m["spend_hi"])} '
-            f'a year captured &middot; {pct_range(m["cannibalization"][OWN_LEAD]["own"])} from own stores if '
-            f'{OWN_LEAD} &middot; growth {signed_range(*m["growth_reached"])} &middot; {parcel_line(pc, m["access_rank"])}'
+            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>{short_money(m["spend_lo"], m["spend_hi"])} '
+            f'a year in reach &middot; {pct_range(m["cannibalization"][OWN_LEAD]["own"])} own-store &middot; '
+            f'{signed_range(*m["growth_reached"])} residents &middot; {parcel_line(pc, m["access_rank"])}'
             '</small></span><span class="chev" aria-hidden="true"></span></button></li>')
 
 
@@ -508,7 +513,7 @@ def business_lead(s: dict) -> str:
          for a new store. {len(a)} sites lead on market potential, and {len(mk['both_lenses'])} are strong on
          both.</p>
       <h3 id="market-potential">Market potential</h3>
-      <table><thead><tr><th>Tier</th><th>Site</th><th>Residents' food-at-home spending captured a year
+      <table><thead><tr><th>Tier</th><th>Site</th><th>Residents' food-at-home spending in reach a year
         (estimate)</th><th>Population growth reached</th><th>Land nearby</th></tr></thead><tbody>{rows}</tbody></table>
       <p class="src">Estimates: Huff model over OSM drive distance, uncalibrated, at two distance-decay values and two
          spending levels (BLS Consumer Expenditure Survey 2025 by income). Spending is residents' food-at-home
@@ -525,7 +530,7 @@ def parcel_line(pc: dict | None, rank: int) -> str:
         return "parcels not searched"
     if b["candidates"]:
         return f"{b['candidates']} candidate parcel{'s' if b['candidates'] != 1 else ''}"
-    return f"lower-traffic land only ({b['lower_traffic_candidates']} options)" if b.get("lower_traffic_candidates") \
+    return f"lower-traffic land ({b['lower_traffic_candidates']})" if b.get("lower_traffic_candidates") \
         else "no candidate parcel"
 
 

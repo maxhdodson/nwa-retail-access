@@ -155,7 +155,9 @@ def test_cannibalization_on_page_and_readme():
         a, b = round(own[0] * 100), round(own[1] * 100)
         assert (f"{a}–{b}%" if a != b else f"{a}%") in card
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
-    assert lst.count("from own stores if Walmart Inc.") == len(MK["sites"])
+    assert lst.count("own-store &middot;") == len(MK["sites"]) and lst.count("a year in reach") == len(MK["sites"])
+    assert "share from its own stores if Walmart Inc. ran the site" in PAGE
+    assert "captured" not in lst
     assert "Cannibalization" in README and "no \"new demand\" share" in README and "likely understates" in README
     assert "net new" not in PAGE.lower() and "net new" not in README.lower()
     assert "cannibalization rate" not in PAGE.lower() and "cannibalization rate" not in README.lower()
