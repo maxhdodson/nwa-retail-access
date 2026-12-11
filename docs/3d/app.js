@@ -414,9 +414,7 @@ void main(){
 .n3d-col.n3d-hatch{background:repeating-linear-gradient(135deg,#041E42 0 2px,#fff 2px 4px);border-top:0;outline:1px solid #041E42}\r
 .n3d-col.n3d-grey{background:#C9CDD3;border-top-color:#C9CDD3}\r
 .n3d-ring,.n3d-reach,.n3d-arc,.n3d-store,.n3d-road,.n3d-county,.n3d-relief{display:inline-block;flex:none;width:16px;height:16px;vertical-align:-3px;box-sizing:border-box}\r
-/* in the page's Legend tab (rows are not flex there): a gap like the page's own swatches (Design N9.2); the Key panel uses flex gap */\r
-.n3d-ring,.n3d-reach,.n3d-arc,.n3d-store,.n3d-road,.n3d-county,.n3d-relief,.n3d-col{margin-right:7px!important}\r
-.n3d [data-k=keybody] i{margin-right:0!important}\r
+/* the page's Legend tab lays these rows out itself (icon column + gap); the Key panel uses flex gap */\r
 .n3d-ring{width:14px;height:14px;margin:1px;border-radius:50%;background:#FFC220;border:2.5px solid #041E42;box-shadow:0 0 0 1.5px #fff}\r
 .n3d-reach{border-radius:50%;border:1.5px solid #041E42;background:rgba(255,255,255,.6)}\r
 .n3d-arc{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 12.5Q7 6.5 12.5 9.5' fill='none' stroke='%23041E42' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='12.8' cy='9.7' r='2.2' fill='%23fff' stroke='%23041E42' stroke-width='1.3'/%3E%3C/svg%3E") center/16px 16px no-repeat}\r
