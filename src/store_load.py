@@ -66,7 +66,9 @@ def congested(a0: np.ndarray, d: np.ndarray, spend: np.ndarray, sqft: np.ndarray
         u = a * u_d
         assigned = (spend[:, None] * u / (u.sum(axis=1) + ex)[:, None]).sum(axis=0)
         load = assigned / sqft
-        target = a0 * (load / np.median(load)) ** -gamma
+        # penalty only (Research, after QA pass 91): stores above the median load lose pull, none gains. A
+        # symmetric factor would also reward low-load stores, mostly large general-merchandise floor areas
+        target = a0 * np.minimum(1.0, (load / np.median(load)) ** -gamma)
         new = (1 - DAMP) * a + DAMP * target
         change = np.abs(new / a - 1).max()
         a, it = new, it + 1
@@ -143,19 +145,30 @@ def run(bgs: gpd.GeoDataFrame, st: gpd.GeoDataFrame, cand: gpd.GeoDataFrame, sit
                 val[int(r["rank"])] = sel["with_all"][int(dd.argmin())]
         order = sorted(val, key=lambda k: -val[k])
         lr = c["load"] / np.median(c["load"])
+        # exact moves: each current site's distance to the nearest pick of this run, in miles
+        moves = {}
+        for _, r in ss.iterrows():
+            dd = float(np.hypot(r.geometry.x - X[picks], r.geometry.y - Y[picks]).min() / A.FT_PER_MI)
+            if dd > 0.01:
+                moves[str(int(r["rank"]))] = round(dd, 2)
+        factor = c["attract"] / a0
         runs[f"{g:g}"] = {"iterations": c["iterations"], "converged": c["converged"],
                           "assigned_total": round(float(c["assigned"].sum())), "demand_total": round(float(spend.sum())),
                           "attract_min_max": [round(float(c["attract"].min()), 3), round(float(c["attract"].max()), 3)],
                           "load_ratio_max": round(float(lr.max()), 2),
                           "sites_kept": len(kept), "dropped": [r for r in ss["rank"].tolist() if r not in kept],
                           "new_sites": new_lab, "order": order,
-                          "captured_total": round(float(sum(sel["with_all"])))}
+                          "captured_total": round(float(sum(sel["with_all"]))),
+                          "unchanged": len(ss) - len(moves), "moves_mi": moves,
+                          "factor_min_max": [round(float(factor.min()), 3), round(float(factor.max()), 3)],
+                          "stores_reduced": int((factor < 0.999).sum())}
 
     top = stores.sort_values("load_ratio", ascending=False)
     return {
-        "method": ("Congestion-adjusted Huff: attractiveness x (load / median load)^-gamma, load = modelled "
+        "method": ("Congestion-adjusted Huff, penalty only: attractiveness x min(1, (load / median load)^-gamma), load = modelled "
                    "food-at-home spending per sq ft of floor area, iterated with damping 0.5 until no store "
-                   "changes by 0.1%; the soft form of Wilson's (1971) attraction-constrained model. "
+                   "changes by 0.1%; a penalty-only form of Wilson's (1971) attraction-constrained model: "
+                   "stores with high modelled spending per square foot lose some pull; others are unchanged. "
                    "Decay 1.5, midpoint spending, existing stores only; proposed sites keep attractiveness 1.0."),
         "gammas": list(GAMMAS), "main_gamma": 0.0, "high_load_ratio": HIGH_LOAD,
         "floor_area": {"osm_outline": int((cap["source"] != "assumed").sum()), "assumed": int((cap["source"] == "assumed").sum()),

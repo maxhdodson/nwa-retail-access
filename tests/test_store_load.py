@@ -49,3 +49,14 @@ def test_load_words():
     text = json.dumps(SL).lower()
     for bad in ("busy", "crowded", "sales", "revenue", "profit"):
         assert bad not in text.replace("real crowding", ""), bad
+
+
+def test_penalty_only():
+    """Research (after QA pass 91): no store gains pull; only stores above the median load lose some."""
+    for g, r in SL["runs"].items():
+        assert r["factor_min_max"][1] <= 1.0 + 1e-9, g
+        assert r["attract_min_max"][1] <= 2.0 + 1e-9, g
+    import store_load
+    d = np.array([[1.0, 3.0], [1.0, 3.0], [2.0, 1.0]])
+    c = store_load.congested(np.array([1.0, 1.0]), d, np.array([100.0] * 3), np.array([10.0, 10.0]), 1.5, 1.0)
+    assert (c["attract"] <= 1.0 + 1e-12).all()

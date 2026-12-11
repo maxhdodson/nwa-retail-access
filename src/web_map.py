@@ -584,17 +584,19 @@ def market_parts(s: dict, sites) -> dict | None:
 
 
 def store_load_line(s: dict, n: int) -> str:
-    """One line on the store-load sensitivity (congestion-adjusted Huff), from summary["store_load"]."""
+    """One line on the store-load sensitivity (penalty-only congestion Huff), from summary["store_load"]."""
     sl = s.get("store_load")
     if not sl:
         return ""
-    rs = [r for g, r in sl["runs"].items() if float(g) > 0]
-    same = all(r["sites_kept"] == n for r in rs)
-    moved = any(r["order"] != sorted(r["order"]) for r in rs)
-    res = (f"the same {n} sites are picked" + ("; only the order of a few changes" if moved else "")) if same else \
-          f"{min(r['sites_kept'] for r in rs)} to {max(r['sites_kept'] for r in rs)} of the {n} sites are picked again"
-    return (f"<p class='muted'><b>Store load:</b> if today's stores with high modelled spending per square foot "
-            f"lose some of their pull (a sensitivity test, not fitted to visit data), {res}.</p>")
+    def says(r):
+        if not r["moves_mi"]:
+            return f"the same {n} sites are picked"
+        mv = ", ".join(f"#{k} moves {v:g} mi" for k, v in sorted(r["moves_mi"].items(), key=lambda kv: int(kv[0])))
+        return f"{r['unchanged']} of the {n} sites stay put and {mv}"
+    (g1, r1), (g2, r2) = [(g, r) for g, r in sl["runs"].items() if float(g) > 0][:2]
+    return ("<p class='muted'><b>Store load:</b> if today's stores with high modelled spending per square foot "
+            "lose some pull and the rest are unchanged (a sensitivity test, not fitted to visit data), "
+            f"{says(r1)} at a mild setting; at a strong one, {says(r2)}.</p>")
 
 
 def store_name(name) -> str:
