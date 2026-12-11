@@ -1,0 +1,14 @@
+# Store and check out text as LF everywhere, so files written by tools (esbuild, folium)
+# match the committed blobs on Windows too.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.gz binary
+*.gpkg binary
+*.npz binary
+*.zip binary
+*.woff2 binary
+*.shp binary
+*.dbf binary
+*.shx binary
