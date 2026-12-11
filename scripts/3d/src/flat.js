@@ -1,5 +1,5 @@
 // 2D fallback (SVG, no WebGL) + the accessible data tables used by both views.
-import { CLASS_COLORS, CAND_COLOR, NAVY, eachRun, fmt } from './data.js';
+import { CLASS_COLORS, tractFill, CAND_COLOR, NAVY, eachRun, fmt } from './data.js';
 
 const Q = 32767;
 const P = (v) => (v / Q * 500 + 500).toFixed(1);       // x -> 0..1000
@@ -51,7 +51,7 @@ export function renderFlat(host, doc, { onTract } = {}) {
   const tip = host.querySelector('.tip') || host.appendChild(Object.assign(document.createElement('div'), { className: 'tip', hidden: true }));
   const layer = svgEl('g', {});
   for (const t of doc.tracts) {
-    const p = svgEl('path', { d: paths.get(t.id) || '', fill: CLASS_COLORS[t.cls], 'fill-rule': 'evenodd', stroke: '#fff', 'stroke-width': 0.6 });
+    const p = svgEl('path', { d: paths.get(t.id) || '', fill: tractFill(t, doc.meta.spend_labels ? 'spend' : 'dist'), 'fill-rule': 'evenodd', stroke: '#fff', 'stroke-width': 0.6 });
     p.addEventListener('pointermove', (e) => {
       tip.innerHTML = tractTip(t, doc.meta); tip.hidden = false;
       const r = host.getBoundingClientRect();

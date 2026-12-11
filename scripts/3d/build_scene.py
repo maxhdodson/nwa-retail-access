@@ -438,6 +438,20 @@ mx3 = float(np.nanmax((vals.fah_lo + vals.fah_hi).values) / 2) if has3 else 1.0 
 has3d = has3 and "ALAND" in vals and vals.ALAND.notna().all() and (vals.ALAND > 0).all()
 dens = ((vals.fah_lo + vals.fah_hi) / 2 / (vals.ALAND / 2589988.11)) if has3d else None
 mx3d = float(np.nanmax(dens.values)) if has3d else 1.0
+# colour: the 2D base map's classes, food-at-home spending per sq mi in 5 quantile classes, computed as
+# src/web_map.py does (its simplified tracts, area in EPSG:3433), so a tract is the same blue in both views
+spend_cls, spend_labels = {}, None
+_tp = ROOT / "data" / "processed" / "tracts_access.geojson"
+if has3 and _tp.exists():
+    _t = gpd.read_file(_tp)
+    _t["geometry"] = _t.geometry.simplify(0.0004, preserve_topology=True)
+    _sq = (_t["fah_lo"] + _t["fah_hi"]) / 2 / (_t.to_crs("EPSG:3433").area / (5280 ** 2))
+    _cuts = list(_sq.quantile([.2, .4, .6, .8]))
+    spend_cls = dict(zip(_t["GEOID"].astype(str), np.searchsorted(_cuts, _sq.values).tolist()))
+    def _sd(v):
+        r = lambda x: float(f"{x:.2g}")
+        return f"${r(v / 1e6):g}M" if v >= 1e6 else f"${r(v / 1e3):g}K"
+    spend_labels = [f"Under {_sd(_cuts[0])}"] + [f"{_sd(a)} to {_sd(b)}" for a, b in zip(_cuts, _cuts[1:])] + [f"{_sd(_cuts[-1])} or more"]
 tracts = []
 for i, r in vals.iterrows():
     cx, cy = to_norm(float(r.cx), float(r.cy))
@@ -457,6 +471,7 @@ for i, r in vals.iterrows():
         **({"fl": int(round(r["fah_lo"])), "fh": int(round(r["fah_hi"])), "h3": round((float(r["fah_lo"]) + float(r["fah_hi"])) / 2 / mx3, 4)}
            if has3 and r["fah_hi"] == r["fah_hi"] and r["fah_lo"] == r["fah_lo"] else {}),
         **({"h3d": round(float(dens[i]) / mx3d, 4)} if has3d else {}),
+        **({"sc": int(spend_cls[r.geoid])} if r.geoid in spend_cls else {}),
         **{k: bool(r[k]) for k in ("urban", "low_income", "low_access", "la_uncert", "lila", "veh_flag", "veh_uncert") if k in r and r[k] is not None and r[k] == r[k]},
     })
 
@@ -472,7 +487,7 @@ for c in cands:
     c["tract"] = int(hit.values.argmax()) + 1 if hit.any() else 0
 
 doc = {
-    "meta": {**meta, "frame": {"lon0": LON0, "lat0": LAT0, "half_side_m": S, "kx": KX, "ky": KY},
+    "meta": {**meta, **({"spend_labels": spend_labels} if spend_labels else {}), "frame": {"lon0": LON0, "lat0": LAT0, "half_side_m": S, "kx": KX, "ky": KY},
              "emin": emin, "metric_max": mx, "metric2_max": mx2, "metric3_max": mx3 if has3 else None},
     "tracts": tracts, "stores": stores, "candidates": cands, "cities": cities,
 }

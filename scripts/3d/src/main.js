@@ -10,7 +10,7 @@
 //   usable WebGL2 (none, or a software renderer), so the shell can stay in 2D.
 import { Scene } from './scene.js';
 import { project } from './gl.js';
-import { decodeScene, fetchBytes, fmt, CLASS_COLORS } from './data.js';
+import { decodeScene, fetchBytes, fmt, CLASS_COLORS, SPEND_COLORS, REACH_COLORS } from './data.js';
 import CSS from './ui.css';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -71,6 +71,7 @@ const TEMPLATE = `
 <canvas data-k="gl" tabindex="0"></canvas>
 <div data-k="labels" aria-hidden="false"></div>
 <div data-k="tools" role="toolbar" aria-label="3D view options">
+  <button class="c t" data-k="reach" type="button" aria-pressed="false">Show community reach</button>
   <button class="c t" data-k="metric" type="button" aria-pressed="false">Show no-car households</button>
   <button class="c t" data-k="extrude" type="button" aria-pressed="false">Extrude tracts</button>
   <button class="c t" data-k="reset" type="button">Reset view</button>
@@ -277,7 +278,14 @@ export async function mount(container, opts = {}) {
     if (sel && sel.type === 'tract') { const t = byGeoid.get(String(sel.geoid)); S.sel = t ? t.id : -1; tween('focus', 0, 0.3); }
     else if (sel && sel.type === 'site') {
       const i = byRank.get(+sel.rank);
-      if (i != null) { S.cand[i] = Math.max(S.cand[i], 1); if (cands[i].served && cands[i].served.length) { scene.setFocus(cands[i].served); tween('focus', 1, 0.6); } }
+      // Design R3: columns within about a mile of the selected site fade to a quarter (they could hide its ring);
+      // all the others stay as they are. 250 ms; instant under reduced motion (tween)
+      if (i != null) {
+        S.cand[i] = Math.max(S.cand[i], 1);
+        const c = cands[i], R = ((c.radius_mi || 1) + 0.25) * 1609.344 / 43500;   // miles to model units
+        const near = new Set(tracts.filter((t) => Math.hypot(t.cx - c.x, t.cy - c.y) < R).map((t) => t.id));
+        scene.setFocus(tracts.filter((t) => !near.has(t.id)).map((t) => t.id)); tween('focus', near.size ? 1 : 0, 0.25);
+      }
     } else tween('focus', 0, 0.3);
     candEls.forEach(({ e, c }) => e.setAttribute('aria-pressed', String(!!(sel && sel.type === 'site' && +sel.rank === c.rank))));
     markPipe();
@@ -419,10 +427,11 @@ export async function mount(container, opts = {}) {
 
   // ---------------- controls help: short lines the page lists in its own "?" popover
   const helpItems = coarse
-    ? ['Drag to rotate and tilt', 'Two fingers to pan and turn; pinch to zoom', 'Tap a tract or a numbered site for its details', '"⋯" has Show no-car households, Extrude tracts and Reset view']
+    ? ['Drag to rotate and tilt', 'Two fingers to pan and turn; pinch to zoom', 'Tap a tract or a numbered site for its details', `"⋯" has ${M.spend_labels ? 'Show community reach, ' : ''}Show no-car households, Extrude tracts and Reset view`]
     : ['Drag to rotate and tilt', 'Shift + drag or right-drag to pan (the ground follows the pointer)', 'Scroll or pinch to zoom toward the pointer', 'Click a tract or a numbered site for its details',
       'With the map focused: arrows rotate and tilt, W A S D pan, + and − zoom, R resets the view'];
-  if (M.metric3_label) helpItems.push(`Columns show ${lc(M.metric3_label)} in Market potential and ${lc(M.metric_label)} in Community reach`);
+  if (M.spend_labels) helpItems.push('Tract colors show food-at-home spending per square mile, as in 2D; Show community reach switches them to miles to the nearest grocery store, in grey');
+  if (M.metric3_label) helpItems.push(`Columns show ${lc(M.metric3_label)}`);
   if (M.metric2_label) helpItems.push(`Show no-car households switches the columns to ${lc(M.metric2_label)} and back`);
   helpItems.push('Extrude tracts raises whole tracts instead of columns');
 
@@ -442,6 +451,17 @@ export async function mount(container, opts = {}) {
   const baseMetric = () => (lens === 'market' && M.metric3_label ? 3 : 1);
   function applyMetric(m) { if (m === metric) return; metric = m; scene.setMetric(m, S.extrude > 0.5); scene.setStagger(worst.cx, worst.cy); kick(); }
   const restMetric = () => (nocar ? 2 : baseMetric());
+  const SPEND = !!M.spend_labels;
+  let reach = false;
+  const rb = $('reach');
+  if (!SPEND) rb.hidden = true;
+  rb.onclick = () => {
+    reach = !reach; scene.setColorMode(reach ? 'reach' : 'spend');
+    rb.setAttribute('aria-pressed', String(reach)); rb.textContent = reach ? 'Showing community reach' : 'Show community reach';
+    legendChanged(); kick();
+  };
+  const spendRamp = () => '<b>Food-at-home spending per sq mi, a year (estimate)</b>' + SPEND_COLORS.map((c, k) => `<div><i class="sw" style="background:${c}"></i>${M.spend_labels[k]}</div>`).join('');
+  const reachRamp = (b) => `<b>${b}</b>` + [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${REACH_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('');
   const mb = $('metric');
   if (!M.metric2_label) mb.hidden = true;
   // the page shows the shared distance ramp; these are the 3D-only rows under it
@@ -450,10 +470,13 @@ export async function mount(container, opts = {}) {
   // what the picture shows, per lens; with the market height the note is redundant and stays hidden, but its text
   // (also read by page-text tools) must still agree with the Key (Master)
   const lensNote = () => (lens !== 'market' ? 'Heights and colors show community reach.'
-    : M.metric3_label ? 'Heights show residents’ food-at-home spending; colors show community reach.'
+    : M.metric3_label ? (SPEND ? 'Heights and colors show residents’ food-at-home spending.' : 'Heights show residents’ food-at-home spending; colors show community reach.')
       : 'In 3D, colors and heights show community reach. Market figures are in each site’s tip and card.');
   const needNote = () => lens === 'market' && !M.metric3_label;   // only without the market height
-  const legendHTML = () => (needNote() ? `<div class="n3d-lensrow">${lensNote()}</div>` : '') + `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
+  // the page shows the spending ramp; with Show community reach on, the grey miles ramp is added here
+  const legendHTML = (ramp = true) => (needNote() ? `<div class="n3d-lensrow">${lensNote()}</div>` : '') +
+    (ramp && SPEND && reach ? reachRamp('Tract colors now: miles to nearest grocery store (community reach)') : '') +
+    `<div class="muted">${SPEND ? 'Colors' : 'Distance colors'} are shown lighter while columns are up</div>` +
     `<div><i class="n3d-ring"></i>Proposed site, numbered by spending captured (1 = most)</div>` +
     (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>${+cands[0].radius_mi} mile (USDA cutoff in town)</div>` : '') +
     (ARCS ? `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` : '') +
@@ -465,8 +488,8 @@ export async function mount(container, opts = {}) {
       ? `<div><i class="n3d-col"></i>Column height: ${M.metric_label}</div>` + (tracts.some((t) => t.la_uncert) ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '')
       : `<div><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</div>` + (H.veh_flag_units_uncertain ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '') + '<div><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</div>');
   // the on-canvas Key: the distance ramp plus the rows above, in one small panel
-  const keyHTML = () => '<b>Miles to nearest grocery store</b>' +
-    [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('') + legendHTML() +
+  const keyHTML = () => (!SPEND ? '<b>Miles to nearest grocery store</b>' + [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('')
+    : reach ? reachRamp('Miles to nearest grocery store (community reach)') : spendRamp()) + legendHTML(false) +
     `<div><i class="n3d-store"></i>Grocery store</div>` +
     (pipe.length ? '<b>Grocery pipeline, since 2024</b>' + Object.keys(PIPE_KINDS).filter((k) => pipe.some((q) => q.e.classList.contains('s-' + k)))
       .map((k) => `<div><i class="n3d-pp s-${k}"></i>${PIPE_KINDS[k]}</div>`).join('') : '');
@@ -528,7 +551,7 @@ export async function mount(container, opts = {}) {
   const tierGroups = [...new Set(mkt.map((c) => c.market.tier))].sort().map((t) => mkt.filter((c) => c.market.tier === t));
   const runsN = 6;   // the robustness runs: decay 1.5/2.0 x low, mid and high spending (summary.market.tier_rule)
   const tierText = tierGroups.every((g) => g.every((c) => c.market.runs === g[0].market.runs) && g[0].market.runs != null)
-    ? tierGroups.map((g) => `Tier ${TIER[g[0].market.tier - 1]}: sites ${nums(g)}, ${g[0].market.runs === runsN ? 'picked in every version of the model' : 'in ' + g[0].market.runs + ' of ' + runsN}`).join('; ')
+    ? tierGroups.map((g) => `Tier ${TIER[g[0].market.tier - 1]}: sites ${nums(g)}, ${g[0].market.runs === runsN ? 'in every model version' : 'in ' + g[0].market.runs + ' of ' + runsN}`).join('; ')
     : '';
   // two significant figures, like the page: $163.9M -> $160 million
   const sig2 = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
@@ -547,7 +570,7 @@ export async function mount(container, opts = {}) {
       body: `Benton and Washington counties in Northwest Arkansas, on Ozark terrain.${gr ? ` The two counties grew ${pct0(gr.growth_pct)} from 2020 to July 2025: ${fmt.int(gr.growth)} more people (Census estimates; ${grC.join(', ')}).` : ''}${MK && MK.region_spend && MK.region_spend[0] ? ` Residents spend an estimated ${range(MK.region_spend[0], MK.region_spend[1])} a year on groceries for home.` : ''}`,
       enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 9 },
     { title: 'The 10 sites',
-      body: mkt.length ? `The ${mkt.length} sites with the most spending captured in the model light up in rank order.${tierText ? ' ' + tierText + '.' : ''} Each captures ${range(Math.min(...mkt.map((c) => c.market.spend_lo)), Math.max(...mkt.map((c) => c.market.spend_hi)))} a year (estimate)${MK && MK.total ? `; all ${mkt.length} together, ${range2(MK.total[0], MK.total[1])}` : ''}.` : 'Market estimates appear here once the analysis has run.',
+      body: mkt.length ? `The ${mkt.length} sites, picked one at a time for the most spending captured in the model, light up from most to least captured with all ${mkt.length} built.${tierText ? ' ' + tierText + '.' : ''} Each captures ${range(Math.min(...mkt.map((c) => c.market.spend_lo)), Math.max(...mkt.map((c) => c.market.spend_hi)))} a year (estimate)${MK && MK.total ? `; all ${mkt.length} together, ${range2(MK.total[0], MK.total[1])}` : ''}.` : 'Market estimates appear here once the analysis has run.',
       enter() { if (M.metric3_label) applyMetric(3); tween('drape', 0.5); tween('sonar', 0); tween('rise', M.metric3_label ? 1 : 0); tween('stores', 0); tween('roads', 0.6); tween('arcs', 0); setCands(0); candQueue = mkt.map((c, k) => ({ at: now + 1.0 + k * 1.2, i: cands.indexOf(c) })); flyTo(fitSites(tourInset)); },
       dur: 3 + mkt.length * 1.2 },
     { title: 'Competition',

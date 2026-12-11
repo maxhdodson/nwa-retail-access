@@ -3,6 +3,12 @@
 // House style v2 (helpers/design/MAP_STYLE.md §1): single-hue blues, darker = farther. Same breaks as before.
 export const CLASS_COLORS = ['#d1d1d6', '#E8F1FA', '#A8CDEF', '#4F9BDB', '#0A63B8', '#062A5C'];
 // class labels come from the data (meta.class_labels), the same breaks as the 2D map
+// Design M13.8: the 2D base map's colours. Tracts are blue by food-at-home spending per sq mi (meta.spend_labels,
+// the same 5 classes as 2D); distance shows only with Show community reach, in grey, as 2D's overlay.
+export const SPEND_COLORS = ['#E8F1FA', '#A8CDEF', '#4F9BDB', '#0A63B8', '#062A5C'];
+export const REACH_COLORS = ['#d1d1d6', '#F4F4F5', '#D4D4D8', '#A1A1AA', '#71717A', '#3F3F46'];   // by distance class, 0 = no data
+// a tract's fill: spending (default), reach (grey miles) or, for data without spending classes, the old blue miles
+export const tractFill = (t, mode) => (mode === 'spend' ? (t.sc != null ? SPEND_COLORS[t.sc] : CLASS_COLORS[0]) : mode === 'reach' ? REACH_COLORS[t.cls] : CLASS_COLORS[t.cls]);
 export const CAND_COLOR = '#FFC220';   // Sun: candidate sites only, always with a navy ring
 export const NAVY = '#041E42';
 

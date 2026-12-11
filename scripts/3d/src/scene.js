@@ -2,7 +2,7 @@
 // Hand-written WebGL2 (no map library): terrain from our own elevation grid,
 // tract prisms, draped lines, light beacons, arcs, shadows and bloom.
 import { program, use, buffer, vao, texture, fbo, m4, hex } from './gl.js';
-import { CLASS_COLORS, eachRun } from './data.js';
+import { CLASS_COLORS, tractFill, eachRun } from './data.js';
 import { decodeDem, distField } from './worker.js';
 
 const MILE = 1609.344;
@@ -590,10 +590,19 @@ export class Scene {
       this.tractData[o + 1] = t.emax;
       this.tractData[o + 2] = 0;
       this.tractData[o + 3] = t.cls;
-      const c = hex(CLASS_COLORS[t.cls]);
+    }
+    this.setColorMode(this.colorMode || (this.doc.meta.spend_labels ? 'spend' : 'dist'), false);
+    this.setMetric(this.metric || 1);
+  }
+
+  // tract fill: 'spend' (food-at-home spending per sq mi, as 2D's base), 'reach' (grey miles to a store) or 'dist'
+  setColorMode(mode, upload = true) {
+    this.colorMode = mode;
+    for (const t of this.doc.tracts) {
+      const o = t.id * 4, c = hex(tractFill(t, mode));
       this.colorData[o] = c[0] * 255; this.colorData[o + 1] = c[1] * 255; this.colorData[o + 2] = c[2] * 255;
     }
-    this.setMetric(this.metric || 1);
+    if (upload) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.colorTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.colorData); }
   }
 
   // column style per tract, in the colour texture's alpha: 255 firm, 170 uncertain (hatched), 85 neutral
