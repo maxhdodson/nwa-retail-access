@@ -94,7 +94,7 @@ export function renderFlat(host, doc, { onTract } = {}) {
   // candidates
   for (const c of doc.candidates) {
     const gg = svgEl('g', { transform: `translate(${P(c.x * Q)},${PY(c.y * Q)})`, class: 'cand' });
-    gg.appendChild(svgEl('circle', { r: 13.5, fill: '#fff' }));   // white halo, then the navy ring (house style §2)
+    gg.appendChild(svgEl('circle', { r: 13.5, fill: '#fff' }));   // white halo, then the navy ring
     gg.appendChild(svgEl('circle', { r: 11, fill: CAND_COLOR, stroke: NAVY, 'stroke-width': 2 }));
     const t = svgEl('text', { 'text-anchor': 'middle', dy: '4.5' }); t.textContent = c.rank; gg.appendChild(t);
     gg.addEventListener('pointermove', (e) => {

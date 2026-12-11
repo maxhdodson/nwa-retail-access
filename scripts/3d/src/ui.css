@@ -1,4 +1,4 @@
-/* 3D view chrome, scoped to .n3d (house style v2.1, MAP_STYLE.md §0 §5 §6 §10).
+/* 3D view chrome, scoped to .n3d.
    Layout with the page shell: the 2D|3D switch is top centre, the shared panel on the left (a bottom
    sheet under 1000 px, whose collapsed height the page sets as --peek), the legend bottom right, the
    credit line at bottom:0. Ours: the options row top right; the tour card under it (desktop) or above
@@ -124,5 +124,5 @@
 }
 @media (prefers-reduced-motion:reduce){.n3d *{transition:none!important;animation:none!important}}
 .n3d [data-k=hint],.n3d [data-k=perfout]{animation:none}
-/* chips above every stem, so another site's stem never crosses a number (Design M13.6) */
+/* chips above every stem, so another site's stem never crosses a number */
 .n3d .city{z-index:1}.n3d .stem{z-index:2}.n3d .pin{z-index:3}.n3d .pin[aria-pressed=true]{z-index:4}

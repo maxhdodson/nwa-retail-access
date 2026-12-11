@@ -4,12 +4,12 @@
     docs/3d/data/dem{512,1024}.webp   masked elevation grid, 1 m steps
 
 Usage:
-    python scripts/3d/build_scene.py --cache <dir> [--mapshaper <cmd>] [--real <lead export>]
+    python scripts/3d/build_scene.py --cache <dir> [--mapshaper <cmd>] [--real <analysis export>]
 
 Without --real the tract values are PLACEHOLDERS computed here only so the
 renderer has realistic-looking input; the page shows a "prototype data"
 banner whenever meta.placeholder is true. With --real every value shown on
-the page comes from the GIS lead's export (see load_real()).
+the page comes from the analysis export (see load_real()).
 
 Size tricks (see docs/3d/PERF.md):
   * coordinates normalised to [-1, 1] and stored as int16, so the browser
@@ -41,7 +41,7 @@ Q = 32767  # int16 scale
 ap = argparse.ArgumentParser()
 ap.add_argument("--cache", required=True)
 ap.add_argument("--mapshaper", default="npx mapshaper")
-ap.add_argument("--real", default="outputs/web/nwa_3d_export.json", help="lead's web export (GeoJSON/JSON)")
+ap.add_argument("--real", default="outputs/web/nwa_3d_export.json", help="the analysis web export (GeoJSON/JSON)")
 ap.add_argument("--placeholder", action="store_true", help="build the clearly-labelled prototype data instead (never publish)")
 args = ap.parse_args()
 cache = pathlib.Path(args.cache)
@@ -134,7 +134,7 @@ def haversine_mi(lon1, lat1, lon2, lat2):
 
 
 def dist_class(mi):
-    """Fallback only (no class from the lead's export): the same 0.5 / 1 / 2 / 5 mi breaks as the 2D map."""
+    """Fallback only (no class in the analysis export): the same 0.5 / 1 / 2 / 5 mi breaks as the 2D map."""
     if mi is None or (isinstance(mi, float) and math.isnan(mi)):
         return 0
     return 1 if mi < 0.5 else 2 if mi < 1 else 3 if mi < 2 else 4 if mi < 5 else 5
@@ -155,7 +155,7 @@ def acs(table, col):
 
 def placeholder_values():
     """PLACEHOLDER ONLY. Rough numbers so the renderer can be designed.
-    Real values come from the lead's export (load_real)."""
+    Real values come from the analysis export (load_real)."""
     import pandas as pd
     pop = pd.to_numeric(acs("b01003", "B01003_E001"), errors="coerce")
     nv = (pd.to_numeric(acs("b25044", "B25044_E003"), errors="coerce")
@@ -203,19 +203,19 @@ def placeholder_values():
 
 
 def load_real(path):
-    """The GIS lead's web export (outputs/web/nwa_3d_export.json) plus the
+    """The analysis web export (outputs/web/nwa_3d_export.json) plus the
     headline numbers in outputs/summary.json. Nothing here is computed except
-    re-labelling: every value shown on the page is the lead's."""
+    re-labelling: every value shown on the page comes from the analysis."""
     import pandas as pd
     d = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     m = d["meta"]
     v = pd.DataFrame([f["properties"] for f in d["tracts"]["features"]])
     v["geoid"] = v.geoid.astype(str)
-    order = m["dist_classes"]                      # lead's class order, nearest first
+    order = m["dist_classes"]                      # the export's class order, nearest first
     v["cls"] = v.dist_class.map(lambda c: order.index(c) + 1 if c in order else 0)
     v["metric"] = v[m.get("metric_field", "la_pop")]
     v["metric2"] = v["nocar_far"] if "nocar_far" in v else None
-    # market height (Design N10.4): residents' food-at-home spending a year, the lead's tracts_access export
+    # market height: residents' food-at-home spending a year, from outputs/tracts_access.csv
     ta = pathlib.Path(path).parents[1] / "tracts_access.csv"
     if ta.exists():
         fa = pd.read_csv(ta, dtype={"GEOID": str}, usecols=lambda c: c in ("GEOID", "fah_lo", "fah_hi", "ALAND"))
@@ -232,7 +232,7 @@ def load_real(path):
                "in": int(bool(s_.get("in_study", True)))} for s_ in d["stores"]]
     cands = []
     mk = summ.get("market", {})
-    # one ranking (business selection, 2026-12-11): sites are keyed by "rank"; older outputs had access_rank
+    # one ranking (sites ranked by spending captured): sites are keyed by "rank"; older outputs had access_rank
     msite = {x.get("rank", x.get("access_rank")): x for x in mk.get("sites", [])}
     for c in d["candidates"]:
         c = dict(c)
@@ -274,7 +274,7 @@ def load_real(path):
             "region_spend": [mk.get("region_food_at_home", {}).get("lo"), mk.get("region_food_at_home", {}).get("hi")],
             "growth": mk.get("growth", {}).get("county_estimates_v2025"),
             "parents": mk.get("parents"),
-            "total": mk.get("total_captured"),   # all 10 built together: the figures add up (lead)
+            "total": mk.get("total_captured"),   # all 10 built together: the figures add up
         } if mk else None,
         "summary_sha256": m.get("summary_sha256"),
         "sources": "U.S. Census Bureau TIGER/Line 2024, ACS 2020–2024 5-year, 2020 centers of population and urban areas; stores © OpenStreetMap contributors (ODbL), retrieved " + m.get("vintages", {}).get("osm_retrieved", "") + "; elevation: Terrain Tiles (Mapzen, on AWS Open Data) from USGS 3DEP, SRTM and GMTED.",
@@ -433,8 +433,8 @@ for i in range(len(tr)):
 mx = float(np.nanmax(vals.metric.values)) or 1.0
 mx2 = float(np.nanmax(vals.metric2.values)) if "metric2" in vals and vals.metric2.notna().any() else 1.0
 has3 = "fah_hi" in vals and vals.fah_hi.notna().any()
-mx3 = float(np.nanmax((vals.fah_lo + vals.fah_hi).values) / 2) if has3 else 1.0   # height: midpoint of the lead's range
-# extruded whole tracts show density, so big rural tracts don't read as big markets (Research, via the lead)
+mx3 = float(np.nanmax((vals.fah_lo + vals.fah_hi).values) / 2) if has3 else 1.0   # height: midpoint of the analysis range
+# extruded whole tracts show density, so big rural tracts don't read as big markets
 has3d = has3 and "ALAND" in vals and vals.ALAND.notna().all() and (vals.ALAND > 0).all()
 dens = ((vals.fah_lo + vals.fah_hi) / 2 / (vals.ALAND / 2589988.11)) if has3d else None
 mx3d = float(np.nanmax(dens.values)) if has3d else 1.0

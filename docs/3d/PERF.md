@@ -5,24 +5,24 @@ Measured on 2026-12-11 (fifth pass: sizes, start-up time and frame cost re-measu
 
 ## Budget vs. measured
 
-Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA** (re-measured independently) or **EST** (an estimate, not a measurement).
+Each number says who measured it: **dev** (the build machine), **re-check** (re-measured independently) or **EST** (an estimate, not a measurement).
 
 | Budget | Target | Measured | By |
 |---|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **219 KB**: the 3D chunk the page loads on the first switch to 3D (220,139 B by gzip, after the ground-rings, key and pipeline round; 215,798 B for the standalone page after the phone round). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the earlier v2 files agreed within 0.1% |
-| Interactive, mid phone on 4G | < 3 s | **FAILED on a real phone: 4.86 s** to the first 3D frame on Max's iPhone (before the phone round, see below). Simulated: 1.56 s (puppeteer, 4× CPU, 1.6 Mbps / 150 ms), which missed the phone's real cost. **After the phone round: not yet re-measured on a phone** | Max (iPhone); gis-3d (simulated) |
-| Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.5 ms** median (1440×900, MSAA 4×), 1.0 ms at 2880×1800 | gis-3d |
-| Mid-phone frame rate | ≥ 30 fps | **30 fps on Max's iPhone** (orbit median 33 ms, p95 35 ms) at 603×1071 px, DPR 3, the governor at 50% resolution, mid tier. Meets the target, but only at half resolution | Max (iPhone, `?perf=1`) |
+| First load, compressed, no basemap | ≤ 2.5 MB | **219 KB**: the 3D chunk the page loads on the first switch to 3D (220,085 B by gzip, after the ground-ring, key and pipeline update; 215,798 B for the standalone page after the phone fixes). v2 dropped the 22.6 KB web font | dev; an independent gzip of the earlier v2 files agreed within 0.1% |
+| Interactive, mid phone on 4G | < 3 s | **FAILED on a real phone: 4.86 s** to the first 3D frame on an iPhone (before the phone fixes, see below). Simulated: 1.56 s (puppeteer, 4× CPU, 1.6 Mbps / 150 ms), which missed the phone's real cost. **After the phone fixes: not yet re-measured on a phone** | iPhone; dev (simulated) |
+| Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.5 ms** median (1440×900, MSAA 4×), 1.0 ms at 2880×1800 | dev |
+| Mid-phone frame rate | ≥ 30 fps | **30 fps on an iPhone** (orbit median 33 ms, p95 35 ms) at 603×1071 px, DPR 3, the governor at 50% resolution, mid tier. Meets the target, but only at half resolution | iPhone, `?perf=1` |
 
 There is no third-party basemap at all, so the "excluding basemap tiles" exception is never used.
 
-## Embedded module (2026-12-11, gis-3d, before the page shell is wired)
+## Embedded module (2026-12-11, dev, before the page shell is wired)
 
 Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mjs`), so the page's own HTML and 2D map are not counted. The 3D chunk is what a visitor downloads on the first switch to 3D:
 
 | What | Result |
 |---|---|
-| 3D chunk, compressed | **220,139 B**: `app.js` 36,911 (gzip) + `scene.bin.gz` 72,456 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
+| 3D chunk, compressed | **220,085 B**: `app.js` 36,857 (gzip) + `scene.bin.gz` 72,456 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
 | Mount to interactive, simulated mid phone (4× CPU, 1.6 Mbps / 150 ms, 412×915, DPR 2.625) | **2.11 s** from page load (1.99 s before the ground rings, arcs, key and pipeline markers), including the harness page and the module fetch. Was 1.56 s for the standalone page, which fetched data in parallel with the script; the shell can win this back by prefetching `scene.bin.gz` when the 2D map is idle |
 | Mount to first frame, desktop (RTX 4070 SUPER, 1280×800) | **178 ms** (`?perf=1`: decoded 49, mesh 61, elevation 156, core shaders 163, first frame 191, all shaders 364 ms since load) |
 | Orbit, desktop (`?perf=1`, 120 Hz display) | 1,192 frames, median 8.3 ms, p95 8.4 ms (120 fps), JS 0.1 ms/frame |
@@ -39,23 +39,23 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 | Arcs | only the selected or hovered site's arcs show (`arcOn` 0,0,1,0,… with site 3 selected in the merged page); dropped with the business ranking (2026-12-11); drawn in once, no looping animation |
 | Key | a chip in the canvas's bottom-left corner on desktop (left 408 px when the page's side panel is there), opening upward; in the ⋯ list on phones. At 1024, 1280, 1440 and 375 the chip and panel overlap none of the tools row, side panel, hint, help button or map attribution; it opens and closes (focus moves to its ×, Escape closes); `legendHTML` lists everything drawn beyond the shared ramp |
 | Pipeline (merged page, layer switched on) | 8 projects drawn as the 2D diamonds (2 opened, 1 land only, 4 approved, 1 announced); a click selects the project (`?pipe=P8`, the page shows its card); switching the layer off removes them |
-| Inside the merged page (lead's 04da34d shell, `/?view=3d`) | mounts, the intro lands on the 2D map's centre and zoom, the legend shows the distance ramp, and the tour opens from "Take the 3D tour" with no console errors (checked in Chrome at desktop and 375 px) |
+| Inside the merged page (page shell at 04da34d, `/?view=3d`) | mounts, the intro lands on the 2D map's centre and zoom, the legend shows the distance ramp, and the tour opens from "Take the 3D tour" with no console errors (checked in Chrome at desktop and 375 px) |
 | `setView`, `select(null)`, `helpItems` | `setView` round-trips (36.07, −94.16, zoom 12), `select(null)` clears the highlight, 7 help lines |
 
-**Not yet measured:** the iPhone again (Max's 4.86 s first frame was the standalone page before the phone round), and the module inside the merged page.
+**Not yet measured:** the iPhone again (the 4.86 s first frame was the standalone page before the phone fixes), and the module inside the merged page.
 
 ## Bytes per file (compressed, as transferred)
 
 | File | Bytes | Loaded |
 |---|---|---|
-| `app.js` (whole renderer and UI as one ES module, esbuild-minified; the page loads it on the first switch to 3D) | 36,911 | on the first switch to 3D |
+| `app.js` (whole renderer and UI as one ES module, esbuild-minified; the page loads it on the first switch to 3D) | 36,857 | on the first switch to 3D |
 | `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 72,456 | on the first switch to 3D |
 | `data/dem512.webp` (elevation, lossless) | 110,772 | on the first switch to 3D |
-| **3D chunk total** | **220,139** | |
+| **3D chunk total** | **220,085** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,256 | on idle, after the intro |
 | `preview.jpg` (social card, not loaded by the page) | 89,601 | never |
 
-Raw (uncompressed) sizes: `app.js` 103,862 B; `scene.bin.gz` 72,456 B on disk. A server that doesn't gzip JS (some local preview servers) sends about 276 KB for the chunk; GitHub Pages gzips it, giving the 219 KB above. (Sizes as of the ground-rings, key and pipeline round.)
+Raw (uncompressed) sizes: `app.js` 103,746 B; `scene.bin.gz` 72,456 B on disk. A server that doesn't gzip JS (some local preview servers) sends about 276 KB for the chunk; GitHub Pages gzips it, giving the 219 KB above. (Sizes as of the ground-ring, key and pipeline update.)
 
 ## Lighthouse 12 (headless Chrome, default throttling)
 
@@ -89,24 +89,24 @@ To reproduce the throttled-phone numbers in desktop Chrome or the in-app browser
 
 The CPU slowdown doesn't slow the GPU, so frame rates measured this way are still a desktop GPU's.
 
-| Run (gis-3d, 2026-12-11, headed Chrome, 1440×900, DPR 1) | First paint | First 3D frame | Orbit median / p95 | fps | JS / frame |
+| Run (dev, 2026-12-11, headed Chrome, 1440×900, DPR 1) | First paint | First 3D frame | Orbit median / p95 | fps | JS / frame |
 |---|---|---|---|---|---|
 | No throttling | 404 ms | 771 ms | 17.9 / 18.1 ms | 56 | 0.2 ms |
 | CPU 4× (warm cache) | 136 ms | 408 ms | 17.9 / 18.1 ms | 56 | 0.8 ms |
 
-**QA, 2026-12-11 (commit 02ca4ac), 1024×768, DPR 2, unthrottled, localhost:** load marks only. Scene fetched at 186 ms, decoded 187 ms, scene built 199 ms, elevation on the GPU 218 ms. Frame timing could not be measured: QA's browser pane was hidden, so the browser starved it of frames (5 frames in 24 s) and the orbit never finished. That is the environment, not the page.
+**Re-check, 2026-12-11 (commit 02ca4ac), 1024×768, DPR 2, unthrottled, localhost:** load marks only. Scene fetched at 186 ms, decoded 187 ms, scene built 199 ms, elevation on the GPU 218 ms. Frame timing could not be measured: re-check's browser pane was hidden, so the browser starved it of frames (5 frames in 24 s) and the orbit never finished. That is the environment, not the page.
 
-### First real-device measurement: Max's iPhone, 2026-12-11 (live site, before the phone round)
+### First real-device measurement: an iPhone, 2026-12-11 (live site, before the phone fixes)
 
-Read off Max's screen by Master. Apple GPU, 603×1071 canvas, DPR 3, resolution governor at 50%, mid tier, MSAA off.
+Read off the phone's screen. Apple GPU, 603×1071 canvas, DPR 3, resolution governor at 50%, mid tier, MSAA off.
 
 | First paint | Data loaded | First 3D frame | Orbit median / p95 | fps |
 |---|---|---|---|---|
 | 267 ms | 396 ms | **4,863 ms** (budget < 3 s: **fails**) | 33 / 35 ms | 30 |
 
-Max also reported "so many pop ups and the map never stops spinning": the perf panel, a tract card and the tour card were stacked over most of the map, and the top buttons were cut off ("Resu…").
+The same test also found "so many pop ups and the map never stops spinning": the perf panel, a tract card and the tour card were stacked over most of the map, and the top buttons were cut off ("Resu…").
 
-**What the phone round changed** (gis-3d; the effect on a real phone is **not yet measured**):
+**What the phone fixes changed** (dev; the effect on a real phone is **not yet measured**):
 * Start-up: about 4.5 s passed between the data arriving and the first frame. Desktop Chrome and SwiftShader both reach the first frame within about 0.5 s of the data, so the cost is specific to the phone, and it can't be measured on this PC. The two most likely causes, both now removed from the path to the first frame:
   * All 20 shader programs were compiled before the first frame. Phone browsers (Safari's WebGL runs on Metal) can take hundreds of ms per program. Now only the 7 the first frame needs are compiled first. The other 13 (shadows, columns, store dots, beacons, picking, extruded tracts) compile one per idle moment afterwards, and each layer appears as its program becomes ready.
   * A wait of up to 3 s for the driver to report parallel shader compiles as finished. A browser that reports this lazily would always hit the full 3 s. The wait is now capped at 0.4 s.
@@ -140,7 +140,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
   * A time-based governor lowers the render scale from 1.0 to 0.5 when frames run long.
   * If frames are still slow at 0.5 for 5 s after the intro, it first times 3 frames forced to finish on the GPU. Only if that real cost is over 20 ms does it offer the 2D map. Otherwise the slow rate is the browser's frame delivery (a throttled preview pane, power saving), so it restores full resolution and stays quiet.
   * Gaps of more than 250 ms between frames (a background tab) are ignored.
-  * Checked (gis-3d, headless Chrome): with frames artificially delivered every 70 ms on the RTX 4070 SUPER, no prompt and full resolution after 25 s. With SwiftShader forced into 3D, the prompt appears and the scale sits at 0.5.
+  * Checked (dev, headless Chrome): with frames artificially delivered every 70 ms on the RTX 4070 SUPER, no prompt and full resolution after 25 s. With SwiftShader forced into 3D, the prompt appears and the scale sits at 0.5.
   * Rendering only runs while something changes; nothing loops, so an idle scene costs nothing.
 * **Before calling the 30 fps target met, check it on a real phone:** open `…/3d/?perf=1` and add the panel's numbers to the table above.
 * Headless timings vary by ±20 % from run to run. The figures above are single runs, apart from the two mobile Lighthouse runs.
@@ -200,7 +200,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
 
 ## Data: what is real, what is placeholder
 
-Everything is real. The page reads only the lead's outputs, `outputs/web/nwa_3d_export.json` and `outputs/summary.json`; the placeholder banner is hidden because `meta.placeholder` is false. Fields used:
+Everything is real. The page reads only the analysis outputs, `outputs/web/nwa_3d_export.json` and `outputs/summary.json`; the placeholder banner is hidden because `meta.placeholder` is false. Fields used:
 * Tracts: `geoid`, `name`, `county`, `pop`, `hh_noveh`, `med_hhinc`, `dist_mi`, `dist_drive_mi` (shown as "by road"), the distance class, `la_pop` (column height), `nocar_far` (the alternative height), and the flags for urban, low income, low access (`la_uncert`), LILA and vehicle (`veh_flag`, `veh_uncert`). With the no-car height, the vehicle-flag tracts are navy and the uncertain ones hatched navy on white.
 * Stores: location, name, `in_study`.
 * Candidates: rank, area, new residents reached (`pop_served`, which counts only people no higher-ranked site already reaches), no-car households, score, why, `served_geoids`.
@@ -212,7 +212,7 @@ The terrain is real elevation. The relief is exaggerated 4×, and the page says 
 
 * Elevation: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, on AWS Open Data; terrarium encoding, z11), which at this location come from USGS 3DEP. Public, no key. Fetched once at build time and self-hosted. Credited on the page as "Terrain Tiles (Mapzen, AWS Open Data) from USGS 3DEP".
 * Tract boundaries, ACS and TIGER roads and water: U.S. Census Bureau (public domain).
-* Stores: © OpenStreetMap contributors (ODbL), through the lead's analysis.
+* Stores: © OpenStreetMap contributors (ODbL), through the analysis.
 * Fonts: the system font stack (no web font since v2).
 * Considered and not used: OpenFreeMap vector tiles (free, no key, attribution required). They weren't needed because the page draws its own roads and lakes.
 * No accounts, API keys or paid services anywhere.

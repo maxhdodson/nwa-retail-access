@@ -623,7 +623,7 @@ export class Scene {
     this.shadowDirty = true;
   }
 
-  // which height: 1 = the lead's metric, 2 = no-car households far from a store, 3 = residents' food-at-home spending
+  // which height: 1 = the analysis's access metric, 2 = no-car households far from a store, 3 = residents' food-at-home spending
   // dens: with whole tracts extruded, the market height is spending per square mile (h3d), not the total (h3)
   setMetric(which, dens = this.metricDens) {
     this.metric = which; this.metricDens = !!dens;

@@ -193,7 +193,7 @@ export async function mount(container, opts = {}) {
 
   // ---------------- tweens + camera moves (every move ≤ 1.2 s; none under reduced motion)
   let now = performance.now() / 1000, last = now, raf = 0, paused = false, destroyed = false;
-  // the time to start something from: the frame's time while the loop runs, else the real time (QA pass 58)
+  // the time to start something from: the frame's time while the loop runs, else the real time
   const clock = () => (raf ? now : (now = performance.now() / 1000));
   const tweens = new Map();
   const getKey = (k) => (k.startsWith('cand') ? S.cand[+k.slice(4)] : /^arc\d/.test(k) ? S.arcOn[+k.slice(3)] : S[k]);
@@ -278,7 +278,7 @@ export async function mount(container, opts = {}) {
     if (sel && sel.type === 'tract') { const t = byGeoid.get(String(sel.geoid)); S.sel = t ? t.id : -1; tween('focus', 0, 0.3); }
     else if (sel && sel.type === 'site') {
       const i = byRank.get(+sel.rank);
-      // Design R3: columns within about a mile of the selected site fade to a quarter (they could hide its ring);
+      // columns within about a mile of the selected site fade to a quarter (they could hide its ring);
       // all the others stay as they are. 250 ms; instant under reduced motion (tween)
       if (i != null) {
         S.cand[i] = Math.max(S.cand[i], 1);
@@ -296,7 +296,7 @@ export async function mount(container, opts = {}) {
     kick();
   }
   // arcs show for the selected or hovered site only; all sites only during the tour step that introduces them
-  const ARCS = false;   // dropped with the business ranking: they drew tracts within 1 mile, which reads as reach (lead)
+  const ARCS = false;   // dropped with the business ranking: they drew tracts within 1 mile, which reads as reach
   let hoverSite = -1, tourArcs = false, candQueue = [];
   function syncArcs() {
     for (let i = 0; i < cands.length; i++) {
@@ -320,7 +320,7 @@ export async function mount(container, opts = {}) {
   const labelHost = $('labels');
   const cityEls = doc.cities.map((c) => { const e = document.createElement('div'); e.className = 'city'; e.textContent = c.name; labelHost.appendChild(e); return { e, c }; });
   // pins show the site number, which is its rank by spending captured; tips and labels add its tier
-  let lens = 'market', lensRanks = null;   // one ranking now: market by default; setLens is optional (lead, 2026-12-11)
+  let lens = 'market', lensRanks = null;   // one ranking now: market by default; setLens is optional
   const siteLine = (c) => {
     return c.market && c.market.tier ? `Site ${c.rank} · Tier ${'ABCDEFG'[c.market.tier - 1]}` : `Proposed site ${c.rank}`;
   };
@@ -466,11 +466,9 @@ export async function mount(container, opts = {}) {
   const reachRamp = (b) => `<b>${b}</b>` + [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${REACH_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('');
   const mb = $('metric');
   if (!M.metric2_label) mb.hidden = true;
-  // the page shows the shared distance ramp; these are the 3D-only rows under it
-  // everything the 3D view draws beyond the shared distance ramp (the page shows that ramp; the on-canvas Key adds it)
-  // the page may open in the Market lens, but the 3D picture is access measures: say so (Design N10.4)
+  // the page shows the spending-per-sq-mi ramp; these are the 3D-only rows under it (the on-canvas Key adds the ramp)
   // what the picture shows, per lens; with the market height the note is redundant and stays hidden, but its text
-  // (also read by page-text tools) must still agree with the Key (Master)
+  // (also read by page-text tools) must still agree with the Key
   const lensNote = () => (lens !== 'market' ? 'Heights and colors show community reach.'
     : M.metric3_label ? (SPEND ? 'Heights and colors show residents’ food-at-home spending.' : 'Heights show residents’ food-at-home spending; colors show community reach.')
       : 'In 3D, colors and heights show community reach. Market figures are in each site’s tip and card.');
@@ -489,7 +487,7 @@ export async function mount(container, opts = {}) {
       : metric === 1
       ? `<div><i class="n3d-col"></i>Column height: ${M.metric_label}</div>` + (tracts.some((t) => t.la_uncert) ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '')
       : `<div><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</div>` + (H.veh_flag_units_uncertain ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '') + '<div><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</div>');
-  // the on-canvas Key: the distance ramp plus the rows above, in one small panel
+  // the on-canvas Key: the active tract-colour ramp (spending, or grey miles with community reach) plus the rows above
   const keyHTML = () => (!SPEND ? '<b>Miles to nearest grocery store</b>' + [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('')
     : reach ? reachRamp('Miles to nearest grocery store (community reach)') : spendRamp()) + legendHTML(false) +
     `<div><i class="n3d-store"></i>Grocery store</div>` +
@@ -537,7 +535,7 @@ export async function mount(container, opts = {}) {
   const br = (M.breaks || []).join(', ');
   const pct = (v) => (v * 100).toFixed(1) + '%';
   const top = [...cands].sort((a, b) => a.rank - b.rank);
-  // one ranking (Max, via the lead, 2026-12-11): the 10 sites are those with the most spending captured in the model,
+  // one ranking: the 10 sites are those with the most spending captured in the model,
   // numbered 1-10 by it; community reach is one line. Every figure comes from summary.json's market block via the scene.
   // Wording: "spending captured" only; no "best", no sales, revenue or profit; tiers, and ranges are per site, never totals.
   const MK = M.market || null;
@@ -608,7 +606,7 @@ export async function mount(container, opts = {}) {
     s.enter();
     syncArcs();
     clearTimeout(tourTimer);
-    if (playing && s.dur) tourTimer = setTimeout(kick, s.dur * 1000 + 30);   // autoplay: wake the loop at the step's end (QA pass 58)
+    if (playing && s.dur) tourTimer = setTimeout(kick, s.dur * 1000 + 30);   // autoplay: wake the loop at the step's end
     kick();
   }
   function openTour() {
@@ -656,7 +654,7 @@ export async function mount(container, opts = {}) {
     tip.style.transform = `translate(${x}px,${y}px)`;
   };
   const m1 = (v) => (v / 1e6).toFixed(1);
-  const tractTip = (t) => `<b>Tract ${t.name}</b>` + (reach && t.dist_mi != null ? `${fmt.mi(t.dist_mi)} to the nearest grocery store<br>` : t.fl != null ? `$${m1(t.fl)}–${m1(t.fh)} million a year of residents’ food-at-home spending (estimate)<br>` : '') + '<span class="muted">Click for details</span>';
+  const tractTip = (t) => `<b>Tract ${t.name}</b>` + (reach && t.dist_mi != null ? `${fmt.mi(t.dist_mi)} to the nearest grocery store<br>` : t.fl != null ? `Spending $${m1(t.fl)}–${m1(t.fh)}M a year (est.)<br>` : '') + '<span class="muted">Click for details</span>';
   const rect = () => canvas.getBoundingClientRect();
   // the point on the terrain under a screen position (ray march, refined), or on the plane z = zf
   function groundAt(cx, cy, zf) {
@@ -749,7 +747,7 @@ export async function mount(container, opts = {}) {
       if (!drag.two) drag.two = { dist, ang, anchor: groundAt(mid[0], mid[1]) };
       const g = drag.two;
       cam.d = clamp(cam.d * g.dist / Math.max(dist, 1), 0.12, 7); g.dist = dist;
-      const da = Math.atan2(Math.sin(ang - g.ang), Math.cos(ang - g.ang));   // wrap-safe twist (iPhone QA, Max)
+      const da = Math.atan2(Math.sin(ang - g.ang), Math.cos(ang - g.ang));   // wrap-safe twist
       cam.yaw -= da; g.ang = ang;
       if (g.anchor) keepUnder(g.anchor, mid[0], mid[1]);   // the spot between the fingers stays put
       drag.moved = true;
