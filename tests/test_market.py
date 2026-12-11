@@ -96,14 +96,19 @@ def test_market_numbers_quoted():
 
 def test_tiers_follow_the_rule_and_reach_the_page():
     """Overlapping ranges are shown as tiers, not as a strict 1-10 order."""
-    lead = next(s for s in MK["sites"] if s["market_rank"] == 1)
-    for s in MK["sites"]:
-        want = 1 if s["spend_lo"] >= 0.95 * lead["spend_lo"] else 3 if s["spend_hi"] < lead["spend_lo"] else 2
-        assert s["tier"] == want, s["access_rank"]
+    order = sorted(MK["sites"], key=lambda s: s["market_rank"])
+    for t in {s["tier"] for s in order}:
+        members = [s for s in order if s["tier"] == t]
+        lead_mid = (members[0]["spend_lo"] + members[0]["spend_hi"]) / 2
+        assert all(s["spend_hi"] >= lead_mid for s in members), t  # every member reaches its leader's midpoint
+        nxt = [s for s in order if s["market_rank"] == members[-1]["market_rank"] + 1]
+        assert not nxt or nxt[0]["tier"] == t + 1 and nxt[0]["spend_hi"] < lead_mid  # the next site falls short
     # tiers are contiguous in market order
     tiers = [s["tier"] for s in sorted(MK["sites"], key=lambda s: s["market_rank"])]
     assert tiers == sorted(tiers)
     lst = re.search(r'<ol class="sites mkt">(.*?)</ol>', PAGE, re.S).group(1)
     assert lst.count('class="tier"') == len(set(tiers))
-    assert "the order within a tier is not a real difference" in PAGE
+    assert "Sites in the same tier can't be told apart" in PAGE.replace("\\'", "'")
     assert "Tables 1203 and 1800" in PAGE
+    a = [s["access_rank"] for s in order if s["tier"] == 1]
+    assert "Tier A is " + ", ".join(f"#{x}" for x in a[:-1]) in README  # README names the current tiers

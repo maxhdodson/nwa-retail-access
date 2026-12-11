@@ -217,9 +217,9 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
             '<button type="button" role="radio" aria-checked="false" tabindex="-1" data-lens="market">'
             'Market potential</button></div>') if market_items else ""
     market = (f'<div class="only-market"><label class="bothf"><input type="checkbox" id="bothf"> Show only sites '
-              f'strong on both lenses</label><ol class="sites mkt">{market_items}</ol><p class="foot">Estimate ranges overlap, so '
-              'sites are grouped in tiers: the order within a tier is not a real difference. All figures are '
-              'directional estimates.</p></div>') if market_items else ""
+              f'strong on both lenses</label><ol class="sites mkt">{market_items}</ol><p class="foot">Sites in the same tier can\'t '
+              'be told apart: their estimate ranges overlap. A site joins a tier while the top of its range '
+              'reaches the tier leader\'s midpoint. All figures are directional estimates.</p></div>') if market_items else ""
     return f"""
     <div id="mapwrap" data-lens="access">
       <div id="view3d" aria-label="3D view of the same map"></div>

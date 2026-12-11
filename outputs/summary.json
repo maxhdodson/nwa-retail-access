@@ -502,7 +502,7 @@
       3,
       6
     ],
-    "tier_rule": "top: low end within 5% of the leader's low end; lower: high end below the leader's low end",
+    "tier_rule": "in market order, a site joins the current tier while the high end of its spending range reaches the tier leader's midpoint; otherwise it leads a new tier",
     "sites": [
       {
         "access_rank": 1,
@@ -1382,7 +1382,7 @@
           ]
         },
         "both": false,
-        "tier": 3
+        "tier": 4
       }
     ]
   }

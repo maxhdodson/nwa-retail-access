@@ -163,7 +163,7 @@ def market_card(m: dict, n: int) -> str:
     lo, hi = m["shift_usd"][tp]
     inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
     inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
-    facts = [("Rank", f"Market M{m['market_rank']} &middot; Access A{m['access_rank']} &middot; {TIERS[m['tier']].lower()}"),
+    facts = [("Rank", f"Market M{m['market_rank']} &middot; Access A{m['access_rank']} &middot; {TIERS[m['tier']]}"),
              ("Residents' food-at-home spending reached", m["spend_text"]),
              ("Households expected to shop here", num_range(*m["exp_hh"])),
              ("Within 3 drive miles", f"{m['hh_3mi']:,} households, {plain_money(inc_lo, inc_hi)} income a year"),
@@ -178,7 +178,7 @@ def market_card(m: dict, n: int) -> str:
             "drives the largest share.</p></section>")
 
 
-TIERS = {1: "Top tier", 2: "Middle tier", 3: "Lower tier"}
+TIERS = {i: f"Tier {c}" for i, c in enumerate("ABCDEFGHIJ", 1)}
 MARKET_SOURCES = ("<p class='src'>Sources: BLS Consumer Expenditure Survey 2025 (Tables 1203 and 1800); ACS 5-year "
                   "2015–19 and 2020–24; Census Vintage 2025 county estimates; OSM drive network and stores. Huff "
                   "model, uncalibrated.</p>")
@@ -256,7 +256,7 @@ def market_parts(s: dict, sites) -> dict | None:
              "not money a store would take in. This screens demand only; it says nothing about costs or whether a "
              "store would be profitable.</p>" + MARKET_SOURCES)
     items = ""
-    for tier in (1, 2, 3):  # ranges overlap, so the list reads as tiers; market order within each
+    for tier in sorted({m["tier"] for m in mk["sites"]}):  # ranges overlap: tiers, market order within each
         ms = sorted((m for m in mk["sites"] if m["tier"] == tier), key=lambda m: m["market_rank"])
         if ms:
             span = plain_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))

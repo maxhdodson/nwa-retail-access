@@ -60,7 +60,6 @@ B19001_TO_CE = {
 
 PRIMARY_MI, SECONDARY_MI = 3.0, 5.0   # ring trade areas (EST convention)
 BETAS = (1.5, 2.0)
-TOP_TIER_SHARE = 0.95
 MIN_MI = 0.25                          # distance floor, as in analysis.huff_check
 
 # OSM brand -> parent company (plain-text data; no position on any chain).
@@ -262,11 +261,15 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
     m["pop_served"] = m["access_rank"].map(pop_served).astype(int)
     m["both"] = (m["pop_served"] > m["pop_served"].median()) & (m["spend_mid_b15"] > m["spend_mid_b15"].median())
 
-    # Tiers: the ranges overlap, so a strict 1-10 order overstates precision. Top tier: low end within
-    # 5% of the leader's low end. Lower tier: high end below the leader's low end (no overlap with it).
-    lead = m.loc[m["market_rank"] == 1].iloc[0]
-    m["tier"] = np.where(m["spend_lo"] >= TOP_TIER_SHARE * lead["spend_lo"], 1,
-                         np.where(m["spend_hi"] < lead["spend_lo"], 3, 2))
+    # Tiers (rule from the research lane): the ranges overlap, so a strict 1-10 order overstates precision.
+    # Walk the sites in market order; a site joins the current tier while the high end of its range reaches
+    # the tier leader's midpoint, otherwise it leads a new tier.
+    m["tier"], tier, lead_mid = 0, 0, None
+    for i in m.sort_values("market_rank").index:
+        if lead_mid is None or m.loc[i, "spend_hi"] < lead_mid:
+            tier += 1
+            lead_mid = (m.loc[i, "spend_lo"] + m.loc[i, "spend_hi"]) / 2
+        m.loc[i, "tier"] = tier
     region_fah = (float((dem["fah_lo"]).sum()), float(dem["fah_hi"].sum()))
     county_hh = inc[inc["sumlev"] == "0500000"][["GEOID", "hh_inc", "hh_b11001"]]
     summary = {
@@ -291,7 +294,8 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
         "parents": {p: int((parent == p).sum()) for p in parents},
         "spearman_access_vs_market": round(rho, 2),
         "both_lenses": [int(x) for x in m.loc[m["both"], "access_rank"]],
-        "tier_rule": "top: low end within 5% of the leader's low end; lower: high end below the leader's low end",
+        "tier_rule": ("in market order, a site joins the current tier while the high end of its spending range "
+                      "reaches the tier leader's midpoint; otherwise it leads a new tier"),
         "sites": [],
     }
     for r in m.sort_values("access_rank").itertuples():
