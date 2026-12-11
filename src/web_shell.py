@@ -133,7 +133,8 @@ CSS = """
         #mapwrap{height:86vh;height:86svh}
         .seg{top:12px}
         .leaflet-top .leaflet-control{margin-top:12px} .leaflet-right .leaflet-control{margin-right:12px}
-        .leaflet-bottom{bottom:var(--peek)}
+        .leaflet-bottom{bottom:var(--peek);transition:opacity .2s var(--ease)}
+        #mapwrap.sheet-up .leaflet-bottom{opacity:0;pointer-events:none}
         .panel.side{top:auto;left:0;right:0;bottom:0;width:auto;max-height:none;height:96px;
                     border-radius:16px 16px 0 0;border-bottom:0;transition:height .25s var(--ease);z-index:670}
         .panel.side.dragging{transition:none}
@@ -354,6 +355,7 @@ JS = r"""
       function detentH(d) { var h = wrap.clientHeight; return d === 'full' ? h * .88 : d === 'half' ? h * .5 : peekH(); }
       function setDetent(d) {
         detent = d;
+        wrap.classList.toggle('sheet-up', sheetMq.matches && d !== 'peek');  // map controls step aside
         if (sheetMq.matches) side.style.height = Math.round(detentH(d)) + 'px';
       }
       (function drag() {
