@@ -473,7 +473,7 @@ def market_scatter(mk: dict, sites) -> str:
     for m, p in sorted(pts, key=lambda q: -q[0]["access_rank"]):
         x, y = X(p), Y(mid(m))
         lab = (f'Site #{m["access_rank"]}, {html.escape(m["place"])}: {p:,} new residents reached, '
-               f'{m["spend_text"]} (estimate)')
+               f'spending captured {m["spend_text"]} (estimate)')
         g.append(f'<g class="pt{" both" if m["both"] else ""}" data-rank="{m["access_rank"]}" tabindex="0" '
                  f'role="button" aria-label="{lab}"><title>{lab}</title>'
                  f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{Y(m["spend_lo"]):.1f}" y2="{Y(m["spend_hi"]):.1f}" class="wh"/>'
