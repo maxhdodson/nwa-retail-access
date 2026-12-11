@@ -66,7 +66,7 @@ def main() -> Path | None:
     # inside the study area (all map, no white outside it) and clear of the edge city labels.
     m = Image.open(ROOT / "maps" / "02_candidate_sites.png").convert("RGB")
     mw, mh = m.size
-    crop = m.crop((int(mw * 0.150), int(mh * 0.185), int(mw * 0.420), int(mh * 0.620)))
+    crop = m.crop((int(mw * 0.150), int(mh * 0.205), int(mw * 0.420), int(mh * 0.640)))
     box_h = H - 2 * 48
     box_w = round(crop.width * box_h / crop.height)
     crop = crop.resize((box_w, box_h), Image.LANCZOS)

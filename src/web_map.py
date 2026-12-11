@@ -1057,9 +1057,9 @@ def main() -> Path:
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{TITLE}</title>"
         f'<meta property="og:title" content="{TITLE}">'
-        f'<meta name="description" content="{SUBTITLE}: 10 candidate grocery sites in Benton and Washington counties, '
+        f'<meta name="description" content="{SUBTITLE}: 10 proposed grocery sites in Benton and Washington counties, '
         'Arkansas. Directional estimates from public data.">'
-        f'<meta property="og:description" content="{SUBTITLE}: 10 candidate grocery sites in Benton and Washington '
+        f'<meta property="og:description" content="{SUBTITLE}: 10 proposed grocery sites in Benton and Washington '
         'counties, Arkansas. Directional estimates from public data.">'
         + og_url_tags +
         '<meta name="twitter:card" content="summary_large_image">'
