@@ -163,7 +163,7 @@ def market_card(m: dict, n: int) -> str:
     lo, hi = m["shift_usd"][tp]
     inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
     inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
-    facts = [("Market rank", f"#{m['market_rank']} of {n}"),
+    facts = [("Rank", f"Market M{m['market_rank']} &middot; Access A{m['access_rank']} &middot; {TIERS[m['tier']].lower()}"),
              ("Residents' food-at-home spending reached", m["spend_text"]),
              ("Households expected to shop here", num_range(*m["exp_hh"])),
              ("Within 3 drive miles", f"{m['hh_3mi']:,} households, {plain_money(inc_lo, inc_hi)} income a year"),
@@ -178,12 +178,18 @@ def market_card(m: dict, n: int) -> str:
             "drives the largest share.</p></section>")
 
 
+TIERS = {1: "Top tier", 2: "Middle tier", 3: "Lower tier"}
+MARKET_SOURCES = ("<p class='src'>Sources: BLS Consumer Expenditure Survey 2025 (Tables 1203 and 1800); ACS 5-year "
+                  "2015–19 and 2020–24; Census Vintage 2025 county estimates; OSM drive network and stores. Huff "
+                  "model, uncalibrated.</p>")
+
+
 def market_item(m: dict) -> str:
     both = '<em class="both">Strong on both</em>' if m["both"] else ""
     return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
             f'{" data-both" if m["both"] else ""}><span class="chip">{m["access_rank"]}</span>'
-            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>Market #{m["market_rank"]} &middot; '
-            f'{m["spend_text"]}</small></span><span class="chev" aria-hidden="true"></span></button></li>')
+            f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>Market M{m["market_rank"]} &middot; '
+            f'Access A{m["access_rank"]} &middot; {m["spend_text"]}</small></span><span class="chev" aria-hidden="true"></span></button></li>')
 
 
 def market_scatter(mk: dict, sites) -> str:
@@ -248,8 +254,14 @@ def market_parts(s: dict, sites) -> dict | None:
              f"households live close together. Strong on both: {names}.</p>"
              "<p class='muted'>Spending is residents' estimated food-at-home spending from BLS averages by income, "
              "not money a store would take in. This screens demand only; it says nothing about costs or whether a "
-             "store would be profitable.</p>")
-    items = "".join(market_item(m) for m in sorted(mk["sites"], key=lambda m: m["market_rank"]))
+             "store would be profitable.</p>" + MARKET_SOURCES)
+    items = ""
+    for tier in (1, 2, 3):  # ranges overlap, so the list reads as tiers; market order within each
+        ms = sorted((m for m in mk["sites"] if m["tier"] == tier), key=lambda m: m["market_rank"])
+        if ms:
+            span = plain_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))
+            items += (f'<li class="tier" role="presentation"><b>{TIERS[tier]}</b> &middot; {len(ms)} site'
+                      f'{"s" if len(ms) > 1 else ""}<small>{span} a year</small></li>' + "".join(map(market_item, ms)))
     by_rank = {m["access_rank"]: m for m in mk["sites"]}
     return {"kpis": kpis, "intro": intro, "items": items, "by_rank": by_rank, "n": n}
 

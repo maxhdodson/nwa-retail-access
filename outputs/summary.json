@@ -502,6 +502,7 @@
       3,
       6
     ],
+    "tier_rule": "top: low end within 5% of the leader's low end; lower: high end below the leader's low end",
     "sites": [
       {
         "access_rank": 1,
@@ -588,7 +589,8 @@
             3981183
           ]
         },
-        "both": true
+        "both": true,
+        "tier": 1
       },
       {
         "access_rank": 2,
@@ -675,7 +677,8 @@
             3358788
           ]
         },
-        "both": false
+        "both": false,
+        "tier": 2
       },
       {
         "access_rank": 3,
@@ -762,7 +765,8 @@
             3686937
           ]
         },
-        "both": true
+        "both": true,
+        "tier": 1
       },
       {
         "access_rank": 4,
@@ -849,7 +853,8 @@
             3205086
           ]
         },
-        "both": false
+        "both": false,
+        "tier": 2
       },
       {
         "access_rank": 5,
@@ -936,7 +941,8 @@
             3325367
           ]
         },
-        "both": false
+        "both": false,
+        "tier": 1
       },
       {
         "access_rank": 6,
@@ -1023,7 +1029,8 @@
             4137720
           ]
         },
-        "both": true
+        "both": true,
+        "tier": 2
       },
       {
         "access_rank": 7,
@@ -1110,7 +1117,8 @@
             3673191
           ]
         },
-        "both": false
+        "both": false,
+        "tier": 3
       },
       {
         "access_rank": 8,
@@ -1197,7 +1205,8 @@
             3588831
           ]
         },
-        "both": false
+        "both": false,
+        "tier": 2
       },
       {
         "access_rank": 9,
@@ -1284,7 +1293,8 @@
             3594765
           ]
         },
-        "both": false
+        "both": false,
+        "tier": 1
       },
       {
         "access_rank": 10,
@@ -1371,7 +1381,8 @@
             3930237
           ]
         },
-        "both": false
+        "both": false,
+        "tier": 3
       }
     ]
   }

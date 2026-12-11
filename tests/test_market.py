@@ -92,3 +92,18 @@ def test_market_numbers_quoted():
         assert s["spend_text"] in PAGE, s["access_rank"]
     both = [s for s in MK["sites"] if s["both"]]
     assert f"{len(both)} of {len(MK['sites'])}" in PAGE
+
+
+def test_tiers_follow_the_rule_and_reach_the_page():
+    """Overlapping ranges are shown as tiers, not as a strict 1-10 order."""
+    lead = next(s for s in MK["sites"] if s["market_rank"] == 1)
+    for s in MK["sites"]:
+        want = 1 if s["spend_lo"] >= 0.95 * lead["spend_lo"] else 3 if s["spend_hi"] < lead["spend_lo"] else 2
+        assert s["tier"] == want, s["access_rank"]
+    # tiers are contiguous in market order
+    tiers = [s["tier"] for s in sorted(MK["sites"], key=lambda s: s["market_rank"])]
+    assert tiers == sorted(tiers)
+    lst = re.search(r'<ol class="sites mkt">(.*?)</ol>', PAGE, re.S).group(1)
+    assert lst.count('class="tier"') == len(set(tiers))
+    assert "the order within a tier is not a real difference" in PAGE
+    assert "Tables 1203 and 1800" in PAGE

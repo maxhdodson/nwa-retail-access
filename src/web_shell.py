@@ -164,6 +164,10 @@ CSS = """
       #mapwrap.bothonly .sites.mkt button:not([data-both]){opacity:.45}
       .sites em.both{font:600 10.5px/1 var(--text);font-style:normal;color:var(--navy);background:rgba(255,194,32,.38);
                      border-radius:6px;padding:3px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+      .sites li.tier{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding:12px 16px 4px;font-size:12.5px;
+                     color:var(--gray2)} .sites li.tier b{color:var(--ink)} .sites li.tier small{margin-left:auto}
+      .sites li.tier:first-child{padding-top:2px}
+      p.src{font-size:11px;line-height:1.4;color:var(--gray2);margin-top:10px}
       .bothf{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;cursor:pointer}
       .bothf input{width:18px;height:18px;accent-color:var(--blue);margin:0}
       #mapwrap:not([data-lens=market]) #card .mkt{display:none}
@@ -213,8 +217,9 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
             '<button type="button" role="radio" aria-checked="false" tabindex="-1" data-lens="market">'
             'Market potential</button></div>') if market_items else ""
     market = (f'<div class="only-market"><label class="bothf"><input type="checkbox" id="bothf"> Show only sites '
-              f'strong on both lenses</label><ol class="sites mkt">{market_items}</ol><p class="foot">Ranked by '
-              'estimated spending reached. All figures are directional estimates.</p></div>') if market_items else ""
+              f'strong on both lenses</label><ol class="sites mkt">{market_items}</ol><p class="foot">Estimate ranges overlap, so '
+              'sites are grouped in tiers: the order within a tier is not a real difference. All figures are '
+              'directional estimates.</p></div>') if market_items else ""
     return f"""
     <div id="mapwrap" data-lens="access">
       <div id="view3d" aria-label="3D view of the same map"></div>
@@ -296,7 +301,7 @@ JS = r"""
             zIndexOffset: (20 - s.rank) * 100})  // rank 1 on top where pins overlap
           .bindTooltip(function () {
             return lens === 'market' && s.m
-              ? '<b>Site #' + s.rank + ': ' + s.place + '</b> &middot; market #' + s.m + ' of ' + SITES.length +
+              ? '<b>Site #' + s.rank + ': ' + s.place + '</b> &middot; Market M' + s.m + ' &middot; Access A' + s.rank +
                 '<br>' + s.spend + ' (estimate)<br><span class="muted">Click for details</span>'
               : '<b>Site #' + s.rank + ': ' + s.place + '</b> &middot; ' + s.reach +
                 ' new residents reached<br><span class="muted">Click for details</span>';
