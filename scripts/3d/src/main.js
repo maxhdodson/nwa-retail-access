@@ -10,7 +10,7 @@
 //   usable WebGL2 (none, or a software renderer), so the shell can stay in 2D.
 import { Scene } from './scene.js';
 import { project } from './gl.js';
-import { decodeScene, fetchBytes, fmt } from './data.js';
+import { decodeScene, fetchBytes, fmt, CLASS_COLORS } from './data.js';
 import CSS from './ui.css';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -74,6 +74,7 @@ const TEMPLATE = `
   <button class="c t" data-k="metric" type="button" aria-pressed="false">Height: no-car households</button>
   <button class="c t" data-k="extrude" type="button" aria-pressed="false">Extrude tracts</button>
   <button class="c t" data-k="reset" type="button">Reset view</button>
+  <button class="c t" data-k="keyb" type="button" aria-expanded="false" aria-controls="">Key</button>
 </div>
 <button class="c" data-k="more" type="button" aria-expanded="false" aria-label="3D view options">⋯</button>
 <div data-k="hint" class="p" role="status" hidden></div>
@@ -82,6 +83,10 @@ const TEMPLATE = `
   <h3 data-k="steptitle"></h3>
   <p data-k="stepbody"></p>
   <div class="n3d-row"><button class="c" data-k="prev" type="button">Back</button><button class="c pri" data-k="next" type="button">Next</button></div>
+</section>
+<section data-k="key" class="p" hidden aria-label="Key to the 3D view">
+  <div class="n3d-row"><b>Key</b><button class="x" data-k="keyx" type="button" aria-label="Close the key">×</button></div>
+  <div data-k="keybody"></div>
 </section>
 <div data-k="tip" class="p" hidden role="tooltip"></div>
 <div data-k="perfout" class="p" hidden role="status"></div>
@@ -226,6 +231,7 @@ export async function mount(container, opts = {}) {
     return { ...v, t };
   }
   // zoom out from a view until every site's pin head is inside the free rectangle
+  const STEM = 0.035;   // site stem, world units: about a typical column's height
   function fitSites(ins) {
     const W = container.clientWidth, Hc = container.clientHeight;
     const story = panels.story.hidden ? 0 : panels.story.offsetHeight;
@@ -240,9 +246,11 @@ export async function mount(container, opts = {}) {
       tmp.set(v); tmp.update(aspect());
       let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
       for (const c of cands) {
-        const p = project(tmp.vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.17, W, Hc);
-        if (!p) { minx = -1e9; break; }
-        minx = Math.min(minx, p[0] - 16); maxx = Math.max(maxx, p[0] + 16); miny = Math.min(miny, p[1] - 16); maxy = Math.max(maxy, p[1] + 16);
+        const z0 = scene.surfaceAt(c.tract || 0, c.x, c.y);
+        const p = project(tmp.vp, c.x, c.y, z0, W, Hc), q = project(tmp.vp, c.x, c.y, z0 + STEM, W, Hc);
+        if (!p || !q) { minx = -1e9; break; }
+        const top = Math.min(q[1], p[1] - 40) - 28;   // the chip sits on the stem, at least ~40 px above the ring
+        minx = Math.min(minx, p[0] - 16); maxx = Math.max(maxx, p[0] + 16); miny = Math.min(miny, top); maxy = Math.max(maxy, p[1] + 14);
       }
       if (minx > -1e8 && minx >= r.l && maxx <= r.r && miny >= r.t && maxy <= r.b) break;
       if (minx > -1e8) {   // move the box's centre toward the free area's centre, and zoom out a little
@@ -319,7 +327,6 @@ export async function mount(container, opts = {}) {
   });
   // each site: a ring on the surface (drawn in GL), a short stem up from the ring's far edge, and the number chip on top.
   // The chip is placed along the stem's screen direction, at least MIN px past the ring, so it never covers the ring.
-  const STEM = 0.035;   // world units: about a typical column's height
   function placeLabels(w, h) {
     const vp = cam.vp, lit = [], small = w < 640, MIN = small ? 16 : 20, CHIP = small ? 11 : 13;
     const k = scene.ringK, ex = cam.eye;
@@ -357,9 +364,10 @@ export async function mount(container, opts = {}) {
   }
 
   // ---------------- panels: only one open at a time (tour, options menu, hint)
-  const panels = { story: $('story'), tools: $('tools'), hint: $('hint') };
+  const panels = { story: $('story'), tools: $('tools'), hint: $('hint'), key: $('key') };
   function closePanels(except) {
     if (except !== 'story' && !panels.story.hidden) closeTour();
+    if (except !== 'key' && !panels.key.hidden) closeKey();
     if (except !== 'tools') { root.classList.remove('menu-open'); $('more').setAttribute('aria-expanded', 'false'); }
     if (except !== 'hint') panels.hint.hidden = true;
   }
@@ -388,15 +396,30 @@ export async function mount(container, opts = {}) {
   const mb = $('metric');
   if (!M.metric2_label) mb.hidden = true;
   // the page shows the shared distance ramp; these are the 3D-only rows under it
+  // everything the 3D view draws beyond the shared distance ramp (the page shows that ramp; the on-canvas Key adds it)
   const legendHTML = () => `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
+    `<div><i class="n3d-ring"></i>Proposed site, numbered by its access rank${lens === 'market' ? ' (hover for its market rank)' : ''}</div>` +
+    (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>Its ${+cands[0].radius_mi}-mile reach</div>` : '') +
+    `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` +
+    `<div><i class="n3d-store"></i>Grocery store</div>` +
+    `<div><i class="n3d-road"></i>Interstates and US and state highways</div>` +
+    `<div><i class="n3d-county"></i>County line</div>` +
+    `<div><i class="n3d-relief"></i>Terrain relief exaggerated ${+scene.E.toFixed(1)}×</div>` +
     (metric === 1
       ? `<div><i class="n3d-col"></i>Column height: ${M.metric_label}</div>` + (tracts.some((t) => t.la_uncert) ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '')
       : `<div><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</div>` + (H.veh_flag_units_uncertain ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '') + '<div><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</div>');
+  // the on-canvas Key: the distance ramp plus the rows above, in one small panel
+  const keyHTML = () => '<b>Miles to nearest grocery store</b>' +
+    [1, 2, 3, 4, 5].map((c) => `<div><i class="sw" style="background:${CLASS_COLORS[c]}"></i>${M.class_labels[c]}</div>`).join('') + legendHTML();
+  function legendChanged() {
+    handle.legendHTML = legendHTML();
+    if (!panels.key.hidden) $('keybody').innerHTML = keyHTML();
+    container.dispatchEvent(new CustomEvent('legendchange'));
+  }
   mb.onclick = () => {
     metric = metric === 1 ? 2 : 1; scene.setMetric(metric); scene.setStagger(worst.cx, worst.cy);
     mb.setAttribute('aria-pressed', String(metric === 2));   // a toggle: the label stays, the pressed state (✓ in the phone menu) shows it
-    handle.legendHTML = legendHTML();
-    container.dispatchEvent(new CustomEvent('legendchange'));
+    legendChanged();
     if (S.rise < 0.5) tween('rise', 1);
     kick();
   };
@@ -406,8 +429,17 @@ export async function mount(container, opts = {}) {
     if (S.rise < 0.5) tween('rise', 1);
     kick();
   };
+  function openKey() {
+    closePanels('key');
+    $('keybody').innerHTML = keyHTML();
+    panels.key.hidden = false; $('keyb').setAttribute('aria-expanded', 'true');
+    $('keyx').focus({ preventScroll: true });
+  }
+  function closeKey() { panels.key.hidden = true; $('keyb').setAttribute('aria-expanded', 'false'); }
+  $('keyb').onclick = () => (panels.key.hidden ? openKey() : (closeKey(), $('keyb').focus({ preventScroll: true })));
+  $('keyx').onclick = () => { closeKey(); ($('keyb').offsetParent ? $('keyb') : $('more')).focus({ preventScroll: true }); };
   $('more').onclick = () => { const o = !root.classList.contains('menu-open'); closePanels(o ? 'tools' : undefined); root.classList.toggle('menu-open', o); $('more').setAttribute('aria-expanded', String(o)); };
-  on(panels.tools, 'click', (e) => { if (e.target.closest('button') && small()) closePanels(); });
+  on(panels.tools, 'click', (e) => { const b = e.target.closest('button'); if (b && small()) closePanels(b === $('keyb') ? 'key' : undefined); });
   $('reset').onclick = () => { stopAuto(); userSelect(null); flyTo(home); };
 
   // ---------------- tour (optional, behind the Tour button)
@@ -614,7 +646,7 @@ export async function mount(container, opts = {}) {
   const keys = new Set();
   on(canvas, 'keydown', (e) => {
     const k = e.key;
-    if (k === 'Escape') { if (!panels.story.hidden) closePanels(); else userSelect(null); return; }
+    if (k === 'Escape') { if (!panels.story.hidden || !panels.key.hidden) closePanels(); else userSelect(null); return; }
     if (k === 'r' || k === 'R') { stopAuto(); flyTo(home); return; }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', '+', '=', '-', '_'].includes(k)) {
       keys.add(k.toLowerCase()); stopAuto(); e.preventDefault(); kick();
@@ -824,6 +856,7 @@ export async function mount(container, opts = {}) {
     setLens(l, ranks) {
       lens = l === 'market' ? 'market' : 'access'; lensRanks = ranks || null;
       for (const { e, c } of candEls) pinText(e, c);
+      legendChanged();
     },
     helpItems,
     getView() {

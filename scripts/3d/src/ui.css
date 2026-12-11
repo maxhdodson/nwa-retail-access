@@ -34,6 +34,12 @@
 .n3d [data-k=more]{display:none}
 /* the tour card sits under the options row, clear of the panel (left) and legend (bottom right) */
 .n3d [data-k=story]{right:16px;top:64px;width:min(360px,calc(100% - 32px));padding:14px 16px 12px}
+.n3d [data-k=key]{right:16px;top:64px;width:min(320px,calc(100% - 32px));padding:10px 14px 12px;font-size:12.5px;line-height:1.35;max-height:calc(100% - 80px - var(--n-peek));overflow:auto;z-index:8}
+.n3d [data-k=key] .n3d-row{justify-content:space-between;align-items:center;margin-bottom:4px}
+.n3d [data-k=keybody]>b{display:block;font-weight:600;margin:2px 0 3px}
+.n3d [data-k=keybody]>div{display:flex;align-items:center;gap:7px;padding:2px 0}
+.n3d [data-k=keybody] .sw{display:inline-block;flex:none;width:16px;height:12px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.n3d [data-k=keybody] .muted{color:var(--n-muted);margin-top:4px}
 .n3d [data-k=stepnum]{font-size:12px;color:var(--n-muted);font-variant-numeric:tabular-nums}
 .n3d [data-k=steptitle]{font:600 18px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;margin:4px 0 6px}
 .n3d [data-k=stepbody]{margin:0 0 10px;font-size:14px;max-height:16em;overflow-y:auto;overscroll-behavior:contain}
@@ -64,6 +70,14 @@
 .n3d-col{display:inline-block;flex:none;width:9px;height:16px;background:#041E42;border-top:3px solid #0071CE;border-radius:1px;margin:0 3.5px;vertical-align:-3px}
 .n3d-col.n3d-hatch{background:repeating-linear-gradient(135deg,#041E42 0 2px,#fff 2px 4px);border-top:0;outline:1px solid #041E42}
 .n3d-col.n3d-grey{background:#C9CDD3;border-top-color:#C9CDD3}
+.n3d-ring,.n3d-reach,.n3d-arc,.n3d-store,.n3d-road,.n3d-county,.n3d-relief{display:inline-block;flex:none;width:16px;height:16px;vertical-align:-3px;box-sizing:border-box}
+.n3d-ring{width:14px;height:14px;margin:1px;border-radius:50%;background:#FFC220;border:2.5px solid #041E42;box-shadow:0 0 0 1.5px #fff}
+.n3d-reach{border-radius:50%;border:1.5px solid #041E42;background:rgba(255,255,255,.6)}
+.n3d-arc{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 12.5Q7 6.5 12.5 9.5' fill='none' stroke='%23041E42' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='12.8' cy='9.7' r='2.2' fill='%23fff' stroke='%23041E42' stroke-width='1.3'/%3E%3C/svg%3E") center/16px 16px no-repeat}
+.n3d-store{width:8px;height:8px;margin:4px;border-radius:50%;background:#1D1D1F;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(0,0,0,.12)}
+.n3d-road{height:2px;margin:7px 0;background:#8F8F94;border-radius:2px}
+.n3d-county{height:3px;margin:6.5px 0;background:#6E6E73;border-radius:2px}
+.n3d-relief{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0.5 14.5L5 6l3 4 2.5-3.5 5 8z' fill='%23C2C8D0' stroke='%236E6E73' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px 16px no-repeat}
 /* phones: options behind "⋯" as an iOS-style list (44 px rows, hairlines, ✓ on active toggles); smaller pins */
 @media (max-width:719px){
   .n3d [data-k=more]{display:block;position:absolute;right:8px;top:8px;z-index:7;width:44px;height:44px;padding:0;font-size:20px;line-height:1;font-weight:700}
@@ -74,6 +88,7 @@
   .n3d [data-k=tools] .t[aria-pressed]::after{content:"";width:18px;text-align:right;color:var(--n-blue);font-weight:600}
   .n3d [data-k=tools] .t[aria-pressed=true]::after{content:"✓"}
   .n3d [data-k=story]{left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--n-peek) + 12px);padding:9px 12px}
+  .n3d [data-k=key]{left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--n-peek) + 12px);max-height:calc(100% - 70px - var(--n-peek))}
   .n3d [data-k=steptitle]{font-size:16px;margin:2px 0 4px}
   .n3d [data-k=stepbody]{font-size:13px;max-height:7.6em;margin-bottom:8px}
   .n3d [data-k=hint]{white-space:normal;text-align:center;width:calc(100% - 16px);border-radius:14px;bottom:calc(var(--n-peek) + 12px)}
