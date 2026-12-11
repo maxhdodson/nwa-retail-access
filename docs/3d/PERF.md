@@ -22,8 +22,8 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 
 | What | Result |
 |---|---|
-| 3D chunk, compressed | **210,101 B**: `app.js` 30,281 (gzip) + `scene.bin.gz` 69,048 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
-| Mount to interactive, simulated mid phone (4× CPU, 1.6 Mbps / 150 ms, 412×915, DPR 2.625) | **1.99 s** from page load, including the harness page and the module fetch. Was 1.56 s for the standalone page, which fetched data in parallel with the script; the shell can win this back by prefetching `scene.bin.gz` when the 2D map is idle |
+| 3D chunk, compressed | **213,565 B**: `app.js` 33,713 (gzip) + `scene.bin.gz` 69,080 + `dem512.webp` 110,772. Budget for the chunk ≤ 2.5 MB. Desktop high tier also fetches `dem1024.webp` (326,256 B) 3 s after the first frame |
+| Mount to interactive, simulated mid phone (4× CPU, 1.6 Mbps / 150 ms, 412×915, DPR 2.625) | **2.11 s** from page load (1.99 s before the ground rings, arcs, key and pipeline markers), including the harness page and the module fetch. Was 1.56 s for the standalone page, which fetched data in parallel with the script; the shell can win this back by prefetching `scene.bin.gz` when the 2D map is idle |
 | Mount to first frame, desktop (RTX 4070 SUPER, 1280×800) | **178 ms** (`?perf=1`: decoded 49, mesh 61, elevation 156, core shaders 163, first frame 191, all shaders 364 ms since load) |
 | Orbit, desktop (`?perf=1`, 120 Hz display) | 1,192 frames, median 8.3 ms, p95 8.4 ms (120 fps), JS 0.1 ms/frame |
 | Frame cost (`__bench(150)`) | desktop 2.7 ms median on the first pass (includes shader warm-up), 0.5 ms extruded; HiDPI 0.9 ms; mobile profile 1.9 ms |
@@ -34,7 +34,11 @@ Measured through `scripts/3d/dev.html` (repo root served by `scripts/3d/serve.mj
 | `getView()` round trip | mounted at 36.25, −94.17, zoom 10 → `getView()` returned 36.25, −94.17, zoom 10 |
 | Grab-style pan | the ground point under the pointer at Shift + drag start lands within 1 px of the pointer at the end |
 | Zoom toward the pointer | the ground point under the pointer stays within 1 px over 5 wheel steps, at four camera angles |
-| Tour step 4 at 375×812 | all 10 site pins light in turn (the 10th used to stay dark: the loop stopped on the frame that queued it) and all 10 heads sit between y 167 and 444, above the tour card (top 493) |
+| Tour step 4 at 375×812 | all 10 sites light in turn with their arcs, and every ring and number chip sits above the tour card (top 501) |
+| Site rings and stems | checked at default, steep (pitch 1.5), low (0.22) and side views, desktop and 375 px: the chip sits on its stem past the ring's far edge and never covers the ring; the ring keeps its size on screen at every zoom and grows once on selection |
+| Arcs | only the selected or hovered site's arcs show (`arcOn` 0,0,1,0,… with site 3 selected in the merged page); all ten only in tour step 4; drawn in once, no looping animation |
+| Key | the on-canvas Key opens and closes (focus moves to its ×, Escape closes) at desktop and in the phone ⋯ list; `legendHTML` lists everything drawn beyond the shared ramp |
+| Pipeline (merged page, layer switched on) | 8 projects drawn as the 2D diamonds (2 opened, 1 land only, 4 approved, 1 announced); a click selects the project (`?pipe=P8`, the page shows its card); switching the layer off removes them |
 | Inside the merged page (lead's 04da34d shell, `/?view=3d`) | mounts, the intro lands on the 2D map's centre and zoom, the legend shows the distance ramp, and the tour opens from "Take the 3D tour" with no console errors (checked in Chrome at desktop and 375 px) |
 | `setView`, `select(null)`, `helpItems` | `setView` round-trips (36.07, −94.16, zoom 12), `select(null)` clears the highlight, 7 help lines |
 
