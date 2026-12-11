@@ -9,10 +9,10 @@ Each number says who measured it: **gis-3d** (the 3D builder, on Max's PC), **QA
 
 | Budget | Target | Measured | By |
 |---|---|---|---|
-| First load, compressed, no basemap | ≤ 2.5 MB | **209 KB** (214,417 B by gzip of the files after the S1-3D fixes and the label-overlap fix; 215,456 B on the wire in puppeteer before them). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the pre-v2 files agreed within 0.6% |
-| Interactive, mid phone on 4G | < 3 s | **1.56 s** (puppeteer, 4× CPU, 1.6 Mbps / 150 ms); Lighthouse mobile TTI **2.1–2.3 s** (pre-v2) | gis-3d |
+| First load, compressed, no basemap | ≤ 2.5 MB | **211 KB** (215,798 B by gzip of the files after the phone round; 217,029 B on the wire in puppeteer). v2 dropped the 22.6 KB web font | gis-3d; QA's gzip of the earlier v2 files agreed within 0.1% |
+| Interactive, mid phone on 4G | < 3 s | **FAILED on a real phone: 4.86 s** to the first 3D frame on Max's iPhone (before the phone round, see below). Simulated: 1.56 s (puppeteer, 4× CPU, 1.6 Mbps / 150 ms), which missed the phone's real cost. **After the phone round: not yet re-measured on a phone** | Max (iPhone); gis-3d (simulated) |
 | Desktop frame rate | 60 fps | **56 fps** median over the `?perf=1` orbit (17.9 ms median, 18.1 ms p95; capped by the display's refresh); GPU frame cost **0.5 ms** median (1440×900, MSAA 4×), 1.0 ms at 2880×1800 | gis-3d |
-| Mid-phone frame rate | ≥ 30 fps | not measured on a phone. 0.6 ms/frame on the mobile tier on the desktop GPU; on a mid phone roughly 15–30 ms a frame before the governor lowers resolution | EST (needs a real phone with `?perf=1`) |
+| Mid-phone frame rate | ≥ 30 fps | **30 fps on Max's iPhone** (orbit median 33 ms, p95 35 ms) at 603×1071 px, DPR 3, the governor at 50% resolution, mid tier. Meets the target, but only at half resolution | Max (iPhone, `?perf=1`) |
 
 There is no third-party basemap at all, so the "excluding basemap tiles" exception is never used.
 
@@ -20,11 +20,11 @@ There is no third-party basemap at all, so the "excluding basemap tiles" excepti
 
 | File | Bytes | Loaded |
 |---|---|---|
-| `index.html` (inline CSS, boot script, 478 B blurred poster shown until the first frame) | 7,072 | first |
-| `app.js` (whole renderer and UI, esbuild-minified) | 27,525 | after first paint |
+| `index.html` (inline CSS, boot script, 478 B blurred poster shown until the first frame) | 7,369 | first |
+| `app.js` (whole renderer and UI, esbuild-minified) | 28,609 | after first paint |
 | `data/scene.bin.gz` (tracts, triangles, roads, lakes, stores, candidates, all attributes) | 69,048 | first |
 | `data/dem512.webp` (elevation, lossless) | 110,772 | first |
-| **First load total** | **214,417** | |
+| **First load total** | **215,798** | |
 | `data/dem1024.webp` (sharper terrain, desktop only, skipped on Save-Data) | 326,256 | on idle, after the intro |
 | `preview.jpg` (social card, not loaded by the page) | 89,601 | never |
 
@@ -69,7 +69,27 @@ The CPU slowdown doesn't slow the GPU, so frame rates measured this way are stil
 
 **QA, 2026-12-11 (commit 02ca4ac), 1024×768, DPR 2, unthrottled, localhost:** load marks only. Scene fetched at 186 ms, decoded 187 ms, scene built 199 ms, elevation on the GPU 218 ms. Frame timing could not be measured: QA's browser pane was hidden, so the browser starved it of frames (5 frames in 24 s) and the orbit never finished. That is the environment, not the page.
 
-Max can add rows here from a real laptop and phone, labelled with the device and settings.
+### First real-device measurement: Max's iPhone, 2026-12-11 (live site, before the phone round)
+
+Read off Max's screen by Master. Apple GPU, 603×1071 canvas, DPR 3, resolution governor at 50%, mid tier, MSAA off.
+
+| First paint | Data loaded | First 3D frame | Orbit median / p95 | fps |
+|---|---|---|---|---|
+| 267 ms | 396 ms | **4,863 ms** (budget < 3 s: **fails**) | 33 / 35 ms | 30 |
+
+Max also reported "so many pop ups and the map never stops spinning": the perf panel, a tract card and the tour card were stacked over most of the map, and the top buttons were cut off ("Resu…").
+
+**What the phone round changed** (gis-3d; the effect on a real phone is **not yet measured**):
+* Start-up: about 4.5 s passed between the data arriving and the first frame. Desktop Chrome and SwiftShader both reach the first frame within about 0.5 s of the data, so the cost is specific to the phone, and it can't be measured on this PC. The two most likely causes, both now removed from the path to the first frame:
+  * All 20 shader programs were compiled before the first frame. Phone browsers (Safari's WebGL runs on Metal) can take hundreds of ms per program. Now only the 7 the first frame needs are compiled first. The other 13 (shadows, columns, store dots, beacons, picking, extruded tracts) compile one per idle moment afterwards, and each layer appears as its program becomes ready.
+  * A wait of up to 3 s for the driver to report parallel shader compiles as finished. A browser that reports this lazily would always hit the full 3 s. The wait is now capped at 0.4 s.
+  * The distance field no longer blocks the first frame (only step 2's isolines use it).
+* If the first frame is more than 0.7 s away, the 2D map (already decoded) is shown under a "Building the 3D model…" note, so there is something useful to look at straight away.
+* `?perf=1` now shows a start-up breakdown in ms since load: fetched, decoded, context, mesh, ui, elevation, core shaders, idmap, first frame, dist field and all shaders. Re-measuring on the iPhone will show which step was slow.
+* Motion: nothing loops. The scene renders only while something changes. The tour's site step lights the sites in turn from one resting view, with no camera tour. Any touch or click on the map stops everything automatic for good (tour autoplay, flights, the `?perf=1` orbit, which then reports "stopped by a touch"). Reduced motion: no intro, no autoplay, no camera moves.
+* Phone layout: the view controls sit behind one "Menu" button; the tour is a bottom sheet with × and swipe-down to close, "Done" on the last step, closed by the first touch on the map, and reopened from Menu › Tour. A tract or site card replaces the sheet and closes with × or a tap on empty map. In `?perf=1` the tour sheet starts closed, and the panel has a Close button.
+
+**To re-measure:** open `…/3d/?perf=1` on the phone, don't touch it for 12 s, then "Copy as JSON" and add a row here.
 
 ## Frame cost (`__bench(150)`, a GPU sync forced on every frame)
 
@@ -94,7 +114,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
   * If frames are still slow at 0.5 for 5 s after the intro, it first times 3 frames forced to finish on the GPU. Only if that real cost is over 20 ms does it offer the 2D map. Otherwise the slow rate is the browser's frame delivery (a throttled preview pane, power saving), so it restores full resolution and stays quiet.
   * Gaps of more than 250 ms between frames (a background tab) are ignored.
   * Checked (gis-3d, headless Chrome): with frames artificially delivered every 70 ms on the RTX 4070 SUPER, no prompt and full resolution after 25 s. With SwiftShader forced into 3D, the prompt appears and the scale sits at 0.5.
-  * Rendering only runs while something moves; an idle scene costs nothing.
+  * Rendering only runs while something changes; nothing loops, so an idle scene costs nothing.
 * **Before calling the 30 fps target met, check it on a real phone:** open `…/3d/?perf=1` and add the panel's numbers to the table above.
 * Headless timings vary by ±20 % from run to run. The figures above are single runs, apart from the two mobile Lighthouse runs.
 
@@ -143,7 +163,7 @@ GPU: NVIDIA RTX 4070 SUPER through ANGLE / Direct3D 11, headless Chrome.
   * the device reports 2 GB of memory or less, or 2 cores or fewer;
   * the URL has `?2d`.
 * `?3d` forces the 3D view.
-* Motion (house style v2): one 1.2 s intro camera move; every later camera move and data transition is capped at 1.2 s; UI transitions 200–250 ms; no pulse loops.
+* Motion (house style v2): one 1.2 s intro camera move; every later camera move and data transition is capped at 1.2 s; UI transitions 200–250 ms; no pulse loops, no flowing dashes, no camera tour of the sites. Any touch on the map stops all automatic motion for good.
 * `prefers-reduced-motion`: no intro, no autoplay, no camera moves, no UI transitions; the page starts on step 1.
 * Keyboard:
   * arrows orbit, WASD pans, +/− zoom;

@@ -400,6 +400,9 @@ export class Scene {
     };
     // any program not compiled yet is compiled on first use
     this.p = new Proxy({}, { get: (c, k) => c[k] || (c[k] = this.defs[k]()) });
+    // Programs proven compiled and linked. Layers whose program isn't warm yet are skipped,
+    // so the first frame waits only for the core set (see ready() and warmRest()).
+    this.warm = new Set();
     this.emptyVao = gl.createVertexArray();
     this.state = {
       light: 1, sunAz: 315, sunAlt: 32, drape: 0, sonar: 0, rise: 0, exag: 1, roads: 1, stores: 0, arcs: 0,
@@ -709,15 +712,33 @@ export class Scene {
 
   // Compile every program, one per task, then wait (without blocking) for
   // the driver's parallel compile to finish the ones the first frame needs.
-  async ready(maxMs = 3000) {
+  // First frame: only the 7 core programs (terrain, sides, floor, sky, lines, composite, id map).
+  // On a phone each program can cost hundreds of ms to compile (ANGLE/Metal), so compiling all
+  // 20 up front held the first frame for seconds. The rest are warmed after it (warmRest).
+  async ready(maxMs = 400) {   // never wait long for a "done" flag: a driver that reports it lazily would hold the first frame
     const gl = this.gl, ext = gl.getExtension('KHR_parallel_shader_compile');
     const pause = () => new Promise((r) => (window.scheduler && scheduler.yield ? scheduler.yield().then(r) : setTimeout(r, 0)));
-    for (const k of Object.keys(this.defs)) { this.p[k]; await pause(); }
-    if (!ext) return;
-    const t0 = performance.now();
-    const need = ['terrain', 'terrainDepth', 'skirt', 'skirtDepth', 'floor', 'column', 'columnDepth', 'line', 'point', 'glow', 'idmap', 'bg', 'down', 'up', 'comp'];
-    while (performance.now() - t0 < maxMs && !need.every((k) => gl.getProgramParameter(this.p[k], ext.COMPLETION_STATUS_KHR))) {
-      await new Promise((r) => requestAnimationFrame(r));
+    const core = ['idmap', 'terrain', 'skirt', 'floor', 'bg', 'line', 'comp'];
+    for (const k of core) { this.p[k]; await pause(); }           // queue the compiles
+    if (ext) {
+      const t0 = performance.now();
+      while (performance.now() - t0 < maxMs && !core.every((k) => gl.getProgramParameter(this.p[k], ext.COMPLETION_STATUS_KHR))) {
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+    }
+    for (const k of core) { this.warmOne(k); await pause(); }
+  }
+  warmOne(k) { const p = this.p[k]; if (p._check) p._check(); this.warm.add(k); }
+  // Warm the rest one per idle task, most needed first; onEach() is told after each.
+  async warmRest(onEach) {
+    const order = ['terrainDepth', 'skirtDepth', 'point', 'glow', 'column', 'columnDepth', 'terrainPick', 'columnPick', 'glowPick', 'prism', 'prismDepth', 'prismPick', 'down', 'up'];
+    const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 120 }) : setTimeout(r, 16)));
+    for (const k of order) {
+      if (this.warm.has(k)) continue;
+      await idle();
+      this.warmOne(k);
+      if (k === 'skirtDepth' || k === 'columnDepth' || k === 'prismDepth') this.shadowDirty = true;
+      onEach && onEach(k);
     }
   }
 
@@ -813,7 +834,7 @@ export class Scene {
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.uniform1i(u.uShadow, 2);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.colorTex); gl.uniform1i(u.uColors, 3);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.idTex); gl.uniform1i(u.uId, 4);
-    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.distTex); gl.uniform1i(u.uDist, 5);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.distTex || (this.distTex0 || (this.distTex0 = texture(gl, 1, 1, gl.R16F, gl.RED, gl.FLOAT, new Float32Array([99]), gl.NEAREST)))); gl.uniform1i(u.uDist, 5);
     gl.uniform1f(u.uZm, this.zm());
     gl.uniform1f(u.uRise, s.rise); gl.uniform1f(u.uHmax, HMAX * Math.max(s.exag, 0.02));
     gl.uniformMatrix4fv(u.uVP, false, vp);
@@ -830,6 +851,7 @@ export class Scene {
   drawVolumes(vp, eye, variant) {   // variant: '' | 'Pick' | 'Depth'
     const gl = this.gl, s = this.state;
     if (s.rise <= 0) return;
+    if (!this.warm.has((s.extrude > 0.5 ? 'prism' : 'column') + variant)) return;   // not compiled yet: skip this layer
     let u;
     if (s.extrude > 0.5) {
       u = use(gl, this.p['prism' + variant]); this.bindCommon(u, vp, eye);
@@ -852,6 +874,7 @@ export class Scene {
     gl.viewport(0, 0, this.shadowSize, this.shadowSize);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.clear(gl.DEPTH_BUFFER_BIT);
+    if (!this.warm.has('terrainDepth') || !this.warm.has('skirtDepth')) { this.shadowDirty = false; return; }   // lit everywhere for now
     // the shadow sampler must not be bound while we render into it
     let u = use(gl, this.p.terrainDepth); this.bindCommon(u, this.sunMat);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null);
@@ -942,14 +965,14 @@ export class Scene {
     this.drawLines(L.county, 0, [0.43, 0.43, 0.45, 0.9], 2.2);
     if (s.rise > 0 && s.extrude > 0.5) this.drawLines(L.tract, 1, [1, 1, 1, 0.9 * Math.min(1, s.rise * 2)], 1.0, { hover: true, hi: NAVY, lift: 0.0003 });
     // stores
-    if (s.stores > 0) {
+    if (s.stores > 0 && this.warm.has('point')) {
       u = use(gl, this.p.point); this.bindCommon(u, this.vp, this.eye);
       gl.uniform1f(u.uSize, 7 * this.pxScale); gl.uniform1f(u.uAlpha, s.stores);
       gl.bindVertexArray(this.storeVao); gl.drawArrays(gl.POINTS, 0, this.nStores);
     }
     // arcs + beacons (same premultiplied blending)
     if (this.arcSet && s.arcs > 0) this.drawLines(this.arcSet, 2, [...NAVY, 0.95 * s.arcs], 2.6, { flow: true });
-    if (this.nCand) {
+    if (this.nCand && this.warm.has('glow')) {
       u = use(gl, this.p.glow); this.bindCommon(u, this.vp, this.eye);
       gl.uniform1fv(u.uCandOn, s.cand);
       gl.bindVertexArray(this.glowVao);
@@ -969,7 +992,7 @@ export class Scene {
     gl.bindVertexArray(this.emptyVao);
     // bloom: downsample chain (first pass extracts rgb * glow mask)
     const lv = this.bloomTex.length;
-    if (s.bloom > 0) {
+    if (s.bloom > 0 && this.warm.has('up')) {
       u = use(gl, this.p.down);
       let src = this.sceneTex, sw = w, sh = h;
       for (let i = 0; i < lv; i++) {
@@ -1005,7 +1028,7 @@ export class Scene {
 
   // GPU picking into a 1x1 target, read back asynchronously (no pipeline stall)
   requestPick(px, py, cam) {
-    if (this.pick.fence) return;
+    if (this.pick.fence || !this.warm.has('terrainPick') || !this.warm.has('glowPick')) return;
     const gl = this.gl;
     const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
     const nx = px / W * 2 - 1, ny = 1 - py / H * 2, sx = W, sy = H;
@@ -1019,7 +1042,7 @@ export class Scene {
       const u = use(gl, this.p.glowPick); this.bindCommon(u, vp, cam.eye);
       gl.uniform1fv(u.uCandOn, this.state.cand);
       gl.bindVertexArray(this.glowVao);
-      gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.42); gl.uniform1f(u.uW, 0.02);
+      gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.165); gl.uniform1f(u.uW, 0.02);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
     }
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);

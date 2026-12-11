@@ -71,6 +71,10 @@ a{color:var(--blue)}
 #tools .btn[aria-pressed=true]{background:var(--navy)}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #dots{display:flex;gap:6px;margin-left:auto}
+.x{width:28px;height:28px;margin:-4px -6px -4px 2px;border:0;border-radius:50%;background:rgba(4,30,66,.06);color:var(--navy);font:400 18px/28px var(--body);padding:0;cursor:pointer}
+.x:hover{background:rgba(4,30,66,.12)}
+#menu{display:none}
+.cardx{float:right;margin:-4px -6px 4px 8px}
 #dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:rgba(4,30,66,.18);cursor:pointer;transition:background .2s var(--ease)}
 #dots button[aria-current=step]{background:var(--blue)}
 #tools{position:absolute;right:18px;top:14px;display:flex;gap:8px;z-index:6;flex-wrap:wrap;justify-content:flex-end}
@@ -121,6 +125,7 @@ td.mono{text-align:right}
 .linkish{background:none;border:0;padding:0;color:var(--blue);cursor:pointer;text-align:left;font-weight:600}
 td .sw{margin-right:6px;vertical-align:-1px}
 /* 2D fallback */
+#flat.pre{z-index:2;pointer-events:none;transition:opacity .25s var(--ease)}
 #flat{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:84px 12px calc(12px + var(--cred))}
 #flat svg{height:100%;max-width:100%;background:#fff;border-radius:14px;box-shadow:var(--shadow)}
 #flat .city{font:600 13px var(--body);fill:var(--navy);paint-order:stroke;stroke:#fff;stroke-width:3px;text-anchor:middle;pointer-events:none;background:none;box-shadow:none;padding:0}
@@ -133,14 +138,19 @@ body.is-flat #legend{right:18px;bottom:calc(18px + var(--cred))}
   :root{--cred:20px}
   #struggle{top:auto!important;bottom:calc(var(--cred) + var(--storyh,150px) + 8px);left:8px!important;right:8px;transform:none!important;font-size:12.5px!important}
   #title.small{top:10px;left:10px}#title.small h1{font-size:17px}#title.small p{display:none}
-  #tools{top:40px;left:0;right:0;padding:0 8px;justify-content:flex-start;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#tools::-webkit-scrollbar{display:none}#tools .btn{flex:none}
-  #tools .btn{font-size:12px;padding:5px 10px}
+  #menu{display:block;position:absolute;right:8px;top:8px;z-index:9;min-height:36px;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);background:var(--glass);box-shadow:0 1px 2px rgba(4,30,66,.06);font-weight:600}
+  #tools{display:none;top:52px;right:8px;flex-direction:column;align-items:stretch;gap:6px;padding:8px;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:1px solid rgba(0,0,0,.08);border-radius:14px;box-shadow:var(--shadow);z-index:9;max-width:calc(100% - 16px)}
+  #tools.open{display:flex}
+  #tools .btn{font-size:13px;padding:8px 14px;text-align:left;background:rgba(255,255,255,.85);box-shadow:none}
+  body.menu-off #tools{display:flex;flex-direction:row;top:8px;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  #story::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:rgba(4,30,66,.18);margin:-2px auto 6px}
+  #perfout{top:52px!important;font-size:12px!important;max-height:62vh;overflow:auto}
   #placeholder{top:auto;bottom:calc(var(--storyh,190px) + 14px);font-size:12px;padding:4px 8px}
   #story{left:8px;right:8px;bottom:calc(6px + var(--cred));width:auto;padding:9px 12px 9px}
   #steptitle{font-size:16.5px;margin:2px 0 4px}
   #stepbody{font-size:13px;min-height:0;margin-bottom:8px;max-height:7.6em;overflow-y:auto;overscroll-behavior:contain}
   #story .btn{font-size:12.5px;padding:5px 10px}
-  #legend{top:80px;bottom:auto;right:8px;left:auto;max-width:calc(100% - 16px);font-size:12px;padding:0;border-radius:980px}
+  #legend{top:52px;bottom:auto;right:8px;left:auto;max-width:calc(100% - 16px);font-size:12px;padding:0;border-radius:980px}
   #legend.open{border-radius:14px}
   .legbtn{display:block;background:none;border:0;color:var(--navy);font:600 12.5px var(--body);padding:0 14px;min-height:44px;cursor:pointer}
   .legbtn::after{content:" \25BE";color:var(--muted)}
@@ -168,17 +178,18 @@ body.is-flat #legend{right:18px;bottom:calc(18px + var(--cred))}
   <div id="loader" role="progressbar" aria-label="Loading"></div>
   <p id="status" role="status"></p>
   <div id="placeholder" hidden role="note">Prototype data: values shown are placeholders, not the study’s results.</div>
+  <button class="btn" id="menu" type="button" aria-expanded="false" aria-controls="tools">Menu</button>
   <nav id="tools" aria-label="View controls" hidden>
     <button class="btn" id="mode2d" type="button" aria-pressed="false">2D view</button>
     <button class="btn" id="metric" type="button">Height: no-car households</button>
     <button class="btn" id="extrude" type="button" aria-pressed="false">Extrude tracts</button>
-    <button class="btn" id="motion" type="button" aria-pressed="false">Pause motion</button>
+    <button class="btn" id="tourbtn" type="button" hidden>Tour</button>
     <button class="btn" id="opentables" type="button">Data table</button>
   </nav>
   <button class="btn" id="skipintro" type="button" hidden style="position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:7">Skip intro (Esc)</button>
   <button class="btn" id="to3d" type="button" hidden style="position:absolute;right:18px;top:14px;z-index:7">Try the 3D view</button>
   <section id="story" class="panel" hidden aria-live="polite" aria-label="Story">
-    <div class="row"><span id="stepnum">1 / 5</span><div id="dots"></div></div>
+    <div class="row"><span id="stepnum">1 / 5</span><div id="dots"></div><button class="x" id="storyx" type="button" aria-label="Close the tour">×</button></div>
     <h2 id="steptitle"></h2>
     <p id="stepbody"></p>
     <div class="row">

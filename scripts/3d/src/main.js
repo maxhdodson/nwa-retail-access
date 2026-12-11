@@ -72,6 +72,14 @@ export async function start(bootDoc) {
   const want2d = params.has('2d') || (weak && !params.has('3d'));
   let scene = null;
   if (!want2d) {
+    // While the 3D model builds, show the 2D map (already decoded, cheap SVG) if that takes a while.
+    setTimeout(() => {
+      if (window.__frame1 || document.body.classList.contains('is-flat')) return;
+      const host = $('#flat');
+      host.classList.add('pre'); host.setAttribute('aria-hidden', 'true'); host.hidden = false;
+      renderFlat(host, doc, {});
+      $('#status').textContent = 'Building the 3D model…';
+    }, 700);
     try {
       const tier = params.get('tier') || (coarse || small ? 'mid' : 'high');
       await pause();
@@ -92,6 +100,7 @@ export async function start(bootDoc) {
 function flatMode(doc, why) {
   document.body.classList.add('is-flat');
   const host = $('#flat');
+  host.classList.remove('pre'); host.removeAttribute('aria-hidden'); host.replaceChildren();   // drop the loading backdrop, if shown
   host.hidden = false;
   renderFlat(host, doc, {});
   const msg = { nogl: 'Your browser or device can’t show the 3D view, so this is the 2D map.', weak: 'Showing the 2D map to keep things fast on this device.', chosen: 'You’re viewing the 2D map.' }[why];
@@ -101,7 +110,8 @@ function flatMode(doc, why) {
   $('#poster') && $('#poster').remove();
   $('#title').classList.add('show', 'small');
   $('#tools').hidden = false;
-  for (const id of ['#mode2d', '#extrude', '#motion', '#metric']) $(id).hidden = true;
+  for (const id of ['#mode2d', '#extrude', '#metric', '#menu']) $(id).hidden = true;
+  document.body.classList.add('menu-off');
   const b = $('#to3d');
   if (why !== 'nogl') { b.hidden = false; $('#tools').prepend(b); b.style.cssText = ''; b.onclick = () => { location.search = '?3d'; }; }
 }
@@ -125,7 +135,7 @@ async function run3d(doc, scene) {
   scene.buildIdMap();
   performance.mark('t:idmap');
   await yieldFrame();
-  await distP;
+  distP.then(() => { performance.mark('t:dist'); kick(); });   // only step 2's isolines need it
   const cands = doc.candidates.slice(0, 10);
   const tracts = doc.tracts;
   const byId = new Map(tracts.map((t) => [t.id, t]));
@@ -143,6 +153,9 @@ async function run3d(doc, scene) {
     need: { t: [worst.cx * 0.6, worst.cy * 0.6, 0.06], d: 1.75 * Math.sqrt(F), yaw: -0.5, pitch: 0.62 },
     flat: { t: [0, F > 1 ? -0.1 : 0, 0], d: 2.6 * F, yaw: 0, pitch: 1.535 },
   };
+  const cx = cands.reduce((a, c) => a + c.x, 0) / Math.max(1, cands.length), cy = cands.reduce((a, c) => a + c.y, 0) / Math.max(1, cands.length);
+  const spread = cands.reduce((a, c) => Math.max(a, Math.hypot(c.x - cx, c.y - cy)), 0.15);
+  V.cands = { t: [cx, cy, 0.06], d: clamp(spread * 3.4, 0.9, 2.4) * Math.sqrt(F), yaw: 0.25, pitch: 0.78 };
   const candView = (c, i) => ({ t: [c.x, c.y, 0.09], d: 1.15 * Math.sqrt(F), yaw: 0.5 - i * 0.55, pitch: 0.62 });   // pin head in the upper-middle of the frame
 
   // ---------------- tweens
@@ -207,9 +220,9 @@ async function run3d(doc, scene) {
   function setCands(v) { for (let i = 0; i < 10; i++) tween('cand' + i, v, 0.8); }
   function candTour() {
     setCands(0);
-    candQueue = cands.map((c, i) => ({ at: now + 1.5 + i * 2.6, i }));
+    candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i }));
     if (!cands.length) return;
-    flyTo(candView(cands[0], 0), 2.4);
+    flyTo(V.cands, 1.2);          // one move, then the camera rests while the sites light up
   }
 
   let step = -1, playing = !reduced && !params.has('explore'), stepT0 = 0;
@@ -228,18 +241,35 @@ async function run3d(doc, scene) {
     $('#steptitle').textContent = s.title;
     $('#stepbody').textContent = s.body; $('#stepbody').scrollTop = 0;
     [...dots.children].forEach((d, k) => d.setAttribute('aria-current', k === step ? 'step' : 'false'));
-    $('#prev').disabled = step === 0; $('#next').disabled = step === steps.length - 1;
+    $('#prev').disabled = step === 0;
+    const last = step === steps.length - 1;
+    $('#next').disabled = last && !small; $('#next').textContent = last && small ? 'Done' : 'Next';
     $('#skip').hidden = step === steps.length - 1;
     $('#play').textContent = playing ? 'Pause' : 'Play tour';
     $('#play').hidden = step === steps.length - 1;
     s.enter();
     $('#candcard').hidden = true;
-    requestAnimationFrame(() => document.documentElement.style.setProperty('--storyh', $('#story').offsetHeight + 12 + 'px'));
+    setStoryH();
     kick();
   }
+  // phone: the view controls sit behind one Menu button
+  function closeMenu() { $('#tools').classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false'); }
+  $('#menu').onclick = () => { const o = $('#tools').classList.toggle('open'); $('#menu').setAttribute('aria-expanded', String(o)); };
+  $('#tools').addEventListener('click', (e) => { if (e.target.closest('button') && small) closeMenu(); });
+  function setStoryH() { requestAnimationFrame(() => document.documentElement.style.setProperty('--storyh', $('#story').hidden ? '0px' : $('#story').offsetHeight + 12 + 'px')); }
+  function closeStory() { if ($('#story').hidden) return; playing = false; $('#story').hidden = true; $('#tourbtn').hidden = false; setStoryH(); }
+  function openStory() { $('#candcard').hidden = true; selected = null; S.sel = -1; $('#story').hidden = false; $('#tourbtn').hidden = true; setStoryH(); closeMenu(); kick(); }
+  $('#storyx').onclick = closeStory;
+  $('#candcard').addEventListener('click', (e) => { if (e.target.closest('.cardx')) { selectTract(null); tween('focus', 0, 0.3); } });
+  $('#tourbtn').onclick = () => { openStory(); go(step < 0 || step === steps.length - 1 ? 0 : step); };
+  { // swipe the sheet down to close it
+    let y0 = null;
+    $('#story').addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) y0 = e.clientY; });
+    $('#story').addEventListener('pointerup', (e) => { if (y0 !== null && e.clientY - y0 > 40) closeStory(); y0 = null; });
+    $('#story').addEventListener('pointercancel', () => { y0 = null; });
+  }
   $('#prev').onclick = () => { playing = false; go(step - 1); };
-  $('#stepbody').onclick = () => { $('#story').classList.toggle('open'); requestAnimationFrame(() => document.documentElement.style.setProperty('--storyh', $('#story').offsetHeight + 12 + 'px')); };
-  $('#next').onclick = () => { playing = false; go(step + 1); };
+  $('#next').onclick = () => { playing = false; if (small && step === steps.length - 1) closeStory(); else go(step + 1); };
   $('#skip').onclick = () => { playing = false; if (intro) { intro = false; S.fade = 1; S.light = 1; S.sunAz = 315; S.sunAlt = 32; scene.shadowDirty = true; $('#story').hidden = false; } go(steps.length - 1); $('#title').classList.add('small'); };
   $('#play').onclick = () => { playing = !playing; if (playing && step === steps.length - 1) go(0); else go(step); };
 
@@ -258,7 +288,8 @@ async function run3d(doc, scene) {
   function showCand(i, fly) {
     const c = cands[i];
     const card = $('#candcard');
-    card.innerHTML = candTip(c); card.hidden = false;
+    card.innerHTML = '<button class="x cardx" type="button" aria-label="Close details">×</button>' + candTip(c); card.hidden = false;
+    if (small && fly) closeStory();
     if (c.served && c.served.length) { scene.setFocus(c.served); tween('focus', 1, 0.8); }
     if (fly) { playing = false; flyTo(candView(c, i), 1.8); }
   }
@@ -284,7 +315,7 @@ async function run3d(doc, scene) {
   function selectTract(t, fly) {
     selected = t; S.sel = t ? t.id : -1;
     const card = $('#candcard');
-    if (t) { card.innerHTML = tractTip(t, M); card.hidden = false; } else card.hidden = true;
+    if (t) { card.innerHTML = '<button class="x cardx" type="button" aria-label="Close details">×</button>' + tractTip(t, M); card.hidden = false; if (small) closeStory(); } else card.hidden = true;
     if (t && fly) { playing = false; flyTo({ t: [t.cx, t.cy, 0.03], d: 0.85, yaw: cam.yaw, pitch: 0.75 }, 1.6); }
     kick();
   }
@@ -292,9 +323,19 @@ async function run3d(doc, scene) {
   // ---------------- controls
   const ptrs = new Map();
   let drag = null, interacted = false;
-  const userTook = () => { if (playing) { playing = false; $('#play').textContent = 'Play tour'; } camAnim = null; interacted = true; };
+  // Any touch or click on the map stops everything automatic, for good: tour autoplay, camera
+  // flights, the sites lighting in turn, and the ?perf=1 orbit. On a phone it also closes the tour sheet.
+  const userTook = () => {
+    if (intro) { intro = false; S.fade = 1; $('#skipintro').hidden = true; $('#title').classList.add('small'); go(steps.length - 1); }
+    if (playing) { playing = false; $('#play').textContent = 'Play tour'; }
+    camAnim = null; interacted = true;
+    for (const q of candQueue) if (!q.done) { q.done = true; tween('cand' + q.i, 1, 0.3); }
+    if (meter && meter.start && !meter.done) meter.interrupted = true;
+    if (small) closeStory();
+  };
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
+    userTook();
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, pan: e.button === 2 || e.shiftKey, moved: false };
@@ -417,12 +458,6 @@ async function run3d(doc, scene) {
     if (S.rise < 0.5) tween('rise', 1, 2);
     kick();
   };
-  $('#motion').onclick = () => {
-    motion = !motion; $('#motion').setAttribute('aria-pressed', String(!motion));
-    $('#motion').textContent = motion ? 'Pause motion' : 'Resume motion'; kick();
-  };
-  let motion = !reduced;
-  if (reduced) { $('#motion').textContent = 'Resume motion'; $('#motion').setAttribute('aria-pressed', 'true'); }
 
   // ---------------- loop
   let now = performance.now() / 1000, last = now, anim = 0, raf = 0, effectT = 0;
@@ -456,15 +491,20 @@ async function run3d(doc, scene) {
     if (!meter.first) { meter.first = t; meter.start = t + 1000; return true; }
     if (meter.done) return false;
     if (t < meter.start) return true;
+    if (meter.interrupted) meter.end = true;
     if (!meter.yaw0) meter.yaw0 = cam.yaw || 1e-6;
     const k = (t - meter.start) / 10000;
-    cam.yaw = meter.yaw0 + k * Math.PI / 2;          // a quarter turn in 10 s
+    if (!meter.end) cam.yaw = meter.yaw0 + k * Math.PI / 2;          // a quarter turn in 10 s (a touch ends it)
     if (meter.iv.length || raw < 1) { meter.iv.push(raw * 1000); meter.cpu.push(cpuMs); }
-    if (k >= 1) {
+    if (k >= 1 || meter.end) {
       meter.done = true;
-      const q = (a, f) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * f))]; };
+      const q = (a, f) => { if (!a.length) return NaN; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * f))]; };
       const m = performance.getEntriesByName('t:fetched')[0];
+      const mk = (n) => { const e = performance.getEntriesByName(n)[0]; return e ? Math.round(e.startTime) : null; };
+      const startup = { fetched: mk('t:fetched'), decoded: mk('t:decoded'), context: mk('t:context'), mesh: mk('t:scene'), ui: mk('t:ui'),
+        elevation: mk('t:dem'), core_shaders: mk('t:ready'), idmap: mk('t:idmap'), first_frame: Math.round(meter.first), dist_field: mk('t:dist'), all_shaders: mk('t:warm') };
       const r = {
+        startup, orbit_interrupted: !!meter.interrupted,
         first_paint_ms: Math.round(fcp), data_ms: m ? Math.round(m.startTime) : null, first_3d_frame_ms: Math.round(meter.first),
         frames: meter.iv.length, frame_median_ms: +q(meter.iv, 0.5).toFixed(1), frame_p95_ms: +q(meter.iv, 0.95).toFixed(1),
         fps_median: +(1000 / q(meter.iv, 0.5)).toFixed(0), cpu_median_ms: +q(meter.cpu, 0.5).toFixed(1),
@@ -476,18 +516,21 @@ async function run3d(doc, scene) {
       el.innerHTML = `<b>Performance (?perf=1)</b><br>` +
         `First paint <span class="mono">${r.first_paint_ms} ms</span> · data loaded <span class="mono">${r.data_ms} ms</span><br>` +
         `First 3D frame (interactive) <span class="mono">${r.first_3d_frame_ms} ms</span><br>` +
-        `10 s orbit: <span class="mono">${r.frames}</span> frames, median <span class="mono">${r.frame_median_ms} ms</span> (${r.fps_median} fps), p95 <span class="mono">${r.frame_p95_ms} ms</span><br>` +
+        `<span class="muted">Start-up, ms since load: ` + Object.entries(startup).filter(([, v]) => v !== null).map(([k, v]) => `${k.replace('_', ' ')} <span class="mono">${v}</span>`).join(' · ') + `</span><br>` +
+        `${r.orbit_interrupted ? 'Orbit (stopped by a touch)' : '10 s orbit'}: <span class="mono">${r.frames}</span> frames, median <span class="mono">${r.frame_median_ms} ms</span> (${r.fps_median} fps), p95 <span class="mono">${r.frame_p95_ms} ms</span><br>` +
         `JS per frame (median) <span class="mono">${r.cpu_median_ms} ms</span><br>` +
         `<span class="muted">${r.canvas} px · DPR ${r.dpr} · ${Math.round(r.res_scale * 100)}% res · tier ${r.tier} · MSAA ${r.msaa || 'off'}<br>${r.gpu}</span><br>` +
-        `<button class="btn" type="button" id="perfcopy">Copy as JSON</button> <button class="btn" type="button" id="perfagain">Run again</button>`;
+        `<button class="btn" type="button" id="perfcopy">Copy as JSON</button> <button class="btn" type="button" id="perfagain">Run again</button> <button class="btn" type="button" id="perfclose">Close</button>`;
       el.hidden = false;
       $('#perfcopy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(r, null, 1));
-      $('#perfagain').onclick = () => { el.hidden = true; Object.assign(meter, { start: performance.now() + 500, yaw0: 0, iv: [], cpu: [], done: false }); kick(); };
+      $('#perfagain').onclick = () => { el.hidden = true; Object.assign(meter, { start: performance.now() + 500, yaw0: 0, iv: [], cpu: [], done: false, interrupted: false, end: false }); kick(); };
+      $('#perfclose').onclick = () => { el.hidden = true; };
       return false;
     }
     return true;
   }
 
+  let firstDone = false;
   function frame(ts) {
     raf = 0;
     const cpu0 = performance.now();
@@ -515,14 +558,11 @@ async function run3d(doc, scene) {
     if (step === steps.length - 1 && playing) playing = false;
     for (const q of candQueue) {
       if (now >= q.at && !q.done) {
-        q.done = true; tween('cand' + q.i, 1, 1.0);
-        if (q.i > 0) flyTo(candView(cands[q.i], q.i), 2.2);
-        showCand(q.i, false);
+        q.done = true; tween('cand' + q.i, 1, 0.6);
+        if (!small) showCand(q.i, false);   // on a phone the tour sheet is the one panel; tap a pin for its card
       }
     }
     if (candQueue.some((q) => !q.done)) busy = true;
-    const effects = S.sonar > 0.01 || S.cand.some((v) => v > 0.01) || S.arcs > 0.01;
-    if (motion && effects) { effectT += dt; busy = true; }
 
     // size (dynamic resolution)
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
@@ -531,8 +571,14 @@ async function run3d(doc, scene) {
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     scene.resize(Math.max(1, Math.round(W * scene.scale)), Math.max(1, Math.round(H * scene.scale)));
     cam.update(cw / ch);
-    scene.render(cam, reduced && !motion ? 0 : effectT);
+    scene.render(cam, 0);   // static: no looping animation anywhere
     placeLabels(cw, ch);
+    if (!firstDone) {
+      firstDone = true; window.__frame1 = performance.now(); performance.mark('t:frame1');
+      const pre = $('#flat');
+      if (pre.classList.contains('pre')) { pre.style.opacity = 0; setTimeout(() => { pre.hidden = true; pre.classList.remove('pre'); pre.style.opacity = ''; pre.replaceChildren(); }, 300); $('#status').textContent = ''; }
+      setTimeout(() => scene.warmRest(() => kick()).then(() => { performance.mark('t:warm'); kick(); }), 50);
+    }
 
     // performance governor: keep ~60 fps by trading render resolution
     perf.frames++;
@@ -612,6 +658,7 @@ async function run3d(doc, scene) {
     cam.set(V.hero);
     if (params.has('explore') || reduced) go(params.has('explore') ? steps.length - 1 : 0);
   }
+  if (PERF && small) closeStory();   // the meter panel is the one panel on a phone
   kick();
   // after the opening, upgrade the elevation grid on capable desktops
   const upgrade = () => {
