@@ -621,7 +621,7 @@ def areas_line(s: dict, n: int) -> str:
         return f"<b>{html.escape(a['name'])}</b> (#{', '.join(map(str, a['ranks']))}{note})"
     return (f"<p>The {n} sites fall in {len(areas)} opportunity areas: "
             + " and ".join(one(a) for a in areas)
-            + ". Within an area the sites are alternatives for one store, not a plan to build them all. Picks "
+            + ". Sites in the same area are alternative locations, not separate stores. Picks "
             f"are kept at least {s['site_selection'].get('spacing_mi', 1):g} mile apart, a modelling choice that "
             "spreads the trade areas" + spacing_note(s) + ".</p>")
 

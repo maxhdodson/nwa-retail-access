@@ -378,8 +378,8 @@ AREA_LINK_MI = 5.0  # sites closer than this (single linkage) form one opportuni
 
 
 def opportunity_areas(sites: gpd.GeoDataFrame) -> list[dict]:
-    """The sites grouped into opportunity areas: within an area the sites are alternatives for one or two
-    stores, not a plan to build them all. Single linkage at 5 miles."""
+    """The sites grouped into opportunity areas: sites in the same area are alternative
+    locations, not separate stores. Single linkage at 5 miles."""
     X, Y = sites.geometry.x.values, sites.geometry.y.values
     ranks = sites["rank"].astype(int).tolist()
     group = list(range(len(ranks)))
@@ -398,8 +398,8 @@ def opportunity_areas(sites: gpd.GeoDataFrame) -> list[dict]:
                 if places <= {"Bentonville", "Rogers", "Centerton", "Cave Springs"} else " / ".join(sorted(places)))
         hull = sites.iloc[idx].geometry.union_all().convex_hull.buffer(0.75 * FT_PER_MI)
         outline = gpd.GeoSeries([hull], crs=PROJ).to_crs(WGS84).iloc[0].simplify(0.0005)
-        label = name.split(":")[0]  # short map label; the full name goes in text
-        out.append({"name": name, "label": label, "ranks": sorted(int(ranks[k]) for k in idx),
+        short = name.split(":")[0]  # short_name on maps; the full name in text
+        out.append({"name": name, "short_name": short, "ranks": sorted(int(ranks[k]) for k in idx),
                     "outline": [[round(x, 5), round(y, 5)] for x, y in outline.exterior.coords]})
     return out
 

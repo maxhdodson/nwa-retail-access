@@ -288,7 +288,8 @@ def test_opportunity_areas_and_recommendation():
     areas = {a["name"]: a["ranks"] for a in S["site_selection"]["areas"]}
     assert areas == {"Benton County: Bentonville, Centerton and Cave Springs": [1, 2, 3, 5, 6, 10],
                      "Central Fayetteville": [4, 7, 8, 9]}
-    assert [a["label"] for a in S["site_selection"]["areas"]] == ["Benton County", "Central Fayetteville"]
+    assert [a["short_name"] for a in S["site_selection"]["areas"]] == ["Benton County", "Central Fayetteville"]
     assert "alternative pads" not in PAGE and "alternative pads" not in README
+    assert "Sites in the same area are alternative locations, not separate stores." in PAGE and "not separate stores." in README
     assert "#3 sits near Cave Springs, south of the Bentonville cluster" in PAGE and "toward Rogers" not in PAGE
     assert "Recommendation: put the next store at site #1" in PAGE and "put the next store at **site #1" in README
