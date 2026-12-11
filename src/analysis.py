@@ -351,6 +351,8 @@ def add_drive_distance(t: gpd.GeoDataFrame, b: gpd.GeoDataFrame, st: gpd.GeoData
         "method": "OSMnx drive network, two-way, shortest path from the population-weighted centroid",
         "network_nodes": int(net.g.number_of_nodes()),
         "median_drive_to_straight_ratio": round(ratio, 2),
+        # zero-intercept regression slope, the form Boscoe et al. (2012) report
+        "tract_detour_slope": round(float((t["dist_drive_mi"] * t["dist_mi"]).sum() / (t["dist_mi"] ** 2).sum()), 2),
         "median_dist_drive_mi_pop_weighted": round(weighted_median(t["dist_drive_mi"], t["pop"]), 2),
         "pop_beyond_cutoff_drive": pb,
         "pop_beyond_cutoff_drive_share": round(pb / pop, 3),

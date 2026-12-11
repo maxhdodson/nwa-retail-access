@@ -258,6 +258,7 @@
     "method": "OSMnx drive network, two-way, shortest path from the population-weighted centroid",
     "network_nodes": 42088,
     "median_drive_to_straight_ratio": 1.52,
+    "tract_detour_slope": 1.52,
     "median_dist_drive_mi_pop_weighted": 1.89,
     "pop_beyond_cutoff_drive": 300578,
     "pop_beyond_cutoff_drive_share": 0.536,

@@ -2,7 +2,9 @@
 
 A spatial analysis of how far people in Benton and Washington counties live from a full grocery store, which neighborhoods are "low access" under the USDA's food-access definitions, and where a new store would reach the most underserved residents. Python and GeoPandas do the analysis, Leaflet shows the interactive map, and every layer exports to GeoPackage and shapefile for ArcGIS Pro.
 
-> **In short:** 154,627 people in Benton and Washington counties (27.6%) live farther from a full grocery store than the USDA cutoff, almost all of them in fast-growing suburban edges rather than poor or rural areas. Ten well-placed stores would bring 76,477 of them within a mile. The need is sharpest in five Springdale tracts that are both low access and low income.
+> **In short:** 154,627 people in Benton and Washington counties (27.6%) live farther from a full grocery store than the USDA cutoff, and 300,578 (53.6%) do when distance is measured along roads. The gap is not where people expect it: it sits in fast-growing suburban edges, not in poor or rural areas. Ten well-placed stores would bring 76,477 of those residents within a mile, and the need is sharpest in five Springdale tracts that are both low access and low income.
+>
+> [Interactive map](docs/index.html) · [3D view](docs/3d/index.html) · [Method](#method) · [Limits](#limits)
 
 **Interactive map:** [`docs/index.html`](docs/index.html) (hosted on GitHub Pages once published)
 
@@ -56,7 +58,7 @@ The three Springdale sites (3 to 5) have the strongest community-need case: toge
 A simpler shortcut, which flags a tract when its population-weighted center is past the cutoff, finds only 26 low-access tracts. Counting people in each tract's block groups, as the USDA does, finds 45. Many tracts have a well-served core and an underserved edge. This is the modifiable areal unit problem in practice: the answer depends on the unit you count with.
 
 **7. On real roads, the gap is wider.**
-Over the OpenStreetMap road network, the trip to the nearest store is a median 1.52 times the straight-line distance (Boscoe et al. 2012 found about 1.4 nationally; lakes, creeks and cul-de-sac subdivisions add detours here). Applying the same USDA rules to driving distance makes 72 tracts low access instead of 45 and puts 300,578 people (53.6%) beyond the cutoff. All 45 straight-line tracts stay low access; 27 more join them. The USDA itself uses straight-line distance, so this project reports that as the headline and keeps driving distance as the reality check.
+Over the OpenStreetMap road network, the trip to the nearest store is a median 1.52 times the straight-line distance; lakes, creeks and cul-de-sac subdivisions add detours. For comparison, Boscoe et al. (2012) estimated an overall ratio of about 1.42 for trips to the nearest hospital nationwide. Theirs is a regression slope over longer trips, so it is only a rough benchmark; the same slope fitted to this project's tracts is 1.52. Applying the same USDA rules to driving distance makes 72 tracts low access instead of 45 and puts 300,578 people (53.6%) beyond the cutoff. All 45 straight-line tracts stay low access; 27 more join them. The USDA itself uses straight-line distance, so this project reports that as the headline and keeps driving distance as the reality check.
 
 **8. Weighting for need changes the order, not the places.**
 Scoring sites by population alone picks the same 10 locations as the need-weighted score (4 of the top 5 are the same, and 5 sites change rank). The reason is in the data: people beyond the cutoff here are no poorer than the region (8.6% below poverty vs. 10.7% overall), so need weights have little to push on. The equity case for a site rests on a few specific tracts (findings 3 and 4), not on the low-access population as a whole.
@@ -124,6 +126,13 @@ OpenStreetMap stores ──> clean to full grocery, de-duplicate ─────
 - **Access isn't diet.** Allcott et al. (*QJE* 2019) found that equalizing local supply would close only about a tenth of nutritional inequality, and new supermarkets barely changed what nearby households bought ([NBER w24094](https://nber.org/papers/w24094)). Areas dense with fast food and convenience stores ("food swamps") predicted county adult obesity rates better than distance to supermarkets did ([Cooksey-Stowers et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5708005)). This project measures distance to full grocery stores only.
 - **The unit changes the answer (MAUP).** Finding 6 shows the same data gives 26 or 45 low-access tracts depending on whether people are counted at tract or block-group level.
 - **USDA cross-check not run.** The USDA Food Access Research Atlas blocks scripted downloads. The comparison code is in `analysis.usda_check()` and runs automatically if the file is saved by hand to `data/raw/usda/food_access_research_atlas_2019.zip`. It uses 2010 tract boundaries, so the comparison is at county level.
+
+## What I'd do next
+
+- **Calibrate the Huff model** with store visit or sales data (e.g. anonymized foot-traffic panels) instead of assumed attractiveness and distance decay.
+- **Solve the site problem exactly** with PySAL `spopt` (an integer-programming MCLP) and compare it with the greedy picks.
+- **Model walking and transit** for households without a car, using Ozark Regional Transit and Razorback Transit GTFS feeds with a tool like r5py.
+- **Cross-check with the USDA's own maps**: the 2025 SNAP Retailer Access Map and the SNAP retailer list, once they can be downloaded without a manual step.
 
 ## Quality checks
 

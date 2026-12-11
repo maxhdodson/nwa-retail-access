@@ -59,3 +59,11 @@ def test_network_numbers_quoted():
     for v in (f"{nc['median_drive_to_straight_ratio']:.2f}", f"{nc['pop_beyond_cutoff_drive']:,}",
               f"{nc['pop_beyond_cutoff_drive_share']:.1%}", f"{nc['low_access_units_drive']} tracts"):
         assert v in readme, v
+
+
+def test_detour_slope_quoted():
+    nc = S.get("network_comparison")
+    if not nc:
+        pytest.skip("no drive-network snapshot")
+    assert f"the same slope fitted to this project's tracts is {nc['tract_detour_slope']:.2f}" in \
+        (ROOT / "README.md").read_text(encoding="utf-8")
