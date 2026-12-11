@@ -379,13 +379,22 @@ def pipeline_section(pp: dict, places: dict) -> str:
     far = [x for x in pp["projects"] if x["status"] in ("approved", "announced") and x["nearest_site_mi"] > pp["near_mi"]]
     far_t = "; ".join(f"{html.escape(x['city'])}, {x['nearest_site_mi']:.1f} mi from #{x['nearest_site']} "
                       f"({lower1(pipe_status(x))})" for x in sorted(far, key=lambda x: x["nearest_site_mi"]))
+    sv = pp.get("sensitivity")
+    sens = "" if not sv else (
+        f" <b>Counting the {len(sv['added'])} approved projects as open stores changes none of the results:</b> "
+        f"{sv['pop_beyond_after']:,} residents stay beyond the cutoff, {sv['low_access_tracts_after']} tracts stay low "
+        f"access and the top 10 sites stay the same ({sv['sites_kept']} of 10, same order). The projects would bring a "
+        f"nearer store to {sv['pop_nearer_store']:,} residents who are already within the cutoff."
+        if sv["pop_beyond_after"] == sv["pop_beyond_before"] and sv["sites_kept"] == 10 else
+        f" <b>Counting the {len(sv['added'])} approved projects as open stores</b> moves residents beyond the cutoff "
+        f"from {sv['pop_beyond_before']:,} to {sv['pop_beyond_after']:,}; {sv['sites_kept']} of the top 10 sites stay.")
     return f"""
       <h3>Where grocers are already building</h3>
       <p>Since 2024, {pp['store_projects_located']} new grocery store projects with a known location have been
          announced or approved in the two counties. <b>{pp['store_projects_near']} of {pp['store_projects_located']}</b>
          are within {pp['near_mi']:g} miles of one of our candidate sites, and all {pp['approved_near']} have planning approval: {near}. The others are farther out: {far_t}.
          Five projects is a small sample, and our sites were chosen to reach people far from today's stores, so a
-         project near one is consistent with the method, not proof of it. Turn on <b>Grocery pipeline</b> in the map's
+         project near one is consistent with the method, not proof of it.{sens} Turn on <b>Grocery pipeline</b> in the map's
          layers to see them all.</p>
       <p class="src">Projects from city planning decisions and local news, compiled from public documents only;
          links and dates for each are in

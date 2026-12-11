@@ -88,3 +88,28 @@ def test_readme_section_and_unplaced_project():
     assert "**Where grocers are already building.**" in README and "**3 of 5**" in README
     assert "couldn't be placed on a map" in README and "grocery_pipeline.csv" in README
     assert "validated" not in README.split("**Where grocers are already building.**")[1].split("\n")[0]
+
+
+def test_sensitivity_run_is_reported_and_consistent():
+    sv = PP["sensitivity"]
+    assert sv["added"] == sorted(P.loc[(P["status"] == "approved") & P["lat"].notna(), "id"])
+    assert sv["pop_beyond_before"] == S["tracts"]["pop_beyond_cutoff"] and sv["top10_pop_before"] == S["site_selection"]["top10_pop_served"]
+    assert sv["sites_kept"] + sv["sites_new"] == len(sv["top10_after"]) == 10
+    assert sum(p["pop_now_within"] for p in sv["per_site"]) == sv["top10_pop_before"] - sum(p["pop_still_beyond"] for p in sv["per_site"])
+    sec = text(PAGE.split("Where grocers are already building")[1].split("<h3>")[0])
+    assert f"{sv['pop_beyond_after']:,} residents stay beyond the cutoff" in sec
+    assert f"{sv['pop_nearer_store']:,} residents" in README.split("**Sensitivity run:**")[1].split("\n")[0]
+
+
+def test_sensitivity_recomputes_independently():
+    """No block group beyond the cutoff lies within its cutoff of an approved project (straight line, haversine)."""
+    import geopandas as gpd
+    bg = gpd.read_file(ROOT / "outputs" / "nwa_retail_access.gpkg", layer="blockgroups_access")
+    far = bg[bg["beyond"].astype(bool)]
+    pts = far.to_crs("EPSG:3433").geometry.representative_point()  # coarse check on block-group shapes
+    a = P[(P["status"] == "approved") & P["lat"].notna()]
+    ap = gpd.GeoSeries(gpd.points_from_xy(a["lon"], a["lat"]), crs="EPSG:4326").to_crs("EPSG:3433")
+    reach = far["thresh_mi"].to_numpy() * 5280
+    hit = [(pts.distance(p).to_numpy() <= reach).sum() for p in ap]
+    assert PP["sensitivity"]["pop_beyond_after"] == PP["sensitivity"]["pop_beyond_before"]
+    assert sum(hit) == 0, hit

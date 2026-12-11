@@ -85,3 +85,59 @@ def run(sites: gpd.GeoDataFrame) -> dict:
 
 if __name__ == "__main__":
     print(clean(Path(sys.argv[1])).to_string())
+
+
+# --------------------------------------------------------------------------
+# Sensitivity: the approved projects counted as open stores
+# --------------------------------------------------------------------------
+
+def approved_stores(like: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Approved projects (planning approval; one is a rezoning only) as store points shaped like `like`."""
+    p = pd.read_csv(CLEAN, dtype={"id": str})
+    a = p[(p["status"] == "approved") & p["lat"].notna()]
+    g = gpd.GeoDataFrame({c: "" for c in like.columns if c != "geometry"} | {
+        "osm_id": ("pipeline/" + a["id"]).values, "name": ("Approved project " + a["id"]).values, "store_type": "supermarket",
+        "lat": a["lat"].values, "lon": a["lon"].values},
+        geometry=gpd.points_from_xy(a["lon"], a["lat"]), crs=WGS84, index=range(len(a))).to_crs(like.crs)
+    return g[like.columns]
+
+
+def served(bg: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> list[np.ndarray]:
+    """Replay the greedy cover: the block groups each site newly reaches, in rank order (index labels of bg)."""
+    demand = bg[bg["beyond"] & (bg["pop"] > 0)]
+    remaining = np.ones(len(demand), bool)
+    out = []
+    for _, s in sites.sort_values("rank").iterrows():
+        d = np.hypot(s.geometry.x - demand["pw_x"].values, s.geometry.y - demand["pw_y"].values) / FT_PER_MI
+        c = (d <= demand["thresh_mi"].values) & remaining
+        out.append(demand.index[c].to_numpy())
+        remaining &= ~c
+    return out
+
+
+def sensitivity(t0, b0, sites0, t1, b1, sites1, added) -> dict:
+    """How the approved projects change who is beyond the cutoff, and the top 10."""
+    still = b1.set_index("GEOID")["beyond"]
+    per_site = []
+    for (_, s), idx in zip(sites0.sort_values("rank").iterrows(), served(b0, sites0)):
+        sub = b0.loc[idx]
+        left = int(sub.loc[sub["GEOID"].map(still).to_numpy(), "pop"].sum())
+        per_site.append({"rank": int(s["rank"]), "place": s["place"], "pop_served": int(s["pop_served"]),
+                         "pop_still_beyond": left, "pop_now_within": int(s["pop_served"]) - left})
+    old = {int(r.cand_id): int(r.rank) for r in sites0.itertuples()}
+    new = [{"rank": int(r.rank), "place": r.place, "pop_served": int(r.pop_served), "was_rank": old.get(int(r.cand_id)),
+            "lat": float(r.lat), "lon": float(r.lon)} for r in sites1.itertuples()]
+    kept = [n for n in new if n["was_rank"]]
+    gain = (b0.set_index("GEOID")["dist_mi"] - b1.set_index("GEOID")["dist_mi"]).round(6)
+    closer = gain[gain > 0].index
+    pops = b0.set_index("GEOID")["pop"]
+    return {"added": [str(i).split("/")[1] for i in added["osm_id"]],
+            "pop_beyond_before": int(b0.loc[b0["beyond"], "pop"].sum()),
+            "pop_beyond_after": int(b1.loc[b1["beyond"], "pop"].sum()),
+            "low_access_tracts_before": int(t0["low_access"].sum()), "low_access_tracts_after": int(t1["low_access"].sum()),
+            "bg_nearer_store": int(len(closer)), "pop_nearer_store": int(pops.loc[closer].sum()),
+            "max_mi_nearer": round(float(gain.max()), 1),
+            "top10_pop_before": int(sites0["pop_served"].sum()), "top10_pop_after": int(sites1["pop_served"].sum()),
+            "sites_kept": len(kept), "sites_new": len(new) - len(kept),
+            "dropped": [p["rank"] for p in per_site if p["rank"] not in {n["was_rank"] for n in kept}],
+            "per_site": per_site, "top10_after": new}

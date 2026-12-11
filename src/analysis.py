@@ -497,6 +497,12 @@ def run() -> dict:
     import pipeline  # grocery projects announced, approved or opened since 2024, and how near our sites they are
     if pipeline.CLEAN.exists():
         summary["pipeline"] = pipeline.run(sites)
+        # sensitivity: count the approved projects as open stores and run the same selection again
+        add = pipeline.approved_stores(st)
+        st2 = pd.concat([st, add], ignore_index=True)
+        t2, b2 = access(areas("tract", acs), areas("bg", acs), st2, med)
+        sites2 = select_sites(b2, cand, st2, places)
+        summary["pipeline"]["sensitivity"] = pipeline.sensitivity(tracts, bgs, sites, t2, b2, sites2, add)
     if network_ready():
         import market  # market lens: same sites, demand-side screen (directional estimates)
         summary["market"], _ = market.run(bgs, st, sites)

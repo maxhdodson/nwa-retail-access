@@ -647,7 +647,181 @@
         "mi": 1.89,
         "status": "approved"
       }
-    ]
+    ],
+    "sensitivity": {
+      "added": [
+        "P1",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "pop_beyond_before": 154627,
+      "pop_beyond_after": 154627,
+      "low_access_tracts_before": 45,
+      "low_access_tracts_after": 45,
+      "bg_nearer_store": 11,
+      "pop_nearer_store": 30321,
+      "max_mi_nearer": 1.8,
+      "top10_pop_before": 76477,
+      "top10_pop_after": 76477,
+      "sites_kept": 10,
+      "sites_new": 0,
+      "dropped": [],
+      "per_site": [
+        {
+          "rank": 1,
+          "place": "Bentonville",
+          "pop_served": 12718,
+          "pop_still_beyond": 12718,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 2,
+          "place": "Rogers",
+          "pop_served": 11976,
+          "pop_still_beyond": 11976,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 3,
+          "place": "Springdale",
+          "pop_served": 8243,
+          "pop_still_beyond": 8243,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 4,
+          "place": "Springdale",
+          "pop_served": 7566,
+          "pop_still_beyond": 7566,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 5,
+          "place": "Springdale",
+          "pop_served": 6160,
+          "pop_still_beyond": 6160,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 6,
+          "place": "Rogers",
+          "pop_served": 6720,
+          "pop_still_beyond": 6720,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 7,
+          "place": "Rogers",
+          "pop_served": 6168,
+          "pop_still_beyond": 6168,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 8,
+          "place": "Rogers",
+          "pop_served": 5651,
+          "pop_still_beyond": 5651,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 9,
+          "place": "Fayetteville",
+          "pop_served": 5669,
+          "pop_still_beyond": 5669,
+          "pop_now_within": 0
+        },
+        {
+          "rank": 10,
+          "place": "Bella Vista",
+          "pop_served": 5606,
+          "pop_still_beyond": 5606,
+          "pop_now_within": 0
+        }
+      ],
+      "top10_after": [
+        {
+          "rank": 1,
+          "place": "Bentonville",
+          "pop_served": 12718,
+          "was_rank": 1,
+          "lat": 36.32832,
+          "lon": -94.25366
+        },
+        {
+          "rank": 2,
+          "place": "Rogers",
+          "pop_served": 11976,
+          "was_rank": 2,
+          "lat": 36.27871,
+          "lon": -94.18955
+        },
+        {
+          "rank": 3,
+          "place": "Springdale",
+          "pop_served": 8243,
+          "was_rank": 3,
+          "lat": 36.14933,
+          "lon": -94.12339
+        },
+        {
+          "rank": 4,
+          "place": "Springdale",
+          "pop_served": 7566,
+          "was_rank": 4,
+          "lat": 36.18589,
+          "lon": -94.10647
+        },
+        {
+          "rank": 5,
+          "place": "Springdale",
+          "pop_served": 6160,
+          "was_rank": 5,
+          "lat": 36.19204,
+          "lon": -94.16927
+        },
+        {
+          "rank": 6,
+          "place": "Rogers",
+          "pop_served": 6720,
+          "was_rank": 6,
+          "lat": 36.29401,
+          "lon": -94.14517
+        },
+        {
+          "rank": 7,
+          "place": "Rogers",
+          "pop_served": 6168,
+          "was_rank": 7,
+          "lat": 36.35201,
+          "lon": -94.14673
+        },
+        {
+          "rank": 8,
+          "place": "Rogers",
+          "pop_served": 5651,
+          "was_rank": 8,
+          "lat": 36.29998,
+          "lon": -94.21701
+        },
+        {
+          "rank": 9,
+          "place": "Fayetteville",
+          "pop_served": 5669,
+          "was_rank": 9,
+          "lat": 36.09682,
+          "lon": -94.22031
+        },
+        {
+          "rank": 10,
+          "place": "Bella Vista",
+          "pop_served": 5606,
+          "was_rank": 10,
+          "lat": 36.46688,
+          "lon": -94.21269
+        }
+      ]
+    }
   },
   "market": {
     "method": "Huff (1963) with OSM drive distance, uncalibrated; food-at-home spending from ACS B19001 x BLS CE 2025 (national means by income, high end; South-region scaling, low end)",
