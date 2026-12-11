@@ -147,7 +147,7 @@ def test_cannibalization_on_page_and_readme():
         card = sj["card"]
         assert "Cannibalization, if an existing chain ran it" in card
         assert "not money a store would take in" in card and "Don't add these across sites" in card
-        assert "likely understates" in card and "beyond the USDA grocery-access cutoff" in card
+        assert "likely understates" in card and "Neither is a bound" in card and "beyond the USDA grocery-access cutoff" in card
         wh = m["cannibalization"]["Walmart Inc."]["warehouse"]
         w0, w1 = round(wh[0] * 100), round(wh[1] * 100)
         assert f"the rest, {f'{w0}–{w1}%' if w0 != w1 else f'{w0}%'}, comes from its membership warehouse clubs" in card
@@ -158,3 +158,5 @@ def test_cannibalization_on_page_and_readme():
     assert lst.count("from own stores if Walmart Inc.") == len(MK["sites"])
     assert "Cannibalization" in README and "no \"new demand\" share" in README and "likely understates" in README
     assert "net new" not in PAGE.lower() and "net new" not in README.lower()
+    assert "cannibalization rate" not in PAGE.lower() and "cannibalization rate" not in README.lower()
+    assert "aren't comparable" in README and "Neither is a bound" in README

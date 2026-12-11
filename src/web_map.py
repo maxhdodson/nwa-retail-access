@@ -187,9 +187,10 @@ def market_card(m: dict, n: int) -> str:
             "Don't add these across sites: the trade areas overlap.</p><details class='muted'><summary>How this "
             "is estimated</summary><p>The model holds each area's spending fixed, so "
             "every dollar a new store captures comes from existing stores; real stores also win trips from outside "
-            "the area and from other channels, which it can't see. Huff splits a new store's draw in proportion to "
-            "existing shopping, so it likely understates how much a chain's new store would draw from its own "
-            f"nearby stores.</p></details><p class='muted'>Context, not additive: {pct_range(m['beyond_share'])} of the "
+            "the area and from other channels, which it can't see, so against a real store's total the own-store "
+            "share is likely too high. Within what it moves between stores, Huff splits the draw in proportion to "
+            "existing shopping, so it likely understates the part a chain's new store takes from its own stores. "
+            f"Neither is a bound.</p></details><p class='muted'>Context, not additive: {pct_range(m['beyond_share'])} of the "
             "spending it captures comes from residents who live beyond the USDA grocery-access cutoff today.</p>"
             "</section>")
 
