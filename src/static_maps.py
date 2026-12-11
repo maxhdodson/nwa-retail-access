@@ -282,9 +282,9 @@ def map_sites(L):
     tot = (f"${sig2(sum(m['spend_lo'] for m in mk.values()) / 1e6):g}–"
            f"{sig2(sum(m['spend_hi'] for m in mk.values()) / 1e6):g}M")
     fig, ax = base(L, "Where would a new grocery store capture the most spending?",
-                   f"{len(sites)} sites picked one at a time from {ss['candidates_evaluated']:,} half-mile grid points by spending captured: "
-                   "residents' food-at-home spending a Huff model\nassigns to a new store competing with today's stores and "
-                   f"the other sites. Together {tot} a year (estimate, not money a store would take in).")
+                   f"{len(sites)} of {ss['candidates_evaluated']:,} half-mile grid points, picked one at a time for the most spending captured, at least 1 mile apart.\n"
+                   "Food-at-home spending a Huff model assigns to each site against today's stores and "
+                   f"the other sites: together {tot} a year (estimate).")
     # the distance ramp at 72% so the yellow sites carry the eye
     bg = bg.copy()
     bg["cls"] = pd.cut(bg["dist_mi"], DIST_BINS, labels=False)
