@@ -276,7 +276,7 @@ def panel_html(*, kpis: str, intro: str, site_items: str, footer: str, legend: s
             '<button type="button" role="radio" aria-checked="false" tabindex="-1" data-lens="access">'
             'Community reach</button></div>') if market_items else ""
     market = (f'<div class="only-market"><label class="bothf"><input type="checkbox" id="bothf"> Show only sites '
-              f'strong on both lenses</label><p class="foot rowkey">Each row: spending in reach a year &middot; share from its own stores if Walmart Inc. ran the site &middot; growth &middot; land nearby. All estimates.</p><ol class="sites mkt">{market_items}</ol><p class="foot">Sites in the same tier can\'t '
+              f'strong on both lenses</label><p class="foot rowkey">Each row: spending captured a year &middot; share from its own stores if Walmart Inc. ran the site &middot; growth &middot; land nearby. All estimates.</p><ol class="sites mkt">{market_items}</ol><p class="foot">Sites in the same tier can\'t '
               'be told apart: their estimate ranges overlap. A site joins a tier while the top of its range '
               'reaches the tier leader\'s midpoint. All figures are directional estimates.</p></div>') if market_items else ""
     return f"""

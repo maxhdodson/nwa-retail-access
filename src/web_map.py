@@ -168,7 +168,7 @@ def market_card(m: dict, n: int) -> str:
     inc_lo = m["agg_inc_3mi"] - m["agg_inc_3mi_moe"]
     inc_hi = m["agg_inc_3mi"] + m["agg_inc_3mi_moe"]
     facts = [("Rank", f"Market M{m['market_rank']} &middot; Access A{m['access_rank']} &middot; {TIERS[m['tier']]}"),
-             ("Residents' food-at-home spending in reach", m["spend_text"]),
+             ("Spending captured", m["spend_text"]),
              ("Households expected to shop here", num_range(*m["exp_hh"])),
              ("Within 3 drive miles", f"{m['hh_3mi']:,} households, {plain_money(inc_lo, inc_hi)} income a year"),
              ("Population growth reached", f"{signed_range(*m['growth_reached'])} residents")]
@@ -187,12 +187,12 @@ def market_card(m: dict, n: int) -> str:
             f"In the {OWN_LEAD} row the two shares don't reach 100%: the rest, {pct_range(wh)}, comes from its "
             "membership warehouse clubs, a different kind of store, counted in neither column. "
             "The model holds each area's spending fixed, so "
-            "every dollar a new store captures comes from existing stores; real stores also win trips from outside "
+            "every dollar of spending captured comes from existing stores; real stores also win trips from outside "
             "the area and from other channels, which it can't see, so against a real store's total the own-store "
             "share is likely too high. Within what it moves between stores, Huff splits the draw in proportion to "
             "existing shopping, so it likely understates the part a chain's new store takes from its own stores. "
             f"Neither is a bound.</p></details><p class='fine'>Context, not additive: {pct_range(m['beyond_share'])} of the "
-            "spending it captures comes from residents who live beyond the USDA grocery-access cutoff today.</p>"
+            "spending captured comes from residents who live beyond the USDA grocery-access cutoff today.</p>"
             "</section>")
 
 
@@ -442,7 +442,7 @@ def market_item(m: dict, pc: dict | None = None) -> str:
     return (f'<li><button type="button" data-rank="{m["access_rank"]}" aria-current="false"'
             f'{" data-both" if m["both"] else ""}><span class="chip">{m["access_rank"]}</span>'
             f'<span class="txt"><b>{html.escape(m["place"])}{both}</b><small>{short_money(m["spend_lo"], m["spend_hi"])} '
-            f'a year in reach &middot; {pct_range(m["cannibalization"][OWN_LEAD]["own"])} own-store &middot; '
+            f'a year spending captured &middot; {pct_range(m["cannibalization"][OWN_LEAD]["own"])} own-store &middot; '
             f'{signed_range(*m["growth_reached"])} residents &middot; {parcel_line(pc, m["access_rank"])}'
             '</small></span><span class="chev" aria-hidden="true"></span></button></li>')
 
@@ -483,7 +483,7 @@ def market_scatter(mk: dict, sites) -> str:
             f'potential for the 10 sites">{"".join(g)}'
             f'<text x="{(l + W - r) / 2:.0f}" y="{H - 6}" text-anchor="middle" class="ax">New residents reached '
             f'(people) &#8594;</text><text transform="translate(10 {(t + H - b) / 2:.0f}) rotate(-90)" '
-            f'text-anchor="middle" class="ax">Spending reached, million $ a year</text></svg>'
+            f'text-anchor="middle" class="ax">Spending captured, million $ a year</text></svg>'
             '<figcaption>Each dot carries its site number. Bars show the estimate range; dashed lines are the '
             'medians.</figcaption></figure>')
 
@@ -506,14 +506,14 @@ def business_lead(s: dict) -> str:
         f"<td>{parcel_line(pc, m['access_rank'])}</td></tr>" for m in ms)
     return f"""
       <p>Ten candidate sites for a new full grocery store in Benton and Washington counties, screened two ways.
-         <b>Market potential</b> estimates the residents' grocery spending each site could capture, how fast its
+         <b>Market potential</b> estimates the <b>spending captured</b> at each site (the part of nearby residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)), how fast its
          area is growing and whose shoppers it would draw; near the leaders, a parcel screen shortlists commercially
          zoned land on busy roads. <b>Community reach</b> counts the people beyond the USDA grocery-access cutoff
          each site would bring within a mile of a store: underserved demand, and the case behind public incentives
          for a new store. {len(a)} sites lead on market potential, and {len(mk['both_lenses'])} are strong on
          both.</p>
       <h3 id="market-potential">Market potential</h3>
-      <table><thead><tr><th>Tier</th><th>Site</th><th>Residents' food-at-home spending in reach a year
+      <table><thead><tr><th>Tier</th><th>Site</th><th>Spending captured a year
         (estimate)</th><th>Population growth reached</th><th>Land nearby</th></tr></thead><tbody>{rows}</tbody></table>
       <p class="src">Estimates: Huff model over OSM drive distance, uncalibrated, at two distance-decay values and two
          spending levels (BLS Consumer Expenditure Survey 2025 by income). Spending is residents' food-at-home
@@ -565,8 +565,9 @@ def market_parts(s: dict, sites) -> dict | None:
             f'since 2020 (Census, to July 2025)</span></div><div><b>{len(both)} of {n}</b><span>sites strong on '
             'both lenses</span></div></div>')
     intro = (f"<p class='lede'>{SUBTITLE}.</p>"
-             "<p>Ten candidate sites, screened the way a retailer's site-selection team would: the grocery spending "
-             "each could capture from nearby residents, how fast its area is growing, whose shoppers it would draw, "
+             "<p>Ten candidate sites, screened the way a retailer's site-selection team would: <b>spending captured</b> "
+             "(the part of nearby residents' food-at-home spending that a Huff store-choice model assigns to a new "
+             "store, a year; an estimate of residents' spending, not money a store would take in), how fast each area is growing, whose shoppers it would draw, "
              "and commercially zoned land on a busy road nearby. Every figure is a directional estimate.</p>"
              + shortlist(mk, s.get("parcels")) + market_scatter(mk, sites) +
              f"<p>The two lenses agree only loosely (rank correlation {mk['spearman_access_vs_market']:.2f} across "
@@ -686,7 +687,7 @@ def how_built(s: dict, osm_date: str, n_tests: int | None) -> str:
                        "low income and the vehicle flag, with survey margins of error."),
         ("Site selection", f"A need-weighted greedy maximal covering model over {ss['candidates_evaluated']:,} "
                            "grid points picks 10 sites; an uncalibrated Huff gravity model checks the top three."),
-        *([("Market lens", "The same sites re-ranked by residents' food-at-home spending within reach (BLS "
+        *([("Market lens", "The same sites re-ranked by spending captured (BLS "
                             "averages by income times ACS households, split across stores by an uncalibrated Huff "
                             "model over drive distance), growth and whose shoppers they would draw. Every figure is "
                             "a directional estimate.")] if mk else []),

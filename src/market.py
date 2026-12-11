@@ -335,6 +335,8 @@ def run(b: gpd.GeoDataFrame, st: gpd.GeoDataFrame, sites: gpd.GeoDataFrame) -> t
         "warehouse_clubs": {p: int(((parent == p) & warehouse).sum()) for p in parents if ((parent == p) & warehouse).any()},
         "cannibalization_note": ("new store as the operator's supermarket-size format (Huff attractiveness 1.0); "
                                  "membership warehouse clubs excluded from own-store transfer; closed model"),
+        "spend_term": "spending captured",
+        "spend_definition": "the part of nearby residents' food-at-home spending that a Huff store-choice model assigns to the new store, a year (estimate; residents' spending, not money a store would take in)",
         "spearman_access_vs_market": round(rho, 2),
         "both_lenses": [int(x) for x in m.loc[m["both"], "access_rank"]],
         "tier_rule": ("in market order, a site joins the current tier while the high end of its spending range "

@@ -155,9 +155,8 @@ def test_cannibalization_on_page_and_readme():
         a, b = round(own[0] * 100), round(own[1] * 100)
         assert (f"{a}–{b}%" if a != b else f"{a}%") in card
     lst = re.search(r'<ol class="sites mkt">.*?</ol>', PAGE, re.S).group(0)
-    assert lst.count("own-store &middot;") == len(MK["sites"]) and lst.count("a year in reach") == len(MK["sites"])
+    assert lst.count("own-store &middot;") == len(MK["sites"]) and lst.count("a year spending captured") == len(MK["sites"])
     assert "share from its own stores if Walmart Inc. ran the site" in PAGE
-    assert "captured" not in lst
     assert "Cannibalization" in README and "no \"new demand\" share" in README and "likely understates" in README
     assert "net new" not in PAGE.lower() and "net new" not in README.lower()
     assert "cannibalization rate" not in PAGE.lower() and "cannibalization rate" not in README.lower()
@@ -188,3 +187,19 @@ def test_every_store_named_as_a_chain_gets_its_parent():
             assert got == names[key], (n, got)
         if not b and key not in names:
             assert got == M.UNBRANDED, (n, got)  # Harter House, Hart's Family Center, etc. stay unbranded
+
+
+RETIRED = r"spending (?:in reach|reached|within reach)|a year in reach|captured spending|could capture|spending it captures|store captures"
+
+
+def test_one_term_for_the_spending_figure():
+    """Master: spend_lo/hi is the Huff-captured share of residents' spending; one term, 'spending captured'."""
+    assert MK["spend_term"] == "spending captured" and "Huff" in MK["spend_definition"]
+    assert "not money a store would take in" in MK["spend_definition"]
+    for name, text in (("docs/index.html", PAGE), ("README.md", README)):
+        assert not re.findall(RETIRED, text, re.I), (name, re.findall(RETIRED, text, re.I)[:5])
+        assert "spending captured" in text.lower(), name
+    # the definition sits next to the first use, on the page and in the README
+    for text in (PAGE, README):
+        i = text.lower().index("spending captured")
+        assert "Huff store-choice model" in text[i:i + 260]
