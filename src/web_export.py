@@ -15,6 +15,8 @@ from pathlib import Path
 
 import geopandas as gpd
 
+from market import store_label
+
 ROOT = Path(__file__).resolve().parents[1]
 GPKG = ROOT / "outputs" / "nwa_retail_access.gpkg"
 OUT = ROOT / "outputs" / "web" / "nwa_3d_export.json"
@@ -51,7 +53,7 @@ def build() -> Path:
                 "geoid": r.GEOID, "name": r.NAMELSAD, "county": r.county,
                 "pop": _num(r.pop), "hh_noveh": _num(r.nocar_hh), "med_hhinc": _num(r.med_inc),
                 "dist_mi": _num(r.dist_mi, 2), "dist_class": dist_class(r.dist_mi),
-                "near_store": r.near_store, "thresh_mi": _num(r.thresh_mi, 1),
+                "near_store": store_label(r.near_store), "thresh_mi": _num(r.thresh_mi, 1),
                 "urban": bool(r.urban), "low_income": bool(r.low_income),
                 "low_access": bool(r.low_access), "la_uncert": bool(r.la_uncert), "lila": bool(r.lila),
                 "veh_flag": bool(r.veh_flag), "veh_uncert": bool(r.veh_uncert), "veh_possible": bool(r.veh_possible),
@@ -74,14 +76,14 @@ def build() -> Path:
             "rank": int(r.rank), "lon": round(r.lon, 6), "lat": round(r.lat, 6), "area": r.place,
             "score": _num(r.score), "pop_served": _num(r.pop_served),
             "nocar_hh_served": _num(r.nocar_hh), "pov_pop_served": _num(r.pov_pop),
-            "nearest_store": r.near_store, "nearest_mi": _num(r.store_mi, 2),
+            "nearest_store": store_label(r.near_store), "nearest_mi": _num(r.store_mi, 2),
             # community reach, secondary: residents now beyond the USDA cutoff this site would bring within it
             "why": (f"Community reach: brings {int(r.pop_served):,} residents who now live beyond the USDA cutoff "
                     f"within it (the nearest store today is {r.store_mi:.1f} mi away)."),
             "served_geoids": served.get(r.rank, []),
         })
 
-    stores = [{"lon": round(r.lon, 6), "lat": round(r.lat, 6), "name": r.name, "type": r.store_type,
+    stores = [{"lon": round(r.lon, 6), "lat": round(r.lat, 6), "name": (store_label(r.name)[2:-6] if store_label(r.name).startswith("a ") else r.name), "type": r.store_type,
                "city": r.city or "", "in_study": bool(r.in_study)} for r in st.itertuples()]
 
     osm_date = manifest.get("osm/overpass_grocery_nwa.json", {}).get("downloaded", "")

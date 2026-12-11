@@ -256,3 +256,10 @@ def test_tier_groups_in_the_market_list():
         assert letter == "ABCD"[int(t) - 1] and int(n) == len(ms)
         assert lst.count(f'<li data-tier="{t}"><button') == len(ms)
     assert '.sites.mkt [data-tier="1"]{--tier-c:' in PAGE
+
+
+def test_no_store_format_names():
+    """House rule: chain stores are named by parent company, never by a store-format name."""
+    exp = (ROOT / "outputs" / "web" / "nwa_3d_export.json").read_text(encoding="utf-8")
+    for text in (PAGE, README, exp):
+        assert "Neighborhood Market" not in text and "Supercenters" not in text

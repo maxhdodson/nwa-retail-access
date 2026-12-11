@@ -77,6 +77,15 @@ SUPER_W = 2.0  # analysis.HUFF_ATTRACT["supercenter"]: the sensitivity format fo
 CHAIN_SUFFIX = re.compile(r"(?: food stores?| grocery stores?| supercenter| neighborhood market)?")
 
 
+def store_label(name) -> str:
+    """A store as shown to readers: the parent company for a chain store, never a store-format name
+    ("a Walmart Inc. store"); independents keep their own name."""
+    if not name or name == "(unnamed)":
+        return ""
+    p = parent_of("", name)
+    return name if p in ("Unbranded in OSM", "") else f"a {p} store"
+
+
 def parent_of(brand: str, name: str = "") -> str:
     """OSM brand tag -> parent; with no brand tag, a name that is exactly a known chain (QA-56: 7 Harps
     stores carry only a name, some spelled "Harp's"), else unbranded."""

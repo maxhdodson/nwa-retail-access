@@ -98,7 +98,7 @@ OpenStreetMap stores ──> clean to full grocery, de-duplicate ─────
 1. **Where people live.** Distances start from *population-weighted* centroids, which the Census Bureau publishes from 2020 block populations. They are not the polygons' geographic centers, which in a large suburban tract can fall in an empty field.
 2. **Urban or rural** (USDA, 2025 method): a tract is urban if its population-weighted centroid falls inside a 2020 Census urban area. Its block groups use the tract's cutoff: 1 mile if urban, 10 miles if rural.
 3. **What counts as a full grocery store.** From OpenStreetMap:
-   - **Included:** every store tagged `shop=supermarket` (Walmart Supercenters and Neighborhood Markets, Harps, ALDI, Whole Foods and others), the Sam's Club warehouse clubs, and Target. Target is the project's own choice: it's a general-merchandise store with a grocery section.
+   - **Included:** every store tagged `shop=supermarket` (Walmart Inc., Harps, ALDI, Whole Foods and others), the Sam's Club warehouse clubs, and Target. Target is the project's own choice: it's a general-merchandise store with a grocery section.
    - **Left out:** specialty shops, other department stores and industrial wholesalers.
    - **Duplicates:** a store mapped twice (a point plus a building outline, a shopping center tagged as a supermarket, or two addresses on one storefront) is merged when the two records sit within 250 feet, or within 700 feet if they share a name. Three duplicates were removed. Their IDs are in `summary.json`.
    - **Search area:** a ~10-mile buffer around the counties, so a store just over the county line still counts as nearest.

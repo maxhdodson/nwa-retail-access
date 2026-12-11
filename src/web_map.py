@@ -16,6 +16,7 @@ import pandas as pd
 from branca.element import Element
 from PIL import Image
 
+import market
 import web_shell
 from site_config import site_url
 
@@ -532,7 +533,7 @@ def market_parts(s: dict, sites) -> dict | None:
     for m in mk["sites"]:  # nearest store and robustness come from the site table
         r = extra.loc[m["rank"]]
         near = r["near_store"]
-        m["near_store"] = "a store with no name in OSM" if not near or near == "(unnamed)" else html.escape(near)
+        m["near_store"] = "a store with no name in OSM" if not near or near == "(unnamed)" else html.escape(market.store_label(near))
         m["store_mi"] = float(r["store_mi"])
         m["runs"] = (int(m["runs_selected"]), s["site_selection"]["robustness"]["n_runs"])
     cg = mk["growth"]["county_estimates_v2025"]["Both counties"]
@@ -578,7 +579,7 @@ def market_parts(s: dict, sites) -> dict | None:
 
 def store_name(name) -> str:
     """OSM stores without a name read as a plain phrase, not "(unnamed)"."""
-    return "nearest store (no name in OSM)" if not name or name == "(unnamed)" else html.escape(name)
+    return "nearest store (no name in OSM)" if not name or name == "(unnamed)" else html.escape(market.store_label(name))
 
 
 REPO = "https://github.com/maxhdodson/nwa-retail-access"
