@@ -211,6 +211,7 @@ export async function mount(container, opts = {}) {
   const setCands = (v, dur = 0.8) => { for (let i = 0; i < 10; i++) tween('cand' + i, v, dur); };
   // the resting state when no tour is running: distance colours, need columns, stores, every site lit
   function exploreState() {
+    applyMetric(restMetric());
     tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('roads', 0.6); tween('arcs', 1); setCands(1);
   }
 
@@ -413,7 +414,8 @@ export async function mount(container, opts = {}) {
     ? ['Drag to rotate and tilt', 'Two fingers to pan and turn; pinch to zoom', 'Tap a tract or a numbered site for its details', '"⋯" has Height, Extrude tracts and Reset view']
     : ['Drag to rotate and tilt', 'Shift + drag or right-drag to pan (the ground follows the pointer)', 'Scroll or pinch to zoom toward the pointer', 'Click a tract or a numbered site for its details',
       'With the map focused: arrows rotate and tilt, W A S D pan, + and − zoom, R resets the view'];
-  if (M.metric2_label) helpItems.push(`Height switches the columns between ${lc(M.metric_label)} and ${lc(M.metric2_label)}`);
+  if (M.metric3_label) helpItems.push(`Columns show ${lc(M.metric3_label)} in Market potential and ${lc(M.metric_label)} in Community reach`);
+  if (M.metric2_label) helpItems.push(`Height switches the columns to ${lc(M.metric2_label)} and back`);
   helpItems.push('Extrude tracts raises whole tracts instead of columns');
 
   // first visit: one compact hint, 4 s, never stacked over another panel
@@ -428,21 +430,26 @@ export async function mount(container, opts = {}) {
   } catch (e) { /* storage blocked: no hint */ } };
 
   // ---------------- 3D options (a pill row; a "⋯" menu on phones)
-  let metric = 1;
+  let metric = 1, nocar = false;
+  const baseMetric = () => (lens === 'market' && M.metric3_label ? 3 : 1);
+  function applyMetric(m) { if (m === metric) return; metric = m; scene.setMetric(m); scene.setStagger(worst.cx, worst.cy); kick(); }
+  const restMetric = () => (nocar ? 2 : baseMetric());
   const mb = $('metric');
   if (!M.metric2_label) mb.hidden = true;
   // the page shows the shared distance ramp; these are the 3D-only rows under it
   // everything the 3D view draws beyond the shared distance ramp (the page shows that ramp; the on-canvas Key adds it)
   // the page may open in the Market lens, but the 3D picture is access measures: say so (Design N10.4)
   const LENSNOTE = 'In 3D, colors and heights show community reach. Market figures are in each site’s tip and card.';
-  const legendHTML = () => (lens === 'market' ? `<div class="n3d-lensrow">${LENSNOTE}</div>` : '') + `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
+  const needNote = () => lens === 'market' && !M.metric3_label;   // only without the market height
+  const legendHTML = () => (needNote() ? `<div class="n3d-lensrow">${LENSNOTE}</div>` : '') + `<div class="muted">Distance colors are shown lighter while columns are up</div>` +
     `<div><i class="n3d-ring"></i>Proposed site, numbered by its access rank${lens === 'market' ? ' (hover for its market rank)' : ''}</div>` +
     (cands[0] && cands[0].radius_mi ? `<div><i class="n3d-reach"></i>Its ${+cands[0].radius_mi}-mile reach</div>` : '') +
     `<div><i class="n3d-arc"></i>Neighborhoods this site would bring within a mile (selected or hovered site)</div>` +
     `<div><i class="n3d-road"></i>Interstates and US and state highways</div>` +
     `<div><i class="n3d-county"></i>County line</div>` +
     `<div><i class="n3d-relief"></i>Terrain relief exaggerated ${+scene.E.toFixed(1)}×</div>` +
-    (metric === 1
+    (metric === 3 ? `<div><i class="n3d-col"></i>Column height: ${M.metric3_label}</div>`
+      : metric === 1
       ? `<div><i class="n3d-col"></i>Column height: ${M.metric_label}</div>` + (tracts.some((t) => t.la_uncert) ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '')
       : `<div><i class="n3d-col"></i>Column height: ${M.metric2_label}. Navy: USDA vehicle flag</div>` + (H.veh_flag_units_uncertain ? '<div><i class="n3d-col n3d-hatch"></i>Hatched: uncertain (survey margin of error)</div>' : '') + '<div><i class="n3d-col n3d-grey"></i>Light grey: no vehicle flag</div>');
   // the on-canvas Key: the distance ramp plus the rows above, in one small panel
@@ -451,15 +458,15 @@ export async function mount(container, opts = {}) {
     `<div><i class="n3d-store"></i>Grocery store</div>` +
     (pipe.length ? '<b>Grocery pipeline, since 2024</b>' + Object.keys(PIPE_KINDS).filter((k) => pipe.some((q) => q.e.classList.contains('s-' + k)))
       .map((k) => `<div><i class="n3d-pp s-${k}"></i>${PIPE_KINDS[k]}</div>`).join('') : '');
-  function syncLensNote() { const n = $('lensnote'); n.hidden = lens !== 'market'; n.title = LENSNOTE; }
+  function syncLensNote() { const n = $('lensnote'); n.hidden = !needNote(); n.title = LENSNOTE; }
   function legendChanged() {
     handle.legendHTML = legendHTML();
     if (!panels.key.hidden) $('keybody').innerHTML = keyHTML();
     container.dispatchEvent(new CustomEvent('legendchange'));
   }
   mb.onclick = () => {
-    metric = metric === 1 ? 2 : 1; scene.setMetric(metric); scene.setStagger(worst.cx, worst.cy);
-    mb.setAttribute('aria-pressed', String(metric === 2));   // a toggle: the label stays, the pressed state (✓ in the phone menu) shows it
+    nocar = !nocar; applyMetric(restMetric());
+    mb.setAttribute('aria-pressed', String(nocar));   // a toggle: the label stays, the pressed state (✓ in the phone menu) shows it
     legendChanged();
     if (S.rise < 0.5) tween('rise', 1);
     kick();
@@ -515,17 +522,17 @@ export async function mount(container, opts = {}) {
       enter() { flyTo(tv(V.hero)); tween('drape', 0); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 1); setCands(0); tween('arcs', 0); }, dur: 9 },
     { title: 'Market potential',
       body: mkt.length ? `The ${mkt.length} sites light up in order of spending captured (estimate). Their ranges overlap, so they form ${tiers} tiers.${tier1.length ? ` Tier A: sites ${list(tier1.map((c) => c.rank))} in ${places(tier1)}, an estimated ${range(Math.min(...tier1.map((c) => c.market.spend_lo)), Math.max(...tier1.map((c) => c.market.spend_hi)))} a year of spending captured.` : ''}` : 'Market estimates appear here once the analysis has run.',
-      enter() { tween('drape', 0.5); tween('sonar', 0); tween('rise', 0); tween('stores', 0); tween('roads', 0.6); tween('arcs', 0); setCands(0); candQueue = mkt.map((c, k) => ({ at: now + 1.0 + k * 1.2, i: cands.indexOf(c) })); flyTo(fitSites(tourInset)); },
+      enter() { if (M.metric3_label) applyMetric(3); tween('drape', 0.5); tween('sonar', 0); tween('rise', M.metric3_label ? 1 : 0); tween('stores', 0); tween('roads', 0.6); tween('arcs', 0); setCands(0); candQueue = mkt.map((c, k) => ({ at: now + 1.0 + k * 1.2, i: cands.indexOf(c) })); flyTo(fitSites(tourInset)); },
       dur: 3 + mkt.length * 1.2 },
     { title: 'Competition: whose shoppers a site would draw',
       body: `Black dots are the ${H.full_grocery_stores ? H.full_grocery_stores + ' ' : ''}full grocery stores in and around the two counties. A new store's spending captured would come mostly from their shoppers.${drawP ? ` At every site, about half (${Math.round(drawLo * 100)}–${Math.round(drawHi * 100)}%) would come from ${drawP} stores${MK.parents && MK.parents[drawP] ? `, which run ${MK.parents[drawP]} of the ${parents}` : ''}.` : ''}`,
       enter() { flyTo(tv(V.dist)); tween('drape', 0.5); tween('sonar', 0); tween('stores', 1); tween('rise', 0); setCands(1); tween('arcs', 0); tween('roads', 0.6); }, dur: 10 },
     { title: 'Community reach: underserved demand',
       body: `Color: straight-line distance to the nearest full grocery store. Columns: ${M.metric_label.replace(/^PLACEHOLDER: /, '').replace(/^\w/, (c) => c.toLowerCase())} (1 mile in towns, 10 in the country)${H.pop_beyond_cutoff ? ', ' + fmt.int(H.pop_beyond_cutoff) + ' in all (' + pct(H.pop_beyond_cutoff_share) + ')' : ''}.${H.lila_units ? ' ' + H.lila_units + ' tracts are low income and low access (' + fmt.int(H.lila_pop) + ' people).' : ''} This is where public incentives could matter most.`,
-      enter() { flyTo(tv(V.need)); tween('drape', 1); tween('sonar', 0.6); tween('rise', 1); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); }, dur: 12 },
+      enter() { applyMetric(1); flyTo(tv(V.need)); tween('drape', 1); tween('sonar', 0.6); tween('rise', 1); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); }, dur: 12 },
     { title: 'The sites',
       body: top.length ? `Each site lights up with arcs to the neighborhoods it would bring within a mile, counting only people no higher-ranked site reaches${H.top10_pop_served ? '; ' + fmt.int(H.top10_pop_served) + ' people in all' : ''}.${both.length ? ` Sites ${list(both.map((c) => c.rank))} rank near the top for both market potential and community reach.` : ''} Tap a numbered site for details.` : 'Proposed sites appear here once the analysis has ranked them.',
-      enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); tourArcs = true; syncArcs(); flyTo(fitSites(tourInset)); },
+      enter() { applyMetric(1); tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); tourArcs = true; syncArcs(); flyTo(fitSites(tourInset)); },
       dur: 3 + cands.length * 1.6 },
     { title: 'Your turn',
       body: `${coarse ? 'Drag to rotate, two fingers to pan, pinch to zoom.' : 'Drag to rotate, Shift + drag to pan, scroll to zoom.'} Tap a tract or a numbered site and its details open in the panel. The ? button lists every control and what the colors, heights and yellow pins mean.`,
@@ -968,6 +975,7 @@ export async function mount(container, opts = {}) {
       lens = l === 'market' ? 'market' : 'access'; lensRanks = ranks || null;
       for (const { e, c } of candEls) pinText(e, c);
       syncLensNote();
+      if (step < 0 || step === steps.length - 1) applyMetric(restMetric());
       legendChanged();
     },
     setPipeline,

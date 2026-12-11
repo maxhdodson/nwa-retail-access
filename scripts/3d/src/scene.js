@@ -484,7 +484,7 @@ export class Scene {
       cm.push(0, 0, 1, 0, 0, 1, c0, s0, 1, 0, 0, 1, c1, s1, 1, 0, 0, 1);
     }
     const cmb = buffer(gl, new Float32Array(cm));
-    const inst = doc.tracts.filter((t) => t.h > 0 || t.h2 > 0).flatMap((t) => [t.cx, t.cy, t.id]);
+    const inst = doc.tracts.filter((t) => t.h > 0 || t.h2 > 0 || t.h3 > 0).flatMap((t) => [t.cx, t.cy, t.id]);
     this.nCol = inst.length / 3;
     this.colVao = vao(gl, [
       { buf: cmb, loc: 0, size: 2, stride: 24, off: 0 }, { buf: cmb, loc: 1, size: 1, stride: 24, off: 8 },
@@ -599,7 +599,7 @@ export class Scene {
   // column style per tract, in the colour texture's alpha: 255 firm, 170 uncertain (hatched), 85 neutral
   styleColumns(which) {
     for (const t of this.doc.tracts) {
-      const a = which === 2 ? (t.veh_uncert ? 170 : t.veh_flag ? 255 : 85) : (t.la_uncert ? 170 : 255);
+      const a = which === 3 ? 255 : which === 2 ? (t.veh_uncert ? 170 : t.veh_flag ? 255 : 85) : (t.la_uncert ? 170 : 255);
       this.colorData[t.id * 4 + 3] = a;
     }
     const gl = this.gl;
@@ -614,10 +614,10 @@ export class Scene {
     this.shadowDirty = true;
   }
 
-  // which height: 1 = the lead's metric, 2 = no-car households far from a store
+  // which height: 1 = the lead's metric, 2 = no-car households far from a store, 3 = residents' food-at-home spending
   setMetric(which) {
     this.metric = which;
-    for (const t of this.doc.tracts) this.tractData[t.id * 4] = (which === 2 ? t.h2 : t.h) || 0;
+    for (const t of this.doc.tracts) this.tractData[t.id * 4] = (which === 3 ? t.h3 : which === 2 ? t.h2 : t.h) || 0;
     this.uploadTract();
     this.styleColumns(which);
   }

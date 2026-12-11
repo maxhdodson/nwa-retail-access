@@ -127,6 +127,7 @@ export function renderTables(host, doc, { onTract, onCand } = {}) {
     ['med_hhinc', 'Median household income', t => fmt.usd(t.med_hhinc)],
     ['metric', doc.meta.metric_label, t => t.metric == null ? '—' : fmt.int(t.metric)],
     ...(doc.meta.metric2_label ? [['m2', doc.meta.metric2_label, t => t.m2 == null ? '—' : fmt.int(t.m2)]] : []),
+    ...(doc.meta.metric3_label ? [['fh', doc.meta.metric3_label, t => t.fh == null ? '—' : `$${(t.fl / 1e6).toFixed(1)}–${(t.fh / 1e6).toFixed(1)} million`]] : []),
     ['low_access', 'Low access', t => t.low_access == null ? '—' : t.low_access ? 'Yes' : 'No'],
   ];
   let sortKey = 'metric', dir = -1;

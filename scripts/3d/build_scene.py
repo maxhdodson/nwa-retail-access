@@ -215,6 +215,12 @@ def load_real(path):
     v["cls"] = v.dist_class.map(lambda c: order.index(c) + 1 if c in order else 0)
     v["metric"] = v[m.get("metric_field", "la_pop")]
     v["metric2"] = v["nocar_far"] if "nocar_far" in v else None
+    # market height (Design N10.4): residents' food-at-home spending a year, the lead's tracts_access export
+    ta = pathlib.Path(path).parents[1] / "tracts_access.csv"
+    if ta.exists():
+        fa = pd.read_csv(ta, dtype={"GEOID": str}, usecols=lambda c: c in ("GEOID", "fah_lo", "fah_hi"))
+        if {"fah_lo", "fah_hi"} <= set(fa.columns):
+            v = v.merge(fa.rename(columns={"GEOID": "geoid"}), on="geoid", how="left")
 
     def pretty(c):
         c = c.replace("under ", "Under ").replace(" mi", "").replace("-", " to ")   # same wording as the 2D legend and print maps
@@ -244,6 +250,7 @@ def load_real(path):
         "placeholder": False,
         "metric_label": m["metric_label"], "metric_def": m["metric_def"],
         "metric2_label": "Households without a car beyond 0.5 mi",
+        **({"metric3_label": "Residents' food-at-home spending a year (estimate)"} if "fah_hi" in v else {}),
         "metric2_def": "Households with no vehicle living more than half a mile from a full grocery store (the USDA vehicle measure's distance).",
         "score_def": m.get("score_def"), "distance_method": m["distance_method"],
         "class_labels": ["No data"] + [pretty(c) for c in order], "breaks": nums,
@@ -420,6 +427,8 @@ for i in range(len(tr)):
 # ------------------------------------------------------------ attributes
 mx = float(np.nanmax(vals.metric.values)) or 1.0
 mx2 = float(np.nanmax(vals.metric2.values)) if "metric2" in vals and vals.metric2.notna().any() else 1.0
+has3 = "fah_hi" in vals and vals.fah_hi.notna().any()
+mx3 = float(np.nanmax((vals.fah_lo + vals.fah_hi).values) / 2) if has3 else 1.0   # height: midpoint of the lead's range
 tracts = []
 for i, r in vals.iterrows():
     cx, cy = to_norm(float(r.cx), float(r.cy))
@@ -436,6 +445,8 @@ for i, r in vals.iterrows():
         **({"drive_mi": round(float(r["dist_drive_mi"]), 2)} if "dist_drive_mi" in r and r["dist_drive_mi"] is not None and r["dist_drive_mi"] == r["dist_drive_mi"] else {}),
         "emax": round(tract_elev[i + 1][0] - emin, 1), "emean": round(tract_elev[i + 1][1] - emin, 1),
         **({"m2": int(r["metric2"]), "h2": round(float(r["metric2"]) / mx2, 4)} if "metric2" in r and r["metric2"] == r["metric2"] and r["metric2"] is not None else {}),
+        **({"fl": int(round(r["fah_lo"])), "fh": int(round(r["fah_hi"])), "h3": round((float(r["fah_lo"]) + float(r["fah_hi"])) / 2 / mx3, 4)}
+           if has3 and r["fah_hi"] == r["fah_hi"] and r["fah_lo"] == r["fah_lo"] else {}),
         **{k: bool(r[k]) for k in ("urban", "low_income", "low_access", "la_uncert", "lila", "veh_flag", "veh_uncert") if k in r and r[k] is not None and r[k] == r[k]},
     })
 
@@ -452,7 +463,7 @@ for c in cands:
 
 doc = {
     "meta": {**meta, "frame": {"lon0": LON0, "lat0": LAT0, "half_side_m": S, "kx": KX, "ky": KY},
-             "emin": emin, "metric_max": mx, "metric2_max": mx2},
+             "emin": emin, "metric_max": mx, "metric2_max": mx2, "metric3_max": mx3 if has3 else None},
     "tracts": tracts, "stores": stores, "candidates": cands, "cities": cities,
 }
 
