@@ -399,7 +399,7 @@ void main(){
 .n3d .pin{pointer-events:auto;touch-action:none;width:24px;height:24px;border-radius:50%;background:var(--n-sun);border:1.5px solid var(--n-navy);box-shadow:0 0 0 1px #fff,0 1px 3px rgba(4,30,66,.22);color:var(--n-navy);font-weight:700;font-size:12px;line-height:21px;font-variant-numeric:tabular-nums;text-align:center;padding:0;cursor:pointer;transition:background-color .2s var(--n-ease),box-shadow .2s var(--n-ease)}\r
 .n3d .pin::before{content:"";position:absolute;inset:-9px;border-radius:50%}\r
 .n3d .pin:hover{box-shadow:0 0 0 1px #fff,0 0 0 4px rgba(4,30,66,.35),0 3px 10px rgba(4,30,66,.28)}   /* no \`scale\`: it would also scale the translate() that places the chip */\r
-.n3d .pin[aria-pressed=true]{background:var(--n-navy);color:#fff;border-width:2px;line-height:20px;box-shadow:0 0 0 2px #fff,0 3px 10px rgba(4,30,66,.3)}   /* selected: navy with a white number and keyline, so it stands out from the yellow chips */\r
+.n3d .pin[aria-pressed=true]{border-width:2px;line-height:20px;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--n-blue),0 3px 10px rgba(4,30,66,.3)}   /* selected: as the 2D pin, yellow with a white then blue ring */\r
 /* grocery pipeline projects: the page's 2D diamonds (white, navy edge; dashed announced; dotted grey land only; navy opened) */\r
 .n3d .pp{pointer-events:auto;touch-action:none;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}\r
 .n3d .pp::before,.n3d-pp{content:"";display:block;width:12px;height:12px;margin:5px;box-sizing:border-box;transform:rotate(45deg);background:#fff;border:2.5px solid var(--n-navy,#041E42);box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}\r
