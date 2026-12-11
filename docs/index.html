@@ -490,6 +490,8 @@
       .legend{font-size:12.5px;color:var(--ink)}
       .legend .extra3d:empty,#mapwrap.is3d .legend .ramp2d,#mapwrap:not(.is3d) .legend .extra3d,
       #mapwrap:not(.is3d) .only3d-ui,#mapwrap.is3d .only2d-ui{display:none}
+      #mapwrap.is3d .help-btn,#mapwrap.is3d .help-pop{display:none}  /* the 3D module has its own ? chip */
+      .rows3d{list-style:none;margin:0 0 4px;padding:0} .rows3d li{line-height:1.7}
       /* controls help: "?" above the zoom stack */
       .help-btn{position:absolute;right:16px;bottom:120px;z-index:645;width:32px;height:32px;padding:0;
                 border-radius:50%;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.9);cursor:pointer;
@@ -658,20 +660,21 @@
       });
 
       // ---- tabs (Overview, Proposed sites, Legend) and the details view
-      var tabs = [].slice.call(scroller.querySelectorAll('[role=tab]')), tab = 'overview';
+      var tabs = [].slice.call(scroller.querySelectorAll('[role=tab]')), tab = 'overview', detailOn = false;
       function showTab(k, focus) {
         tab = k;
         tabs.forEach(function (b) {
           var on = b.dataset.tab === k;
           b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
-          $('#p-' + b.dataset.tab).hidden = !on || !!sel;
+          $('#p-' + b.dataset.tab).hidden = !on || detailOn;
           if (on && focus) b.focus();
         });
-        detail.hidden = !sel;
+        detail.hidden = !detailOn;
+        side.classList.toggle('has-detail', detailOn);
       }
       tabs.forEach(function (b, i) {
         b.addEventListener('click', function () {
-          if (sel) select(null);
+          detailOn = false;  // leave the details view; the selection (pin, row, address) stays
           showTab(b.dataset.tab); if (sheetMq.matches && detent === 'peek') setDetent('half');
         });
         b.addEventListener('keydown', function (e) {
@@ -705,7 +708,7 @@
           side.classList.remove('collapsed'); collapseBtn.setAttribute('aria-expanded', 'true');
           if (sheetMq.matches && detent === 'peek') setDetent('half');
         }
-        side.classList.toggle('has-detail', !!sel);
+        detailOn = !!sel;
         showTab(tab);
         scroller.scrollTop = 0;
       }
@@ -800,6 +803,8 @@
       function layout() {
         var w = wrap.getBoundingClientRect();
         wrap.style.setProperty('--peek', sheetMq.matches ? peekH() + 'px' : '0px');
+        v3.style.setProperty('--n3d-top', (sheetMq.matches ? 56 : 64) + 'px');  // clear of the switch
+        v3.style.setProperty('--n3d-bottom', (sheetMq.matches ? peekH() + 8 : 18) + 'px');  // clear of the sheet
         if (sheetMq.matches) setDetent(detent); else side.style.height = '';
         var z = c.querySelector('.leaflet-control-zoom');
         var b = view === '2d' && z ? w.bottom - z.getBoundingClientRect().top + 8 : 30;
@@ -810,6 +815,11 @@
       // ---- 2D | 3D: the 3D module and its data load only on the first switch; a crossfade once 3D has drawn
       var segBtns = segEl ? [].slice.call(segEl.querySelectorAll('button')) : [], modP = null, busy = false;
       function load3d() { return modP || (modP = import('./3d/app.js')); }
+      function warm3d() {  // on intent only, so plain 2D visits never download the 3D data
+        load3d().catch(function () { modP = null; });
+        ['scene.bin.gz', 'dem512.webp'].forEach(function (f) {
+          var l = document.createElement('link'); l.rel = 'prefetch'; l.href = './3d/data/' + f; document.head.appendChild(l); });
+      }
       function checked(v) {
         if (!segEl) return;
         segEl.dataset.view = v;
@@ -829,7 +839,7 @@
       }
       function here() { var m = map.getCenter(); return {lat: m.lat, lon: m.lng, zoom: map.getZoom()}; }
       function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-      function legend3d() { extra3d.innerHTML = (h3 && h3.legendHTML) || ''; }
+      function legend3d() { var x = (h3 && h3.legendHTML) || ''; extra3d.innerHTML = /^\s*<li/.test(x) ? '<ul class="rows3d">' + x + '</ul>' : x; }
       async function setView(v, o) {
         o = o || {};
         if (v === view || busy) return;
@@ -875,7 +885,7 @@
           });
         });
         ['pointerenter', 'focus'].forEach(function (ev) {
-          segBtns[1].addEventListener(ev, function () { load3d().catch(function () { modP = null; }); }, {once: true});
+          segBtns[1].addEventListener(ev, warm3d, {once: true});
         });
         tourBtn.addEventListener('click', function () {
           if (h3 && h3.startTour) { if (sheetMq.matches) setDetent('peek'); h3.startTour(); }
