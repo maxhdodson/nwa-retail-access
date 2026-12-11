@@ -1405,7 +1405,9 @@
         "with_aadt_20000_within_500ft": 0,
         "size_fits": 0,
         "candidates": 0,
-        "shortlisted": 0
+        "lower_traffic_candidates": 13,
+        "shortlisted": 0,
+        "lower_traffic_shown": 5
       },
       "3": {
         "parcels_commercial_or_agricultural_within_1mi": 98,
@@ -1417,7 +1419,8 @@
         "with_aadt_20000_within_500ft": 39,
         "size_fits": 27,
         "candidates": 15,
-        "shortlisted": 10
+        "shortlisted": 10,
+        "lower_traffic_shown": 0
       },
       "5": {
         "parcels_commercial_or_agricultural_within_1mi": 342,
@@ -1429,19 +1432,22 @@
         "with_aadt_20000_within_500ft": 102,
         "size_fits": 42,
         "candidates": 18,
-        "shortlisted": 10
+        "shortlisted": 10,
+        "lower_traffic_shown": 0
       },
       "6": {
         "parcels_commercial_or_agricultural_within_1mi": 185,
         "commercially_usable": 101,
         "busiest_road_within_1mi": {
-          "aadt": 9348,
-          "road": "Concord St"
+          "aadt": 12943,
+          "road": "US 71"
         },
         "with_aadt_20000_within_500ft": 0,
         "size_fits": 0,
         "candidates": 0,
-        "shortlisted": 0
+        "lower_traffic_candidates": 38,
+        "shortlisted": 0,
+        "lower_traffic_shown": 5
       },
       "9": {
         "parcels_commercial_or_agricultural_within_1mi": 129,
@@ -1453,7 +1459,9 @@
         "with_aadt_20000_within_500ft": 0,
         "size_fits": 0,
         "candidates": 0,
-        "shortlisted": 0
+        "lower_traffic_candidates": 6,
+        "shortlisted": 0,
+        "lower_traffic_shown": 5
       }
     },
     "assessed_to_appraised_median": 0.2,

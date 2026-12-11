@@ -77,6 +77,7 @@ SEARCH_MI, AADT_MIN, AADT_FT = 1.0, 20000, 500.0
 MIN_ACRES, UNDERUSED_RATIO = 2.5, 0.5
 FORMATS = [(20.0, "Supercenter size"), (5.0, "Neighborhood-market size"), (2.5, "Small-format size")]
 TOP_N = 10
+LOWER_N = 5   # lower-traffic options, shown only where nothing passes the traffic screen
 BANNED_FIELD = re.compile(r"own|name|addr", re.I)
 
 
@@ -233,10 +234,10 @@ def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
     # interstates, freeways and expressways (HPMS functional class 1-2) have no driveways: they don't count
     h = h[~h["functionalclass"].isin([1, 2])].copy()
     h["routesign"] = [road_name(a, b) for a, b in zip(h["routesign"], h["ah_route"])]
-    near1 = h[h.intersects(circle)].sort_values("aadt", ascending=False)
+    # the area the traffic screen can reach: the search circle plus the 500 ft road buffer
+    near1 = h[h.intersects(circle.buffer(AADT_FT))].sort_values("aadt", ascending=False)
     stats["busiest_road_within_1mi"] = ({"aadt": int(near1["aadt"].iloc[0]), "road": near1["routesign"].iloc[0]}
                                         if len(near1) else None)
-    h = h[h["aadt"] >= AADT_MIN]
     q["aadt"], q["route"] = 0, ""
     if len(h):
         near = gpd.sjoin(q[["geometry"]], h.assign(geometry=h.buffer(AADT_FT))[["aadt", "routesign", "geometry"]],
@@ -244,9 +245,24 @@ def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
         top = near.sort_values("aadt").groupby(level=0).last()
         q.loc[top.index, "aadt"] = top["aadt"].astype(int)
         q.loc[top.index, "route"] = top["routesign"]
+    usable = q
     q = q[q["aadt"] >= AADT_MIN].copy()
     stats["with_aadt_20000_within_500ft"] = int(len(q))
+    c = _candidates(q, rank)
+    stats["size_fits"] = int(c["n_parcels"].sum()) if len(c) else 0
+    stats["candidates"] = int(len(c))
+    if len(c):
+        return c, stats
+    # nothing passes: the lower-traffic options pass every screen but traffic, kept as a separate list
+    low = _candidates(usable, rank)
+    low = low[low["aadt"] < AADT_MIN]
+    stats["lower_traffic_candidates"] = int(len(low))
+    return low.head(LOWER_N).assign(lower=True), stats
 
+
+def _candidates(q: gpd.GeoDataFrame, rank: int) -> gpd.GeoDataFrame:
+    """Size screen and one row per single parcel or group of adjacent parcels, in the rank order."""
+    q = q.copy()
     # size: alone, or adjacent qualifying parcels combined (adjacency only, never ownership)
     q["group"], q["group_n"], q["group_acres"] = -1, 1, q["acres"]
     small = q[q["acres"] < MIN_ACRES]
@@ -265,7 +281,6 @@ def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
                 q.loc[comp, "group_n"] = len(comp)
                 q.loc[comp, "group_acres"] = tot
     q = q[q["group_acres"] >= MIN_ACRES].copy()
-    stats["size_fits"] = int(len(q))
 
     # one candidate per single parcel or per group of adjacent parcels
     q["cand"] = np.where(q["group"] >= 0, "g" + q["group"].astype(str), "p" + q.index.astype(str))
@@ -285,12 +300,13 @@ def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
         rows.append({"parcel_ids": " + ".join(sorted(g["parcelid"])), "n_parcels": len(g), "county": g["county"].iloc[0],
                      "acres": acres, "format": next(lbl for lo, lbl in FORMATS if acres >= lo),
                      "zoning": g.loc[g["acres"].idxmax(), "zoning"], "basis": g.loc[g["acres"].idxmax(), "basis"],
+                     "pclass": "/".join(sorted(set(g["parceltype"]))),
                      "aadt": int(g["aadt"].max()), "route": g.loc[g["aadt"].idxmax(), "route"], "status": status,
                      "land_per_acre": land / acres if pd.notna(land) else np.nan,
                      "appraisal_year": int(pd.to_datetime(g["camadate"].max(), unit="ms").year), "geometry": geom})
     if not rows:
-        stats["candidates"] = 0
-        return gpd.GeoDataFrame(columns=["site", "parcel_ids", "geometry"], geometry="geometry", crs=PROJ), stats
+        return gpd.GeoDataFrame(columns=["site", "parcel_ids", "n_parcels", "aadt", "geometry"], geometry="geometry",
+                                crs=PROJ)
     c = gpd.GeoDataFrame(rows, geometry="geometry", crs=PROJ)
     c["site"] = rank
     c["status_rank"] = c["status"].map({"Vacant land": 0, "Underused": 1, "Improved": 2})
@@ -299,8 +315,8 @@ def screen_site(rank: int, lat: float, lon: float) -> tuple[pd.DataFrame, dict]:
     c = c.sort_values(["aadt", "status_rank", "land_per_acre"], ascending=[False, True, True], na_position="last")
     pts = c.geometry.representative_point().to_crs(WGS84)
     c["lat"], c["lon"] = pts.y.round(5), pts.x.round(5)
-    stats["candidates"] = int(len(c))
-    return c, stats
+    c["lower"] = False
+    return c
 
 
 def sig2(v: float):
@@ -314,13 +330,14 @@ def run(sites: pd.DataFrame) -> dict:
     for s in sites.itertuples():
         q, st = screen_site(int(s.rank), s.lat, s.lon)
         frames.append(q.head(TOP_N))
-        stats[int(s.rank)] = {**st, "shortlisted": int(min(TOP_N, len(q)))}
+        stats[int(s.rank)] = {**st, "shortlisted": 0 if len(q) and q["lower"].iloc[0] else int(min(TOP_N, len(q))),
+                              "lower_traffic_shown": int(len(q)) if len(q) and q["lower"].iloc[0] else 0}
     allq = pd.concat(frames, ignore_index=True)
     allq["pick"] = allq.groupby("site").cumcount() + 1
     out = pd.DataFrame({
-        "site": allq["site"], "pick": allq["pick"], "parcel_ids": allq["parcel_ids"], "county": allq["county"],
+        "site": allq["site"], "list": np.where(allq["lower"], "lower_traffic", "passes"), "pick": allq["pick"], "parcel_ids": allq["parcel_ids"], "county": allq["county"],
         "parcels": allq["n_parcels"].astype(int), "acres": allq["acres"].round(2), "format_fit": allq["format"],
-        "zoning_or_class": allq["zoning"], "basis": allq["basis"], "aadt": allq["aadt"].astype(int),
+        "zoning_or_class": allq["zoning"], "basis": allq["basis"], "property_class": allq["pclass"], "aadt": allq["aadt"].astype(int),
         "aadt_route": allq["route"], "aadt_year": HPMS_YEAR, "status": allq["status"],
         "appraised_land_per_acre": allq["land_per_acre"].map(sig2).astype("Int64"),
         "appraisal_year": allq["appraisal_year"].astype(int),

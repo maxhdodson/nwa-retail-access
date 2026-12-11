@@ -16,7 +16,8 @@ CSV = ROOT / "outputs" / "candidate_parcels.csv"
 PAGE = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 pytestmark = pytest.mark.skipif(PC is None or not CSV.exists(), reason="parcel shortlist not built")
-COLS = ["site", "pick", "parcel_ids", "county", "parcels", "acres", "format_fit", "zoning_or_class", "basis", "aadt",
+COLS = ["site", "list", "pick", "parcel_ids", "county", "parcels", "acres", "format_fit", "zoning_or_class", "basis",
+        "property_class", "aadt",
         "aadt_route", "aadt_year", "status", "appraised_land_per_acre", "appraisal_year", "lat", "lon"]
 
 
@@ -42,9 +43,18 @@ def test_raw_parcels_never_committed():
 
 
 def test_shortlist_passes_every_screen():
-    df = pd.read_csv(CSV)
+    allrows = pd.read_csv(CSV)
     sc = PC["screens"]
-    assert (df["acres"] >= sc["min_acres"]).all()
+    assert (allrows["acres"] >= sc["min_acres"]).all()
+    assert allrows["basis"].isin(["zoning", "property class"]).all()
+    # lower-traffic options: only where nothing passes, at most 5, all below the traffic benchmark
+    low = allrows[allrows["list"] == "lower_traffic"]
+    assert (low["aadt"] < sc["aadt_min"]).all()
+    for site, g in low.groupby("site"):
+        assert PC["by_site"][str(site)]["candidates"] == 0 and len(g) <= 5
+        assert list(g["pick"]) == list(range(1, len(g) + 1))
+        assert not (allrows[allrows["site"] == site]["list"] == "passes").any()
+    df = allrows[allrows["list"] == "passes"]
     assert (df["aadt"] >= sc["aadt_min"]).all()
     assert df["basis"].isin(["zoning", "property class"]).all()
     assert (df.loc[df["basis"] == "property class", "zoning_or_class"].str.contains("property class, not zoning")).all()
@@ -72,6 +82,14 @@ def test_page_cards_carry_the_label_and_pins():
         card = js[rank]["card"]
         assert "Candidate parcels" in card and "Screen, not a deal" in card
         rows = df[df["site"] == rank]
+        low = rows["list"].eq("lower_traffic").all() if len(rows) else False
+        if low:
+            assert "No parcel passes the traffic screen" in card and "Lower-traffic options" in card
+            assert "Below the 20,000 vehicles/day benchmark" in card and "Ordered by traffic" not in card
+        else:
+            assert "Lower-traffic options" not in card
+        if rows["property_class"].fillna("").str.contains("A").any() if len(rows) else False:
+            assert "farm use value" in card
         if len(rows):
             assert "Assessor&#x27;s appraised land value" in card or "Assessor's appraised land value" in card
             assert "Not a sale price or asking price" in card

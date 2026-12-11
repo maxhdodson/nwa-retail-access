@@ -190,6 +190,9 @@ CSS = """
                          min-width:26px;height:20px;padding:0 4px;border-radius:4px;background:#fff;color:var(--navy);
                          border:2px solid var(--navy);font:700 11px/1 var(--text)}
       .parcel-pin{box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+      /* lower-traffic options: dashed, so they never read as part of the passing list */
+      .plist.low .pchip,.parcel-icon.low .parcel-pin{border-style:dashed;color:var(--gray2);border-color:var(--gray2)}
+      .pcl h5 .est{white-space:normal;line-height:1.3;font-weight:500}
       .parcel-icon.hov .parcel-pin{transform:scale(1.2);background:var(--navy);color:#fff}
       /* zoomed out, the labels would pile up: small squares until zoom 15 (the tooltip still names each) */
       #mapwrap.pz-lo .parcel-pin{min-width:12px;width:12px;height:12px;padding:0;font-size:0;border-radius:3px}
@@ -339,7 +342,7 @@ JS = r"""
         s.parcels.forEach(function (q) {
           ppins[q.p] = L.marker([q.lat, q.lon], {
               icon: L.divIcon({html: '<div class="parcel-pin">P' + q.p + '</div>', iconSize: [30, 20], iconAnchor: [15, 10],
-                               className: 'parcel-icon'}), zIndexOffset: -100, keyboard: false})
+                               className: 'parcel-icon' + (q.low ? ' low' : '')}), zIndexOffset: -100, keyboard: false})
             .bindTooltip(q.t)
             .on('click', function (e) { L.DomEvent.stopPropagation(e); var b = prow(q.p); if (b) { b.focus(); b.scrollIntoView({block: 'nearest'}); } })
             .on('mouseover', function () { var b = prow(q.p); if (b) b.classList.add('hov'); })

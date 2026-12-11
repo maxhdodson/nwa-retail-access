@@ -199,12 +199,29 @@ PARCEL_SOURCES = ("<p class='src'>Sources: Arkansas GIS Office statewide parcels
                   "are never downloaded.</p>")
 
 
+def is_ag(r) -> bool:
+    """Farmland (property class A*) is appraised at its agricultural use value, far below market."""
+    return any(c.startswith("A") for c in str(r["property_class"]).split("/"))
+
+
+def parcel_value(r) -> str:
+    v = r["appraised_land_per_acre"]
+    if pd.isna(v):
+        return "not recorded"
+    return f"${int(v):,} an acre" + (" (farm use value, far below market)" if is_ag(r) else "")
+
+
 def parcel_label(r) -> str:
     """One line for a pin tooltip and a screen reader."""
-    v = r["appraised_land_per_acre"]
-    val = f"appraised land ${int(v):,} an acre" if pd.notna(v) else "appraised land value not recorded"
+    lower = " (below the 20,000 vehicles a day benchmark)" if r["list"] == "lower_traffic" else ""
+    val = "appraised land value " + parcel_value(r)
     return (f"Parcel P{int(r['pick'])}: {r['acres']:.1f} acres, {PARCEL_STATUS[r['status']].lower()}, "
-            f"{r['aadt_route']} about {int(sig2(r['aadt'])):,} vehicles a day, {val}")
+            f"{road_txt(r)}{lower}, {val}")
+
+
+def road_txt(r) -> str:
+    return (f"{r['aadt_route']}, about {int(sig2(r['aadt'])):,} vehicles a day" if r["aadt"] > 0
+            else "no counted road within 500 ft")
 
 
 def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> str:
@@ -214,17 +231,25 @@ def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> st
             f"{screens['min_acres']:g} acres alone or with adjacent parcels, and within {screens['aadt_within_ft']:.0f} "
             f"ft of a road carrying {screens['aadt_min']:,}+ vehicles a day. Highways without driveways don't count.</p>")
     hy = screens["hpms_year"]
-    if rows.empty:
+    lower = not rows.empty and (rows["list"] == "lower_traffic").all()
+    if rows.empty or lower:
         b = stats.get("busiest_road_within_1mi")
-        why = (f"The busiest road within 1 mile, {b['road']}, carries about {int(sig2(b['aadt'])):,} vehicles a day "
+        why = (f"The busiest road within reach, {b['road']}, carries about {int(sig2(b['aadt'])):,} vehicles a day "
                f"(ARDOT {hy})." if b else "")
-        return (head + f"<p><b>No parcel passes the traffic screen.</b> {why} Of "
-                f"{stats['commercially_usable']} commercially usable parcels within 1 mile, none sits on a road "
-                f"that busy.</p>" + PARCEL_SOURCES.format(hy=hy) + "</section>")
+        head += (f"<p><b>No parcel passes the traffic screen.</b> {why} Of "
+                 f"{stats['commercially_usable']} commercially usable parcels within 1 mile, none sits on a road "
+                 f"that busy.</p>")
+        if rows.empty:
+            return head + PARCEL_SOURCES.format(hy=hy) + "</section>"
+        n = stats.get("lower_traffic_candidates", len(rows))
+        head += ('<h5>Lower-traffic options <span class="est">Below the 20,000 vehicles/day benchmark: busiest '
+                 f"road within reach &asymp; {int(sig2(b['aadt'])):,}</span></h5>"
+                 "<p class='muted'>These pass every other screen. A smaller-format grocer may accept less traffic, "
+                 "but fewer passing drivers means the store leans harder on the households nearby. A separate list, "
+                 f"not ranked against parcels that pass.{more_txt(n - len(rows), False)}</p>")
     items = []
     for _, r in rows.iterrows():
-        v = r["appraised_land_per_acre"]
-        val = f"${int(v):,} an acre" if pd.notna(v) else "not recorded"
+        val = parcel_value(r)
         ids = r["parcel_ids"].split(" + ")
         size = (f"{r['acres']:.1f} acres" if len(ids) == 1 else
                 f"{r['acres']:.1f} acres, {len(ids)} adjacent parcels")
@@ -232,16 +257,26 @@ def parcel_card(rank: int, rows: pd.DataFrame, stats: dict, screens: dict) -> st
         items.append(
             f'<li><button type="button" data-p="{int(r["pick"])}" aria-label="{html.escape(parcel_label(r))}">'
             f'<span class="pchip">P{int(r["pick"])}</span><span class="txt"><b>{size} &middot; '
-            f'{r["format_fit"]}</b><small>{PARCEL_STATUS[r["status"]]} &middot; {html.escape(r["aadt_route"])}, '
-            f'about {int(sig2(r["aadt"])):,} vehicles a day</small><small>Appraised land value {val} &middot; '
+            f'{r["format_fit"]}</b><small>{PARCEL_STATUS[r["status"]]} &middot; {html.escape(road_txt(r))}'
+            f'</small><small>Appraised land value {val} &middot; '
             f'{html.escape(r["zoning_or_class"])}</small><small class="pid">{idtxt}</small></span></button></li>')
     n_more = stats["candidates"] - len(rows)
-    more = f" {n_more} more pass the screens and are in the data file." if n_more > 0 else ""
+    more = more_txt(n_more, True)
     year = int(rows["appraisal_year"].max())
-    return (head + f"<p class='muted'>Ordered by traffic, then vacant or underused land first, then lower appraised "
-            f"land value. Size fit is by acreage only (estimate).{more}</p>"
-            f'<ol class="plist">{"".join(items)}</ol>'
+    order = ("" if lower else "<p class='muted'>Ordered by traffic, then vacant or underused land first, then lower "
+             f"appraised land value. Size fit is by acreage only (estimate).{more}</p>")
+    return (head + order +
+            f'<ol class="plist{" low" if lower else ""}">{"".join(items)}</ol>'
             f"<p class='muted'>{PARCEL_VALUE_NOTE.format(year=year)}</p>" + PARCEL_SOURCES.format(hy=hy) + "</section>")
+
+
+def more_txt(n: int, passing: bool) -> str:
+    if n <= 0:
+        return ""
+    one = n == 1
+    if passing:
+        return f" {n} more {'passes' if one else 'pass'} the screens and {'is' if one else 'are'} in the data file."
+    return f" {n} more {'is' if one else 'are'} in the data file."
 
 
 def parcel_parts(s: dict) -> dict:
@@ -254,7 +289,8 @@ def parcel_parts(s: dict) -> dict:
     out = {}
     for rank in pc["sites_searched"]:
         rows = df[df["site"] == rank].sort_values("pick")
-        pins = [{"p": int(r["pick"]), "lat": r["lat"], "lon": r["lon"], "t": html.escape(parcel_label(r))}
+        pins = [{"p": int(r["pick"]), "lat": r["lat"], "lon": r["lon"], "t": html.escape(parcel_label(r)),
+                 **({"low": 1} if r["list"] == "lower_traffic" else {})}
                 for _, r in rows.iterrows()]
         out[rank] = (parcel_card(rank, rows, pc["by_site"][str(rank)], pc["screens"]), pins)
     return out
@@ -337,7 +373,8 @@ def market_parts(s: dict, sites) -> dict | None:
         if ms:
             span = plain_money(min(m["spend_lo"] for m in ms), max(m["spend_hi"] for m in ms))
             items += (f'<li class="tier" role="presentation"><b>{TIERS[tier]}</b> &middot; {len(ms)} site'
-                      f'{"s" if len(ms) > 1 else ""}<small>{span} a year</small></li>' + "".join(map(market_item, ms)))
+                      # one site: its own row already shows the same range (Design N6.6)
+                      f'{"s" + f"<small>{span} a year</small>" if len(ms) > 1 else ""}</li>' + "".join(map(market_item, ms)))
     by_rank = {m["access_rank"]: m for m in mk["sites"]}
     return {"kpis": kpis, "intro": intro, "items": items, "by_rank": by_rank, "n": n}
 
