@@ -432,6 +432,8 @@ for c in cands:
     c["x"], c["y"] = [round(float(v), 4) for v in to_norm(c["lon"], c["lat"])]
     gi = {t["geoid"]: t["id"] for t in tracts}
     c["served"] = [gi[g] for g in c.get("served_geoids", []) if g in gi]
+    hit = tr.geometry.contains(Point(c["lon"], c["lat"]))           # the tract the site stands in: its ring sits on that tract's column top
+    c["tract"] = int(hit.values.argmax()) + 1 if hit.any() else 0
 
 doc = {
     "meta": {**meta, "frame": {"lon0": LON0, "lat0": LAT0, "half_side_m": S, "kx": KX, "ky": KY},

@@ -24,6 +24,14 @@ float topZ(float id, vec2 p){
   return mix(groundZ(p) + 0.0004, t.y*uZm + t.x*uHmax, r);
 }
 `;
+// the visible surface at p: a raised tract's top, else the ground (needs uId)
+const SURF = `
+uniform sampler2D uId; uniform float uPrism;   // 1 while whole-tract prisms are up (the extrude option); columns leave the ground visible
+float surfZ(vec2 p){
+  float id = floor(texture(uId, uvOf(p)).r*255. + .5);
+  return uPrism > .5 && id > .5 && tractRow(id).x > 0. ? topZ(id, p) : groundZ(p);
+}
+`;
 
 const SHADOW = `
 uniform highp sampler2DShadow uShadow; uniform mat4 uSunVP; uniform float uShadowTexel;
@@ -239,19 +247,25 @@ void main(){
 }`;
 
 // --- screen-space wide lines (instanced quads) ---
-const LINE_VS = COMMON + `
+const LINE_VS = COMMON + SURF + `
 in vec2 aCorner; in vec3 aA; in vec3 aB; in float aId; in vec2 aT;
 uniform mat4 uVP; uniform vec2 uRes; uniform float uWidth, uMode, uLift, uHover, uSel;
 out float vT; out float vAlong; flat out float vId; out float vEdge;
-vec3 place(vec3 p){
+vec3 place(vec3 p, float t){
   if (uMode < .5) return vec3(p.xy, groundZ(p.xy) + uLift);
   if (uMode < 1.5) return vec3(p.xy, topZ(aId, p.xy) + uLift);
+  if (uMode > 2.5) {   // arc: straight in plan from site S to tract E; a low bump (12% of its length) over the visible surface
+    vec2 dir = (aB.xy - aA.xy) / max(aT.y - aT.x, 1e-5);
+    vec2 S = aA.xy - dir*aT.x, E = S + dir;
+    float base = max(mix(surfZ(S), surfZ(E), t), surfZ(p.xy));
+    return vec3(p.xy, base + 4.*.12*length(dir)*t*(1. - t) + .0015);
+  }
   return p;
 }
 void main(){
   vId = aId;
   if (uMode > .5 && uMode < 1.5) { vec4 t = tractRow(aId); if (t.x <= 0. || riseOf(t) < .001) { gl_Position = vec4(2.,2.,2.,1.); return; } }
-  vec4 ca = uVP * vec4(place(aA), 1.), cb = uVP * vec4(place(aB), 1.);
+  vec4 ca = uVP * vec4(place(aA, aT.x), 1.), cb = uVP * vec4(place(aB, aT.y), 1.);
   vec2 sa = ca.xy/ca.w*uRes, sb = cb.xy/cb.w*uRes;
   vec2 d = sb - sa; float L = length(d);
   d = L > 1e-5 ? d/L : vec2(1., 0.);
@@ -271,15 +285,12 @@ void main(){
   float a = uColor.a;
   vec3 c = uColor.rgb;
   if (abs(vId - uHover) < .5 || abs(vId - uSel) < .5) { c = uHiColor; a = 1.; }
-  if (uFlow > 0.) {               // arcs: fade in along the path, flowing dashes
+  if (uFlow > 0.) {               // arcs: draw in from the site, fade toward the tract end (direction reads without motion)
     int ci = int(vId + .5);
     float on = 0.;
     for (int i = 0; i < 10; i++) if (i == ci) on = uCandOn[i];
-    float head = on*1.25;
-    if (vT > head) discard;
-    float dash = smoothstep(.0, .5, fract(vT*7. - uTime*1.4));
-    float tail = smoothstep(head - 1., head, vT);
-    a *= (.35 + .65*dash) * (.4 + .6*tail) * on * (1. - abs(vEdge)*.6);
+    if (vT > on*1.02 || on < .01) discard;
+    a *= mix(1., .3, vT) * min(on*1.5, 1.) * (1. - smoothstep(.5, 1., abs(vEdge)));
   }
   o = vec4(c*a, a);              // premultiplied
 }`;
@@ -294,43 +305,48 @@ void main(){ vec2 q = gl_PointCoord*2. - 1.; float r = length(q);
   vec3 c = r < .58 ? vec3(.114,.114,.122) : vec3(1.);
   o = vec4(c*a*uAlpha, a*uAlpha); if (a*uAlpha < .01) discard; }`;
 
-// --- beacons: light pillars + ground flare (additive) ---
-const GLOW_VS = COMMON + `
+// --- arc end dots: a small navy dot where each arc meets its tract ---
+const ADOT_VS = COMMON + SURF + `in vec3 aPos; uniform mat4 uVP; uniform float uSize; uniform float uCandOn[10]; out float vOn;
+void main(){ int ci = int(aPos.z + .5); float on = 0.; for (int i = 0; i < 10; i++) if (i == ci) on = uCandOn[i];
+  vOn = smoothstep(.85, 1., on);
+  gl_Position = uVP * vec4(aPos.xy, surfZ(aPos.xy) + .0015, 1.); gl_Position.z -= .001*gl_Position.w; gl_PointSize = vOn > 0. ? uSize : 0.; }`;
+const ADOT_FS = `in float vOn; out vec4 o; uniform float uAlpha;
+void main(){ vec2 q = gl_PointCoord*2. - 1.; float r = length(q);
+  float a = (1. - smoothstep(.75, 1., r)) * vOn * uAlpha;   // hollow: white centre, navy ring (store dots are solid)
+  vec3 c = r < .38 ? vec3(1.) : r < .72 ? vec3(.016,.118,.259) : vec3(1.);
+  if (a < .01) discard; o = vec4(c*a, a); }`;
+
+// --- site rings: a flat Sun-yellow disc with a navy edge on the surface at each site (constant screen size) ---
+const GLOW_VS = COMMON + SURF + `
 in vec2 aCorner; in vec3 aBase; in float aIdx;
-uniform mat4 uVP; uniform vec3 uEye; uniform float uKind, uH, uW; uniform float uCandOn[10];
-out vec2 vQ; out float vOn; flat out float vIdx;
+uniform mat4 uVP; uniform vec3 uEye; uniform float uRingK, uSelIdx, uHovIdx, uGrow; uniform float uCandOn[10];
+out vec2 vQ; out float vOn; flat out float vIdx; flat out float vS;
 void main(){
   int ci = int(aIdx + .5); float on = 0.;
   for (int i = 0; i < 10; i++) if (i == ci) on = uCandOn[i];
-  vOn = on; vIdx = aIdx; vQ = aCorner;
-  vec3 b = vec3(aBase.xy, groundZ(aBase.xy));
-  vec3 p;
-  if (uKind < .5) {   // cylindrical billboard pillar
-    vec3 v = uEye - b; vec3 r = normalize(vec3(-v.y, v.x, 0.) + 1e-6);
-    p = b + r*aCorner.x*uW + vec3(0., 0., (aCorner.y*.5 + .5)*uH*on);
-  } else {            // spherical flare facing the camera
-    vec3 v = normalize(uEye - b); vec3 r = normalize(cross(vec3(0,0,1), v)); vec3 u = cross(v, r);
-    p = b + (r*aCorner.x + u*aCorner.y)*uW*(.6 + .4*on);
-  }
-  gl_Position = uVP * vec4(p, 1.);
+  vOn = on; vIdx = aIdx;
+  float z = surfZ(aBase.xy);
+  float px = uRingK * distance(uEye, vec3(aBase.xy, z));                 // world units per CSS pixel here
+  float sc = abs(aIdx - uSelIdx) < .5 ? 1. + .3*uGrow : abs(aIdx - uHovIdx) < .5 ? 1.12 : 1.;
+  vS = sc; vQ = aCorner * 11. * sc;                                       // in CSS px from the site
+  gl_Position = uVP * vec4(aBase.xy + vQ*px, z + .0008, 1.);
+  gl_Position.z -= .0015*gl_Position.w;                                   // stay on top of the slope it sits on
 }`;
 const GLOW_FS = `
-in vec2 vQ; in float vOn; flat in float vIdx; out vec4 o; uniform float uKind, uTime, uPick;
+in vec2 vQ; in float vOn; flat in float vIdx; flat in float vS; out vec4 o;
 void main(){
+  float r = length(vQ) / vS, aa = max(fwidth(r), .5);
 #ifdef PICK
-  if (vOn < .05) discard; o = vec4((200. + vIdx)/255., 0., 0., 1.); return;
+  if (vOn < .05 || r > 10.) discard; o = vec4((200. + vIdx)/255., 0., 0., 1.); return;
 #endif
   vec3 navy = vec3(.016,.118,.259), sun = vec3(1.,.761,.125);
-  if (uKind < .5) {   // stem
-    float y = vQ.y*.5 + .5, x = abs(vQ.x);
-    float core = (1. - smoothstep(.04, .09, x)) * .9;   // grey hairline: a pointer, not a data column
-    o = vec4(vec3(.431,.431,.451) * core * vOn, core * vOn);
-  } else {           // base disk
-    float r = length(vQ);
-    float disk = 1. - smoothstep(.26, .32, r);
-    float halo = exp(-r*r*5.) * .5 * (1. - disk);
-    o = vec4((navy*disk + sun*halo) * vOn, (disk + halo) * vOn);
-  }
+  float fill = 1. - smoothstep(5.6 - aa, 5.6 + aa, r);                   // Sun-yellow disc
+  float edge = 1. - smoothstep(7.8 - aa, 7.8 + aa, r);                   // navy edge
+  float key = 1. - smoothstep(9.2 - aa, 9.2 + aa, r);                    // white keyline: reads on any drape colour
+  vec3 c = mix(mix(vec3(1.), navy, edge), sun, fill);
+  float a = key * min(vOn*1.4, 1.);
+  if (a < .01) discard;
+  o = vec4(c*a, a);
 }`;
 
 // --- id map (tract id + water flag), rendered once at load ---
@@ -393,7 +409,7 @@ export class Scene {
       floor: P(FLOOR_VS, FLOOR_FS, '', POS), line: P(LINE_VS, LINE_FS, '', LN),
       bg: P(QUAD_VS, BG_FS), down: P(QUAD_VS, DOWN_FS), up: P(QUAD_VS, UP_FS), comp: P(QUAD_VS, COMP_FS),
       column: P(COLUMN_VS, PRISM_FS, '', CO), columnDepth: P(COLUMN_VS, PRISM_FS, '#define DEPTH', CO),
-      point: P(POINT_VS, POINT_FS, '', POS), glow: P(GLOW_VS, GLOW_FS, '', GL),
+      point: P(POINT_VS, POINT_FS, '', POS), adot: P(ADOT_VS, ADOT_FS, '', POS), glow: P(GLOW_VS, GLOW_FS, '', GL),
       terrainPick: P(TERRAIN_VS, TERRAIN_FS, '#define PICK', POS), columnPick: P(COLUMN_VS, PRISM_FS, '#define PICK', CO),
       glowPick: P(GLOW_VS, GLOW_FS, '#define PICK', GL),
       prism: P(PRISM_VS, PRISM_FS, '', PR), prismPick: P(PRISM_VS, PRISM_FS, '#define PICK', PR), prismDepth: P(PRISM_VS, PRISM_FS, '#define DEPTH', PR),
@@ -406,7 +422,7 @@ export class Scene {
     this.emptyVao = gl.createVertexArray();
     this.state = {
       light: 1, sunAz: 315, sunAlt: 32, drape: 0, sonar: 0, rise: 0, exag: 1, roads: 1, stores: 0, arcs: 0,
-      cand: new Float32Array(10), focus: 0, extrude: 0, hover: -1, sel: -1, fade: 1, bloom: 0,
+      cand: new Float32Array(10), arcOn: new Float32Array(10), ringSel: -1, ringHover: -1, ringGrow: 0, focus: 0, extrude: 0, hover: -1, sel: -1, fade: 1, bloom: 0,
     };
     this.colRad = 0.0105;
     this.E = 4.0;                                 // vertical exaggeration
@@ -645,6 +661,13 @@ export class Scene {
   }
   zm() { return this.E * this.state.exag / 43500; }
   groundZ(x, y) { return this.heightAt(x, y) * this.zm(); }
+  // CPU twin of the shaders' surfZ for one tract id: prism top while prisms are up, else the ground
+  surfaceAt(id, x, y) {
+    const s = this.state, g = this.groundZ(x, y), o = id * 4, h = this.tractData[o];
+    if (!(s.extrude > 0.5 && s.rise > 0) || !id || !(h > 0)) return g;
+    let r = Math.min(1, Math.max(0, (s.rise - this.tractData[o + 2] * 0.55) / 0.45)); r = r * r * (3 - 2 * r);
+    return g + 0.0004 + (this.tractData[o + 1] * this.zm() + h * HMAX * Math.max(s.exag, 0.02) - g - 0.0004) * r;
+  }
 
   buildIdMap() {
     const gl = this.gl, g = this.doc.geo;
@@ -731,7 +754,7 @@ export class Scene {
   warmOne(k) { const p = this.p[k]; if (p._check) p._check(); this.warm.add(k); }
   // Warm the rest one per idle task, most needed first; onEach() is told after each.
   async warmRest(onEach) {
-    const order = ['terrainDepth', 'skirtDepth', 'point', 'glow', 'column', 'columnDepth', 'terrainPick', 'columnPick', 'glowPick', 'prism', 'prismDepth', 'prismPick', 'down', 'up'];
+    const order = ['terrainDepth', 'skirtDepth', 'point', 'glow', 'adot', 'column', 'columnDepth', 'terrainPick', 'columnPick', 'glowPick', 'prism', 'prismDepth', 'prismPick', 'down', 'up'];
     const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 120 }) : setTimeout(r, 16)));
     for (const k of order) {
       if (this.warm.has(k)) continue;
@@ -742,22 +765,19 @@ export class Scene {
     }
   }
 
-  setArcs(arcs) {          // arcs: [{cand, x0,y0, x1,y1}]
-    const data = [];
+  setArcs(arcs) {          // arcs: [{cand, x0,y0, x1,y1}]; heights are placed on the GPU (line mode 3)
+    const data = [], dots = [];
     for (const a of arcs) {
-      const z0 = this.groundZ(a.x0, a.y0), z1 = this.groundZ(a.x1, a.y1);
-      const L = Math.hypot(a.x1 - a.x0, a.y1 - a.y0), hgt = 0.04 + L * 0.45;
-      const S = 28;
-      let px = a.x0, py = a.y0, pz = z0;
+      const S = 32;
       for (let i = 1; i <= S; i++) {
-        const t = i / S, x = a.x0 + (a.x1 - a.x0) * t, y = a.y0 + (a.y1 - a.y0) * t;
-        const z = z0 + (z1 - z0) * t + 4 * hgt * t * (1 - t);
-        data.push(px, py, pz, x, y, z, a.cand, (i - 1) / S, t);
-        px = x; py = y; pz = z;
+        const t0 = (i - 1) / S, t = i / S;
+        data.push(a.x0 + (a.x1 - a.x0) * t0, a.y0 + (a.y1 - a.y0) * t0, 0, a.x0 + (a.x1 - a.x0) * t, a.y0 + (a.y1 - a.y0) * t, 0, a.cand, t0, t);
       }
+      dots.push(a.x1, a.y1, a.cand);
     }
     if (this.arcSet) this.gl.deleteVertexArray(this.arcSet.vao);
     this.arcSet = data.length ? this.lineSet(new Float32Array(data)) : null;
+    this.arcDots = dots.length ? { vao: vao(this.gl, [{ buf: buffer(this.gl, new Float32Array(dots)), loc: 0, size: 3 }]), n: dots.length / 3 } : null;
   }
 
   // ------------------------------------------------------- framebuffers
@@ -837,6 +857,7 @@ export class Scene {
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.distTex || (this.distTex0 || (this.distTex0 = texture(gl, 1, 1, gl.R16F, gl.RED, gl.FLOAT, new Float32Array([99]), gl.NEAREST)))); gl.uniform1i(u.uDist, 5);
     gl.uniform1f(u.uZm, this.zm());
     gl.uniform1f(u.uRise, s.rise); gl.uniform1f(u.uHmax, HMAX * Math.max(s.exag, 0.02));
+    gl.uniform1f(u.uPrism, s.extrude > 0.5 && s.rise > 0 ? 1 : 0);
     gl.uniformMatrix4fv(u.uVP, false, vp);
     if (eye) gl.uniform3fv(u.uEye, eye);
     gl.uniformMatrix4fv(u.uSunVP, false, this.sunMat);
@@ -898,10 +919,21 @@ export class Scene {
     gl.uniform3fv(u.uHiColor, opts.hi || [1, 1, 1]);
     gl.uniform1f(u.uFlow, opts.flow ? 1 : 0);
     gl.uniform1f(u.uGlow, opts.glow || 0);
-    gl.uniform1fv(u.uCandOn, this.state.cand);
+    gl.uniform1fv(u.uCandOn, opts.on || this.state.cand);
     if (!opts.hover) { gl.uniform1f(u.uHover, -1); gl.uniform1f(u.uSel, -1); }
     gl.bindVertexArray(set.vao);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, set.n);
+  }
+
+  // site rings: constant on-screen size (ringK = world units per CSS px per unit of distance, set by the caller)
+  drawRings(prog, vp, eye) {
+    const gl = this.gl, s = this.state, u = use(gl, prog);
+    this.bindCommon(u, vp, eye);
+    gl.uniform1fv(u.uCandOn, s.cand);
+    gl.uniform1f(u.uRingK, this.ringK || 0.001);
+    gl.uniform1f(u.uSelIdx, s.ringSel); gl.uniform1f(u.uHovIdx, s.ringHover); gl.uniform1f(u.uGrow, s.ringGrow);
+    gl.bindVertexArray(this.glowVao);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
   }
 
   drawSolids(vp, eye, pick) {
@@ -971,16 +1003,17 @@ export class Scene {
       gl.bindVertexArray(this.storeVao); gl.drawArrays(gl.POINTS, 0, this.nStores);
     }
     // arcs + beacons (same premultiplied blending)
-    if (this.arcSet && s.arcs > 0) this.drawLines(this.arcSet, 2, [...NAVY, 0.95 * s.arcs], 2.6, { flow: true });
-    if (this.nCand && this.warm.has('glow')) {
-      u = use(gl, this.p.glow); this.bindCommon(u, this.vp, this.eye);
-      gl.uniform1fv(u.uCandOn, s.cand);
-      gl.bindVertexArray(this.glowVao);
-      gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.165); gl.uniform1f(u.uW, 0.012);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
-      gl.uniform1f(u.uKind, 1); gl.uniform1f(u.uW, 0.022);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
+    const arcOn = this.arcOnNow || (this.arcOnNow = new Float32Array(10));
+    for (let i = 0; i < 10; i++) arcOn[i] = s.arcOn[i] * s.arcs;
+    if (this.arcSet && s.arcs > 0) {
+      this.drawLines(this.arcSet, 3, [...NAVY, 0.9], 1.6, { flow: true, on: arcOn });
+      if (this.arcDots && this.warm.has('adot')) {
+        u = use(gl, this.p.adot); this.bindCommon(u, this.vp, this.eye);
+        gl.uniform1f(u.uSize, 8 * this.pxScale); gl.uniform1f(u.uAlpha, 1); gl.uniform1fv(u.uCandOn, arcOn);
+        gl.bindVertexArray(this.arcDots.vao); gl.drawArrays(gl.POINTS, 0, this.arcDots.n);
+      }
     }
+    if (this.nCand && this.warm.has('glow')) this.drawRings(this.p.glow, this.vp, this.eye);
     gl.disable(gl.BLEND); gl.depthMask(true);
 
     if (this.msaa) {
@@ -1038,13 +1071,7 @@ export class Scene {
     gl.viewport(0, 0, 1, 1);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     this.drawSolids(vp, cam.eye, true);
-    if (this.nCand) {
-      const u = use(gl, this.p.glowPick); this.bindCommon(u, vp, cam.eye);
-      gl.uniform1fv(u.uCandOn, this.state.cand);
-      gl.bindVertexArray(this.glowVao);
-      gl.uniform1f(u.uKind, 0); gl.uniform1f(u.uH, 0.165); gl.uniform1f(u.uW, 0.02);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nCand);
-    }
+    if (this.nCand) { gl.enable(gl.DEPTH_TEST); this.drawRings(this.p.glowPick, vp, cam.eye); }
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);

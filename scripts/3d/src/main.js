@@ -186,9 +186,9 @@ export async function mount(container, opts = {}) {
   // ---------------- tweens + camera moves (every move ≤ 1.2 s; none under reduced motion)
   let now = performance.now() / 1000, last = now, raf = 0, paused = false, destroyed = false;
   const tweens = new Map();
-  const getKey = (k) => (k.startsWith('cand') ? S.cand[+k.slice(4)] : S[k]);
+  const getKey = (k) => (k.startsWith('cand') ? S.cand[+k.slice(4)] : /^arc\d/.test(k) ? S.arcOn[+k.slice(3)] : S[k]);
   const setKey = (k, v) => {
-    if (k.startsWith('cand')) S.cand[+k.slice(4)] = v; else S[k] = v;
+    if (k.startsWith('cand')) S.cand[+k.slice(4)] = v; else if (/^arc\d/.test(k)) S.arcOn[+k.slice(3)] = v; else S[k] = v;
     if (k === 'rise' || k === 'exag' || k === 'focus') scene.shadowDirty = true;
   };
   const tween = (key, to, dur = 1.2) => {
@@ -267,7 +267,23 @@ export async function mount(container, opts = {}) {
       if (i != null) { S.cand[i] = Math.max(S.cand[i], 1); if (cands[i].served && cands[i].served.length) { scene.setFocus(cands[i].served); tween('focus', 1, 0.6); } }
     } else tween('focus', 0, 0.3);
     candEls.forEach(({ e, c }) => e.setAttribute('aria-pressed', String(!!(sel && sel.type === 'site' && +sel.rank === c.rank))));
+    const ri = sel && sel.type === 'site' ? byRank.get(+sel.rank) : null;
+    S.ringSel = ri == null ? -1 : ri;
+    if (ri != null) { S.ringGrow = 0; tween('ringGrow', 1, 0.35); }   // grows once on selection (instant under reduced motion)
+    syncArcs();
     kick();
+  }
+  // arcs show for the selected or hovered site only; all sites only during the tour step that introduces them
+  let hoverSite = -1, tourArcs = false, candQueue = [];
+  function syncArcs() {
+    for (let i = 0; i < cands.length; i++) {
+      const want = i === S.ringSel || i === hoverSite || (tourArcs && candQueue.some((q) => q.i === i && q.done)) ? 1 : 0;
+      if (Math.abs(S.arcOn[i] - want) > 1e-3 && (!tweens.has('arc' + i) || tweens.get('arc' + i).to !== want)) tween('arc' + i, want, want ? 0.9 : 0.25);
+    }
+  }
+  function setHoverSite(i) {
+    if (i === hoverSite) return;
+    hoverSite = i; S.ringHover = i; syncArcs(); kick();
   }
   function viewFor(s) {
     if (!s) return null;
@@ -295,17 +311,39 @@ export async function mount(container, opts = {}) {
     b.type = 'button'; b.className = 'pin';
     pinText(b, c);
     b.onclick = () => { stopAuto(); userSelect({ type: 'site', rank: c.rank }); flyTo(candView(c)); };
-    labelHost.appendChild(b);
-    return { e: b, c, i };
+    b.onpointerenter = () => setHoverSite(i); b.onpointerleave = () => setHoverSite(-1);
+    b.onfocus = () => setHoverSite(i); b.onblur = () => setHoverSite(-1);
+    const st = document.createElement('i'); st.className = 'stem'; st.setAttribute('aria-hidden', 'true');
+    labelHost.appendChild(st); labelHost.appendChild(b);
+    return { e: b, st, c, i };
   });
+  // each site: a ring on the surface (drawn in GL), a short stem up from the ring's far edge, and the number chip on top.
+  // The chip is placed along the stem's screen direction, at least MIN px past the ring, so it never covers the ring.
+  const STEM = 0.035;   // world units: about a typical column's height
   function placeLabels(w, h) {
-    const vp = cam.vp, lit = [];
-    for (const { e, c, i } of candEls) {
+    const vp = cam.vp, lit = [], small = w < 640, MIN = small ? 16 : 20, CHIP = small ? 11 : 13;
+    const k = scene.ringK, ex = cam.eye;
+    for (const { e, st, c, i } of candEls) {
       const o = S.cand[i];
-      const p = project(vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.16 * o + 0.01, w, h);
-      if (!p || o < 0.05) { e.style.opacity = 0; e.tabIndex = -1; e.style.pointerEvents = 'none'; continue; }
-      e.style.opacity = Math.min(1, o * 1.5); e.tabIndex = 0; e.style.pointerEvents = ''; lit.push(p);
-      e.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`;
+      const z0 = scene.surfaceAt(c.tract || 0, c.x, c.y);
+      const p0 = project(vp, c.x, c.y, z0, w, h), pt = project(vp, c.x, c.y, z0 + STEM, w, h);
+      if (!p0 || !pt || o < 0.05) { e.style.opacity = 0; st.style.opacity = 0; e.tabIndex = -1; e.style.pointerEvents = 'none'; continue; }
+      // ring's far edge on screen (it is a flat disc: its top on screen is the point farthest from the camera)
+      const sc = S.ringSel === i ? 1 + 0.3 * S.ringGrow : S.ringHover === i ? 1.12 : 1;
+      const R = k * Math.hypot(ex[0] - c.x, ex[1] - c.y, ex[2] - z0) * 9.2 * sc;
+      const ax = c.x - ex[0], ay = c.y - ex[1], al = Math.hypot(ax, ay) || 1;
+      const pf = project(vp, c.x + ax / al * R, c.y + ay / al * R, z0, w, h) || p0;
+      let dx = pt[0] - p0[0], dy = pt[1] - p0[1], L = Math.hypot(dx, dy);
+      if (L < 2 || dy > 0) { dx = 0; dy = -1; L = 0; } else { dx /= L; dy /= L; }   // looking straight down: the stem points up the screen
+      const edge = Math.max(0, (pf[0] - p0[0]) * dx + (pf[1] - p0[1]) * dy) + 1;
+      const top = Math.max(L, edge + MIN);
+      const sx = p0[0] + dx * edge, sy = p0[1] + dy * edge, cx = p0[0] + dx * (top + CHIP), cy = p0[1] + dy * (top + CHIP);
+      const a = Math.min(1, o * 1.5);
+      e.style.opacity = a; e.tabIndex = 0; e.style.pointerEvents = ''; lit.push([cx, cy]);
+      e.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) translate(-50%,-50%)`;
+      st.style.opacity = a;
+      st.style.height = (top - edge).toFixed(1) + 'px';
+      st.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) rotate(${(Math.atan2(-dx, dy) * 180 / Math.PI).toFixed(1)}deg)`;
     }
     for (const { e, c } of cityEls) {
       const p = project(vp, c.x, c.y, scene.groundZ(c.x, c.y) + 0.01, w, h);
@@ -376,7 +414,6 @@ export async function mount(container, opts = {}) {
   const br = (M.breaks || []).join(', ');
   const pct = (v) => (v * 100).toFixed(1) + '%';
   const top = [...cands].sort((a, b) => a.rank - b.rank);
-  let candQueue = [];
   const steps = [
     { title: 'Two counties, one model',
       body: `Benton and Washington counties in Northwest Arkansas: ${tracts.length} census tracts${H.pop ? ' and ' + fmt.int(H.pop) + ' people' : ''}, laid on the real terrain of the Ozarks (relief exaggerated 4×). Bentonville, Rogers, Springdale and Fayetteville line up along I-49.`,
@@ -389,7 +426,7 @@ export async function mount(container, opts = {}) {
       enter() { flyTo(tv(V.need)); tween('drape', 1); tween('sonar', 0.25); tween('rise', 1); tween('stores', 1); setCands(0); tween('arcs', 0); tween('roads', 0.5); }, dur: 11 },
     { title: 'Where a new store would help most',
       body: top.length ? `${top.length} proposed sites, ranked. Each one lights up in turn, with arcs to the neighborhoods it would serve. Each site counts only new residents reached: people no higher-ranked site already brings within a mile.${H.top10_pop_served ? ' Together the ' + top.length + ' reach ' + fmt.int(H.top10_pop_served) + ' people.' : ''} Tap a pin for its details.` : 'Proposed sites appear here once the analysis has ranked them.',
-      enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); flyTo(fitSites(tourInset)); },
+      enter() { tween('drape', 1); tween('sonar', 0); tween('rise', 1); tween('stores', 1); tween('arcs', 1, 0.5); tween('roads', 0.5); setCands(0); candQueue = cands.map((c, i) => ({ at: now + 1.0 + i * 1.6, i })); tourArcs = true; syncArcs(); flyTo(fitSites(tourInset)); },
       dur: 3 + cands.length * 1.6 },
     { title: 'Your turn',
       body: `${coarse ? 'Drag to rotate, two fingers to pan, pinch to zoom.' : 'Drag to rotate, Shift + drag to pan, scroll to zoom.'} Tap a tract or a numbered site and its details open in the panel. The ? button lists every control and what the colors, heights and yellow pins mean.`,
@@ -406,6 +443,7 @@ export async function mount(container, opts = {}) {
   function go(i) {
     step = clamp(i, 0, steps.length - 1); stepT0 = now;
     tween('focus', 0, 0.6);
+    tourArcs = false;
     const s = steps[step];
     $('stepnum').textContent = `${step + 1} / ${steps.length}`;
     $('steptitle').textContent = s.title;
@@ -414,6 +452,7 @@ export async function mount(container, opts = {}) {
     $('prev').disabled = step === 0;
     $('next').textContent = step === steps.length - 1 ? 'Done' : 'Next';
     s.enter();
+    syncArcs();
     kick();
   }
   function openTour() {
@@ -425,7 +464,7 @@ export async function mount(container, opts = {}) {
     if (panels.story.hidden) return;
     panels.story.hidden = true; playing = false;
     for (const q of candQueue) if (!q.done) q.done = true;
-    candQueue = []; exploreState(); kick();
+    candQueue = []; tourArcs = false; exploreState(); syncArcs(); kick();
   }
   $('storyx').onclick = closeTour;
   $('prev').onclick = () => { playing = false; go(step - 1); };
@@ -443,6 +482,7 @@ export async function mount(container, opts = {}) {
     if (intro) { intro = false; S.fade = 1; }
     playing = false; camAnim = null;
     for (const q of candQueue) if (!q.done) { q.done = true; tween('cand' + q.i, 1, 0.3); }
+    syncArcs();
     if (meter && meter.start && !meter.done) meter.interrupted = true;
     if (!panels.hint.hidden) panels.hint.hidden = true;
     if (small()) closePanels();
@@ -556,6 +596,7 @@ export async function mount(container, opts = {}) {
     }
     if (!pointer) return;
     S.hover = id > 0 && id < 200 ? id : -1;
+    setHoverSite(id >= 200 && id < 210 ? id - 200 : -1);
     canvas.style.cursor = id > 0 ? 'pointer' : '';
     let html = '';
     if (id >= 200 && id < 210) { const c = cands[id - 200]; html = `<b>${siteLine(c)}</b>${c.area}`; }
@@ -697,7 +738,7 @@ export async function mount(container, opts = {}) {
     if (keyMove(dt)) busy = true;
     if (playing && step >= 0 && steps[step].dur && now - stepT0 > steps[step].dur) go(step + 1);
     if (step === steps.length - 1) playing = false;
-    for (const q of candQueue) if (now >= q.at && !q.done) { q.done = true; tween('cand' + q.i, 1, 0.6); busy = true; }   // keep drawing until the new tween runs
+    for (const q of candQueue) if (now >= q.at && !q.done) { q.done = true; tween('cand' + q.i, 1, 0.6); syncArcs(); busy = true; }   // keep drawing until the new tween runs
     if (candQueue.some((q) => !q.done)) busy = true;
 
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
@@ -707,6 +748,7 @@ export async function mount(container, opts = {}) {
     if (canvas.width !== W || canvas.height !== Hh) { canvas.width = W; canvas.height = Hh; }
     scene.resize(Math.max(1, Math.round(W * scene.scale)), Math.max(1, Math.round(Hh * scene.scale)));
     cam.update(cw / ch);
+    scene.ringK = 2 * Math.tan(cam.fov / 2) / ch;   // world units per CSS pixel per unit of distance
     scene.render(cam, 0);
     placeLabels(cw, ch);
     if (!firstDone) {
